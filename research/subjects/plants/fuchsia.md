@@ -31,3 +31,9 @@ traits:
 
 ## Sources
 - RHS, *Fuchsia magellanica*: https://www.rhs.org.uk/plants/7494/fuchsia-magellanica/details
+
+## Full-schema check (2 Dec 2026)
+
+Checked against regional floras; the full record for each plant is in `garden-species-dossiers-01.md` and `plant-art/garden-infocards.json`.
+- **fuchsia** (*Fuchsia magellanica*, Onagraceae, Myrtales): The tube is a hypanthium (floral tube), not a calyx tube; sepals spread, petals are not reflexed; 8 stamens.
+- Flora sources: https://floraseries.landcareresearch.co.nz/taxa/58578bb1-6ada-4320-94d2-824a2825e826 ; https://landscapeplants.oregonstate.edu/plants/fuchsia-magellanica ; https://vicflora.rbg.vic.gov.au/flora/taxon/976fbe01-1676-490d-a7e9-96be88d6c05c

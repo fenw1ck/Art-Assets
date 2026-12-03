@@ -27,6 +27,16 @@ from PIL import Image, ImageDraw, ImageFont
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "plants.js"
+# Pillow 10+ rejects boxes whose corners are given right-to-left or bottom-to-top.
+# Mirrored drawing code (side = -1) produces such boxes, so normalise them once here.
+_pil_ellipse = ImageDraw.ImageDraw.ellipse
+def _ordered_ellipse(self, xy, *args, **kwargs):
+    if len(xy) == 4 and all(isinstance(v, (int, float)) for v in xy):
+        x0, y0, x1, y1 = xy
+        xy = (min(x0, x1), min(y0, y1), max(x0, x1), max(y0, y1))
+    return _pil_ellipse(self, xy, *args, **kwargs)
+ImageDraw.ImageDraw.ellipse = _ordered_ellipse
+
 OUT = ROOT / "plant-art" / "derived"
 INFOCARDS = ROOT / "plant-art" / "infocards.json"
 PAPER = (249, 246, 231)
@@ -37,7 +47,7 @@ INK = (77, 77, 55)
 PROFILES = {
     "tomato_cherry": ("Solanaceae", "indeterminate vine", "alternating compound, deeply toothed leaves; axillary suckers; branched flower trusses; small round fruit", "pinnate", "yellow-star", "red-cherry"),
     "tomato_indeterminate": ("Solanaceae", "indeterminate vine", "alternating compound, deeply toothed leaves; long internodes; axillary suckers; hanging trusses", "pinnate", "yellow-star", "red-fruit"),
-    "tomato_determinate": ("Solanaceae", "determinate bush", "compact branching; compound toothed leaves; clustered terminal fruit trusses", "pinnate", "yellow-star", "red-fruit"),
+    "tomato_determinate": ("Solanaceae", "determinate bush", "shoots end in trusses after few leaves; compound toothed leaves; lateral and terminal fruit trusses", "pinnate", "yellow-star", "red-fruit"),
     "pepper_bell": ("Solanaceae", "upright branched bush", "alternate smooth ovate leaves; solitary pendant flowers; hollow lobed fruit", "ovate", "white-star", "bell-fruit"),
     "eggplant": ("Solanaceae", "stout branched bush", "large alternate ovate leaves, softly lobed and sometimes downy; solitary star flowers; pendant berry", "broad-ovate", "violet-star", "eggplant"),
     "corn_sweet": ("Poaceae", "single tall culm", "long parallel-veined blades alternate along a jointed stem; tassel above; ears at leaf axils", "strap", "tassel", "corn-ear"),
@@ -63,10 +73,10 @@ PROFILES = {
     "rhubarb": ("Polygonaceae", "large basal clump", "very large crinkled leaves on thick red or green petioles; tall branching flower panicle", "huge-cordate", "panicle", "none"),
     "basil": ("Lamiaceae", "branched aromatic herb", "opposite pairs of glossy ovate leaves on square stems; terminal flower spikes", "opposite-ovate", "white-spike", "none"),
     "cilantro": ("Apiaceae", "basal rosette then bolting", "lower leaves rounded and lobed; upper leaves finely divided; delicate white umbels", "divided", "white-umbel", "round-seed"),
-    "parsley": ("Apiaceae", "basal leafy clump", "deeply divided flat or curled leaves on long petioles; second-year white umbels", "divided", "white-umbel", "none"),
+    "parsley": ("Apiaceae", "basal leafy clump", "deeply divided flat or curled leaves on long petioles; second-year greenish-yellow umbels", "divided", "yellow-umbel", "none"),
     "dill": ("Apiaceae", "upright hollow-stemmed herb", "very fine threadlike divided leaves; broad flat yellow compound umbels", "filiform", "yellow-umbel", "seed"),
     "chives": ("Amaryllidaceae", "dense tuft", "narrow hollow cylindrical leaves; leafless scapes topped by spherical purple umbels", "hollow-tube", "purple-umbel", "none"),
-    "mint": ("Lamiaceae", "spreading stoloniferous herb", "opposite serrated leaves on square stems; opposite nodes; terminal or axillary flower spikes", "serrate-ovate", "lilac-spike", "none"),
+    "mint": ("Lamiaceae", "spreading stoloniferous herb", "sessile opposite serrated quilted leaves on square stems; stolons; slender terminal flower spikes only", "serrate-ovate", "lilac-spike", "none"),
     "thyme": ("Lamiaceae", "low woody subshrub", "tiny opposite grey-green leaves on fine woody branching stems; small terminal flowers", "tiny-oval", "pink-whorl", "none"),
     "strawberry": ("Rosaceae", "low stoloniferous rosette", "trifoliate serrated leaves; runners; white five-petalled flowers; red aggregate fruit", "trifoliate", "white-five", "strawberry"),
     "raspberry": ("Rosaceae", "upright biennial canes", "arching prickly canes; alternate pinnate leaves with pale undersides; clustered aggregate fruit", "pinnate", "white-five", "raspberry"),
@@ -74,11 +84,11 @@ PROFILES = {
     "marigold_french": ("Asteraceae", "compact branching annual", "opposite divided aromatic foliage; solitary composite flower heads on long peduncles", "pinnatisect", "marigold", "none"),
     "nasturtium": ("Tropaeolaceae", "trailing or climbing succulent herb", "round shield-shaped peltate leaves with radiating veins; long petioles; spurred flowers", "peltate-round", "spurred-five", "none"),
     "calendula": ("Asteraceae", "upright branching annual", "alternate oblong leaves; sticky glandular stems; daisy-like composite heads", "oblong", "composite", "none"),
-    "pansy": ("Violaceae", "low compact branching herb", "rounded scalloped leaves; solitary five-petalled flowers with dark nectar guides", "scalloped", "pansy", "none"),
+    "pansy": ("Violaceae", "low compact branching herb", "crenate leaves with large pinnatifid leafy stipules; solitary bilateral five-petalled flowers on hooked peduncles", "scalloped", "pansy", "none"),
     "sweet_pea": ("Fabaceae", "climbing tendrilled vine", "paired pinnate leaflets ending in branched tendrils; winged pea flowers; pods", "pinnate-tendril", "pea", "none"),
-    "cosmos": ("Asteraceae", "tall airy branching annual", "finely divided threadlike foliage; long peduncles; radiate daisy heads", "filiform", "cosmos", "none"),
+    "cosmos": ("Asteraceae", "tall airy branching annual", "opposite finely divided threadlike foliage; long peduncles; usually eight broad toothed rays and spreading outer bracts", "filiform", "cosmos", "none"),
     "petunia": ("Solanaceae", "low spreading or trailing herb", "soft alternate entire ovate leaves; sticky stems; trumpet-shaped solitary flowers", "soft-ovate", "trumpet", "none"),
-    "fuchsia": ("Onagraceae", "arching woody shrub", "opposite or whorled ovate leaves; pendant tubular sepals and reflexed petals; long stamens", "serrate-ovate", "pendant-fuchsia", "none"),
+    "fuchsia": ("Onagraceae", "arching woody shrub", "opposite or whorled toothed leaves; pendent flowers with red floral tube, four spreading sepals, purple petal skirt and long exserted stamens", "serrate-ovate", "pendant-fuchsia", "none"),
     "pothos": ("Araceae", "climbing or trailing hemiepiphyte", "long internodes; alternate heart-shaped waxy leaves; aerial roots at nodes", "heart", "none", "none"),
     "snake_plant": ("Asparagaceae", "rhizomatous evergreen rosette", "stiff upright sword-shaped succulent leaves with banding and yellow margins", "sword", "none", "none"),
     "monstera": ("Araceae", "climbing hemiepiphyte", "large cordate leaves developing fenestrations and splits; thick petioles; aerial roots", "fenestrated", "none", "none"),
@@ -90,7 +100,7 @@ PROFILES = {
     "fig": ("Moraceae", "broad branching deciduous tree", "large alternate palmately lobed rough leaves; syconia in leaf axils", "palmate-lobed", "none", "fig"),
     "lemon_meyer": ("Rutaceae", "evergreen small tree", "glossy aromatic alternate leaves; lightly winged petioles; white-purple flowers; oval yellow fruit", "elliptical", "citrus", "lemon"),
     "sunflower": ("Asteraceae", "single tall coarse annual", "rough alternate broad leaves; terminal large composite head with yellow rays and dark disc", "cordate-rough", "sunflower", "none"),
-    "zinnia": ("Asteraceae", "upright branching annual", "opposite sessile rough leaves; solitary terminal composite heads", "opposite-oval", "zinnia", "none"),
+    "zinnia": ("Asteraceae", "upright branching annual", "opposite sessile clasping 3-5-nerved rough leaves; solitary terminal composite heads on a conical disc", "opposite-oval", "zinnia", "none"),
     "lavender": ("Lamiaceae", "woody aromatic subshrub", "narrow grey-green opposite leaves on woody stems; terminal spikes of bilabiate flowers", "narrow-linear", "lavender-spike", "none"),
 }
 
@@ -748,8 +758,8 @@ def draw_bryophyte_architecture(plant, size=768, seed=7):
                 for side in (-1,1):
                     d.ellipse((x-size*.012,y-size*.025,x+size*.012,y+size*.008),
                               fill=light,outline=dark)
-                    d.ellipse((x+side*size*.009,y-size*.012,
-                               x+side*size*.020,y+size*.009),
+                    xa,xb=sorted((x+side*size*.009,x+side*size*.020))
+                    d.ellipse((xa,y-size*.012,xb,y+size*.009),
                               fill=green,outline=dark)
         return im
     # Mosses: upright acrocarpous tuft or creeping pleurocarpous mat.
@@ -1202,6 +1212,46 @@ def draw_plant(plant, size=768, seed=7):
     d.ellipse((cx-size*.22,base+pot_h*.23,cx+size*.22,base+pot_h*.29),fill=(231,222,198))
     return im
 
+
+GARDEN_RESEARCH = ROOT / "plant-art" / "garden-infocards.json"
+GARDEN_RESEARCH_FIELDS = (
+    "scientific_name", "genus", "family", "order", "division", "coverage_group",
+    "growth_habit", "leaf_arrangement", "leaf_architecture", "stem_or_root",
+    "diagnostic_reproductive", "habitat", "construction_notes", "species_dimensions",
+    "species_morphology", "research_status", "research_record", "research_sources",
+    "research_gaps", "corrections",
+)
+
+def apply_garden_research(records):
+    """Overlay the researched garden-species fields (plant-art/garden-infocards.json)
+    onto the canonical cards. Research wins over the legacy PROFILES summary for
+    taxonomy and morphology; renderer-owned display fields are left alone."""
+    if not GARDEN_RESEARCH.is_file():
+        return 0
+    try:
+        research = {r["id"]: r for r in json.loads(GARDEN_RESEARCH.read_text(encoding="utf-8"))}
+    except (ValueError, KeyError, TypeError) as exc:
+        raise SystemExit(f"Could not safely read garden research: {GARDEN_RESEARCH}") from exc
+    by_id = {r["id"]: r for r in records}
+    unknown = sorted(set(research) - set(by_id))
+    if unknown:
+        raise SystemExit(f"Garden research for unknown plant IDs: {unknown}")
+    for pid, item in research.items():
+        card = by_id[pid]
+        user_data = card.setdefault("user_data", {})
+        provenance = card.setdefault("user_data_provenance", {})
+        for key in GARDEN_RESEARCH_FIELDS:
+            if key not in item:
+                continue
+            card[key] = item[key]
+            if key not in ("research_status", "research_record", "research_sources",
+                           "research_gaps", "corrections"):
+                user_data[key] = item[key]
+                provenance[key] = f"regional floras listed in {item.get('research_record', 'plant-art/garden-infocards.json')}"
+        card["populated_user_data_fields"] = list(user_data)
+        card["populated_user_data_count"] = len(user_data)
+    return len(research)
+
 def card_record(p, previous=None):
     if p["id"] not in PROFILES:
         if not previous:
@@ -1396,6 +1446,7 @@ def main():
             raise SystemExit(f"Could not safely read supplemental infocards: {supplemental_path}")
     if args.infocards_only:
         records = [card_record(p, existing_cards.get(p["id"])) for p in plants]
+        apply_garden_research(records)
         known = {item["id"] for item in records}
         records.extend(item for item in supplemental_cards if item.get("id") not in known)
         INFOCARDS.parent.mkdir(parents=True, exist_ok=True)

@@ -15,7 +15,7 @@ traits:
   inflorescence: solitary-axillary
   flower: funnel-trumpet-corolla
 ---
-# Petunia (*Petunia axillaris* as architectural reference)
+# Garden petunia (*Petunia × atkinsiana*; parent *P. axillaris* used as architectural reference)
 
 ## Distinguishing features
 - Gently mounding to trailing, spreading and branched habit.
@@ -32,3 +32,9 @@ traits:
 
 ## Sources
 - RHS, *Petunia axillaris*: https://www.rhs.org.uk/plants/120062/petunia-axillaris/details
+
+## Full-schema check (2 Dec 2026)
+
+Checked against regional floras; the full record for each plant is in `garden-species-dossiers-01.md` and `plant-art/garden-infocards.json`.
+- **petunia** (*Petunia × atkinsiana (P. axillaris × P. integrifolia; syn. P. × hybrida)*, Solanaceae, Solanales): The garden petunia is Petunia × atkinsiana (P. × hybrida), a hybrid of P. axillaris and P. integrifolia; P. axillaris alone is a white-flowered parent species.
+- Flora sources: http://efloras.org/florataxon.aspx?flora_id=1&taxon_id=124749 ; http://efloras.org/florataxon.aspx?flora_id=1&taxon_id=250131469 ; http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200020551

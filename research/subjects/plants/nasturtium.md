@@ -35,3 +35,9 @@ traits:
 - RHS, *Tropaeolum majus*: https://www.rhs.org.uk/plants/85362/tropaeolum-majus/details/
 - RHS, How to grow annual nasturtiums: https://www.rhs.org.uk/plants/nasturtiums/annual-nasturtiums/how-to-grow-annual-nasturtiums
 - University of Wisconsin Horticulture, Nasturtium: https://hort.extension.wisc.edu/articles/nasturtium-tropaeolum-majus/
+
+## Full-schema check (2 Dec 2026)
+
+Checked against regional floras; the full record for each plant is in `garden-species-dossiers-01.md` and `plant-art/garden-infocards.json`.
+- **nasturtium** (*Tropaeolum majus*, Tropaeolaceae, Brassicales): Lower three petals have fringed claws and the two upper are larger; the spur comes from the upper sepal.
+- Flora sources: http://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=200012407 ; http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200012407 ; https://efloras.org/florataxon.aspx?flora_id=2&taxon_id=10919

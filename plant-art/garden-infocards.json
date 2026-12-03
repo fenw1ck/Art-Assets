@@ -1,0 +1,760 @@
+[
+  {
+    "id": "tomato_cherry",
+    "scientific_name": "Solanum lycopersicum var. cerasiforme",
+    "genus": "Solanum",
+    "family": "Solanaceae",
+    "order": "Solanales",
+    "division": "Tracheophyta",
+    "coverage_group": "garden-vegetable",
+    "growth_habit": "indeterminate, sprawling to scandent glandular-hairy annual herb, staked in cultivation",
+    "leaf_arrangement": "alternate (spiral); inflorescences extra-axillary, arising on the internode between leaves",
+    "leaf_architecture": "interruptedly odd-pinnate: 3(–5) pairs of stalked, toothed, ovate leaflets with smaller interjected leaflets between the pairs and a terminal leaflet",
+    "stem_or_root": "sympodial shoot: each segment ends in an inflorescence and is continued by the uppermost axillary bud; axillary 'suckers' repeat the shoot; glandular hairs give the odour",
+    "diagnostic_reproductive": "lateral racemose trusses, simple or forked; yellow rotate corolla with 5–6 narrow, often reflexed lobes; anthers fused into a beaked yellow cone; fruit a 2-loculed red berry with a persistent star-shaped calyx",
+    "habitat": "cultivated vegetable of Andean–Mexican origin; frost-tender warm-season annual",
+    "construction_notes": "Sympodial: after every few leaves the stem tip turns into a truss and growth continues from the top leaf axil, so trusses sit on the stem between leaves, never in a leaf axil. Leaves alternate with interjected small leaflets. Keep the anther cone and reflexed corolla lobes; fruit hangs on a jointed pedicel with a green star calyx. Cherry: long trusses, many small fruits.",
+    "species_dimensions": "Stems 0.5–2 m (sprawling); leaves 10–40 cm; leaflets 5–7 cm; corolla 2–2.5 cm across, lobes 8–10 mm; peduncle 2–5 cm, pedicel 1–1.5 cm; cherry trusses carry many small (about 1.5–3 cm) round fruits.",
+    "species_morphology": "Annual, viscid-pubescent and odorous. Leaves interruptedly pinnate with unequal ovate-oblong leaflets, entire to irregularly toothed. Trusses lateral (extra-axillary), little branched in most cultivars but long and many-fruited in cherry types. Corolla yellow, deeply lobed, lobes often reflexed; stamens form a slender apiculate cone. Berry globose, red (orange, yellow in cultivars), calyx lobes persistent and slightly enlarged.",
+    "research_status": "species-level morphology checked against regional floras; quantitative dimensions recorded; cultivar variation and reference photographs remain open",
+    "research_record": "research/subjects/plants/tomato.md",
+    "research_sources": [
+      "http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200020545",
+      "http://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=220012653",
+      "http://www.efloras.org/florataxon.aspx?flora_id=100&taxon_id=242413629"
+    ],
+    "research_gaps": [
+      "seedling true-leaf shape",
+      "decline photographs per state",
+      "truss length by cherry cultivar"
+    ],
+    "corrections": [
+      "Trusses are extra-axillary (on the internode), not between alternate nodes in leaf axils.",
+      "Sources now recorded for the original tomato notes."
+    ]
+  },
+  {
+    "id": "tomato_indeterminate",
+    "scientific_name": "Solanum lycopersicum",
+    "genus": "Solanum",
+    "family": "Solanaceae",
+    "order": "Solanales",
+    "division": "Tracheophyta",
+    "coverage_group": "garden-vegetable",
+    "growth_habit": "indeterminate sympodial vine, continuing to grow and flower all season; staked or caged",
+    "leaf_arrangement": "alternate (spiral); a truss typically every 3 leaves in indeterminate cultivars",
+    "leaf_architecture": "interruptedly odd-pinnate, elliptic outline, 3(–5) pairs of toothed leaflets with interjected leaflets; leaflet bases truncate to cordate",
+    "stem_or_root": "sympodial units of about 3 leaves + 1 terminal truss repeat indefinitely; axillary suckers; adventitious roots form readily on buried stem",
+    "diagnostic_reproductive": "lateral, extra-axillary racemes of 4–15 flowers (to 10 cm); yellow rotate star flowers with an anther cone; globose to oblate red berries up to about 8 cm broad",
+    "habitat": "cultivated warm-season vegetable",
+    "construction_notes": "Repeat a unit of three leaves then a truss on the internode; the main axis continues from the axil below each truss so the stem zig-zags slightly. Trusses hang outward; oldest (lowest) fruit ripens first. Never end the main stem in a truss (that is the determinate form).",
+    "species_dimensions": "Plants about 0.5–1.5 m in the wild form, far taller when staked; leaf blades 10–30+ × 5–25 cm, petiole 2–10 cm; inflorescence to 10 cm, 4–15-flowered; fruit up to about 8 cm across.",
+    "species_morphology": "Erect or scandent, unarmed, densely pubescent with simple glandular and eglandular hairs. Leaves compound, elliptic, with 3(–5) pairs of toothed leaflets and smaller interjected leaflets. Inflorescences lateral, simple or rarely forked. Corolla yellow, lobes narrow, reflexed at anthesis. Berry globose to depressed-globose, sometimes lobed, red at maturity.",
+    "research_status": "species-level morphology checked against regional floras; quantitative dimensions recorded; cultivar variation and reference photographs remain open",
+    "research_record": "research/subjects/plants/tomato.md",
+    "research_sources": [
+      "http://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=220012653",
+      "http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200020545",
+      "http://www.efloras.org/florataxon.aspx?flora_id=5&taxon_id=200020545"
+    ],
+    "research_gaps": [
+      "fruit shape by cultivar group (beefsteak, plum)",
+      "decline photographs per state"
+    ],
+    "corrections": [
+      "Trusses described as extra-axillary on the internode; sympodial three-leaf unit recorded."
+    ]
+  },
+  {
+    "id": "tomato_determinate",
+    "scientific_name": "Solanum lycopersicum (determinate, sp gene)",
+    "genus": "Solanum",
+    "family": "Solanaceae",
+    "order": "Solanales",
+    "division": "Tracheophyta",
+    "coverage_group": "garden-vegetable",
+    "growth_habit": "determinate bush: sympodial units shorten until the shoots end in trusses, giving a compact plant",
+    "leaf_arrangement": "alternate (spiral); trusses every 1–2 leaves toward the shoot ends",
+    "leaf_architecture": "as for tomato: interruptedly odd-pinnate with toothed leaflets and interjected leaflets",
+    "stem_or_root": "each main and side shoot terminates in an inflorescence; side shoots carry most of the crop; staking optional",
+    "diagnostic_reproductive": "lateral trusses; shoot tips terminate in a truss; fruits ripen over a short period",
+    "habitat": "cultivated warm-season vegetable",
+    "construction_notes": "Build a bushy framework of several side shoots of similar height, each ending in a truss; fewer leaves between trusses than the indeterminate form. Fruit clusters at the periphery of the bush.",
+    "species_dimensions": "Typically 0.6–1.2 m tall; leaves and flowers as in Solanum lycopersicum (corolla about 1.5–2.5 cm across).",
+    "species_morphology": "As tomato, but the growth habit is controlled by the self-pruning (sp) mutation: the number of leaves between trusses falls along each shoot and every shoot ends in a truss, so the plant stops elongating and sets a concentrated crop.",
+    "research_status": "species-level morphology checked against regional floras; quantitative dimensions recorded; cultivar variation and reference photographs remain open",
+    "research_record": "research/subjects/plants/tomato.md",
+    "research_sources": [
+      "http://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=220012653",
+      "http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200020545"
+    ],
+    "research_gaps": [
+      "primary source on sp-gene sympodial index for the card",
+      "decline photographs per state"
+    ],
+    "corrections": [
+      "Trusses are terminal on each shoot as well as lateral; the bush is the result of shoot termination, not of compact branching alone."
+    ]
+  },
+  {
+    "id": "pepper_bell",
+    "scientific_name": "Capsicum annuum (Grossum Group)",
+    "genus": "Capsicum",
+    "family": "Solanaceae",
+    "order": "Solanales",
+    "division": "Tracheophyta",
+    "coverage_group": "garden-vegetable",
+    "growth_habit": "erect, much-branched herb or subshrub grown as an annual; dichotomous (forked) branching",
+    "leaf_arrangement": "alternate, often appearing paired near the forks",
+    "leaf_architecture": "simple, entire, oblong-ovate to ovate-lanceolate with long petioles; smooth and glossy",
+    "stem_or_root": "stem forks repeatedly; one flower sits in each fork (node of branching); stems glabrescent",
+    "diagnostic_reproductive": "flowers solitary (or few) at branch forks, without a peduncle, nodding; corolla white, rotate, 5–7-lobed; purplish anthers; fruit a hollow, inflated, blocky berry with 3–4 lobes, hanging",
+    "habitat": "cultivated warm-season vegetable of tropical American origin",
+    "construction_notes": "Use the repeated fork: a few leaves, a fork, one nodding white flower (later one pendant fruit) in the fork, then two branches that fork again. Fruit has a small cup calyx at the top, not a star. Leaves smooth-edged.",
+    "species_dimensions": "Plants 20–80 cm; petiole 4–7 cm; leaf blade 4–13 cm long; anthers 1.8–2 mm; berries up to about 15 cm; seeds 3–5 mm.",
+    "species_morphology": "Herb or subshrub with simple hairs. Leaves solitary or paired, oblong-ovate to ovate-lanceolate, entire. Inflorescence a solitary flower or a few-flowered cluster at a branch fork, peduncle absent; pedicel nodding. Calyx cup-shaped, denticulate, slightly enlarged in fruit. Corolla white, rotate, divided halfway or more. Fruit a moist, hollow berry, red, orange, yellow or purple in cultivation, with a dry central placenta.",
+    "research_status": "species-level morphology checked against regional floras; quantitative dimensions recorded; cultivar variation and reference photographs remain open",
+    "research_record": "research/subjects/plants/pepper.md",
+    "research_sources": [
+      "http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200020513",
+      "http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=105577",
+      "https://hort.purdue.edu/plant-id-pal/Vegetables/pepper.html"
+    ],
+    "research_gaps": [
+      "hot pepper fruit shapes",
+      "decline photographs per state"
+    ]
+  },
+  {
+    "id": "eggplant",
+    "scientific_name": "Solanum melongena",
+    "genus": "Solanum",
+    "family": "Solanaceae",
+    "order": "Solanales",
+    "division": "Tracheophyta",
+    "coverage_group": "garden-vegetable",
+    "growth_habit": "stout, branched herb or subshrub grown as an annual; stellate-hairy and sparingly prickly",
+    "leaf_arrangement": "alternate, solitary or paired",
+    "leaf_architecture": "simple, ovate to oblong-ovate, large, base oblique, margin sinuate-lobed; grey-green stellate tomentum, sometimes with fine prickles on the veins",
+    "stem_or_root": "stems and branches minutely tomentose, sometimes with stout recurved prickles",
+    "diagnostic_reproductive": "flowers mostly solitary (rarely few in a reduced raceme), andromonoecious; corolla purple to violet, rotate-stellate; yellow anthers in a cone opening by pores; calyx stellate-tomentose and often prickly, persisting as a spiny cap on the glossy fruit",
+    "habitat": "cultivated warm-season vegetable of Asian origin",
+    "construction_notes": "Broad grey-green leaves with wavy-lobed edges and a soft felted look; one nodding violet star flower per node on short stalks. Fruit hangs under a spiny green calyx cap that grips the top of the fruit.",
+    "species_dimensions": "Herbs or subshrubs to about 60 cm (cultivated plants to about 1 m); petiole 2–4.5 cm; leaf blade 6–18 × 5–11 cm; pedicel 1–1.8 cm; calyx prickles about 3 mm; fruit usually much more than 4 cm across, very variable in shape.",
+    "species_morphology": "Pubescent with stellate hairs throughout. Leaves ovate, sinuate-lobed, densely stellate below. Flowers solitary on short pedicels, peduncle obsolete; calyx lobes lanceolate, stellate-tomentose, often prickly, enlarging into a cap over the fruit. Corolla purplish or violet. Fruit a large berry, purple-black, white, green or striped, glossy.",
+    "research_status": "species-level morphology checked against regional floras; quantitative dimensions recorded; cultivar variation and reference photographs remain open",
+    "research_record": "research/subjects/plants/pepper.md",
+    "research_sources": [
+      "http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200020594",
+      "http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=130618"
+    ],
+    "research_gaps": [
+      "fruit shapes by cultivar group",
+      "decline photographs per state"
+    ],
+    "corrections": [
+      "Eggplant sources were missing; now recorded. Leaves are stellate-felted and sinuate-lobed; calyx often prickly."
+    ]
+  },
+  {
+    "id": "potato",
+    "scientific_name": "Solanum tuberosum",
+    "genus": "Solanum",
+    "family": "Solanaceae",
+    "order": "Solanales",
+    "division": "Tracheophyta",
+    "coverage_group": "garden-vegetable",
+    "growth_habit": "erect to sprawling herbaceous clump from a seed tuber; tops annual, perennating by tubers",
+    "leaf_arrangement": "alternate (spiral)",
+    "leaf_architecture": "interruptedly odd-pinnate with unequal, mostly entire ovate leaflets and smaller interstitial leaflets",
+    "stem_or_root": "underground stolons swell at their tips into stem tubers with eyes (buds) and lenticels",
+    "diagnostic_reproductive": "many-flowered, sparingly branched cymes appearing terminal or leaf-opposed; pedicel jointed near the middle; corolla white, lilac, purple or pink with a yellow anther cone; berry green, globose, about 1.5 cm",
+    "habitat": "cultivated cool-season vegetable of Andean origin",
+    "construction_notes": "Like tomato leaves but leaflets smooth-edged and interstitial leaflets clearly unequal. Flowers in branched clusters at shoot tips with jointed pedicels. Tubers are on stolons (stems), not roots; show eyes and lenticels.",
+    "species_dimensions": "Stems 30–80 cm; petiole 2.5–5 cm; leaves 20–30 cm with 3–8 pairs of leaflets; flowers 2.5–3 cm; tubers 3–10 cm across; berry about 1.5 cm.",
+    "species_morphology": "Glabrous or sparsely pubescent. Leaves interruptedly odd-pinnate, leaflets ovate to oblong, entire, sparingly pilose. Inflorescence a many-flowered, few-branched panicle-like cyme; pedicel articulate near middle. Corolla rotate-stellate; anthers 5–6 mm in a cone. Berry green or yellowish-green, often striped, toxic. Tubers white, red or purplish, globose to elliptic.",
+    "research_status": "species-level morphology checked against regional floras; quantitative dimensions recorded; cultivar variation and reference photographs remain open",
+    "research_record": "research/subjects/plants/potato.md",
+    "research_sources": [
+      "http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200020608",
+      "https://plants.ces.ncsu.edu/plants/solanum-tuberosum/common-name/potato/",
+      "https://www.nparks.gov.sg/florafaunaweb/flora/6/4/6493"
+    ],
+    "research_gaps": [
+      "tuber shapes by variety",
+      "stolons in cut-away view"
+    ]
+  },
+  {
+    "id": "petunia",
+    "scientific_name": "Petunia × atkinsiana (P. axillaris × P. integrifolia; syn. P. × hybrida)",
+    "genus": "Petunia",
+    "family": "Solanaceae",
+    "order": "Solanales",
+    "division": "Tracheophyta",
+    "coverage_group": "ornamental-flower",
+    "growth_habit": "glandular-sticky, branched annual (short-lived perennial), erect to spreading or trailing",
+    "leaf_arrangement": "alternate below, often subopposite toward flowering shoots",
+    "leaf_architecture": "simple, entire, short-petiolate to subsessile; proximal leaves oblanceolate, distal lanceolate to ovate, base cuneate, apex acute",
+    "stem_or_root": "weak, reclining to erect branched stems with viscid glandular hairs",
+    "diagnostic_reproductive": "flowers solitary in the axils (sympodially appearing leaf-opposed); calyx deeply 5-parted into linear lobes; corolla funnelform, tube gradually widening to a broad spreading limb with 5 shallow rounded lobes, often with darker veins in the throat; capsule 2-valved",
+    "habitat": "garden hybrid of South American species; bedding and container annual",
+    "construction_notes": "Single axillary trumpets on pedicels, flared limb facing outward and upward; five narrow calyx lobes visible at the base of the tube. No tendrils, no terminal clusters. Sticky stems spill over the pot rim in trailing types.",
+    "species_dimensions": "Stems 9–100 cm; leaf blades 1–12 × 0.2–5 cm (commonly ovate 3–8 × 1.5–4.5 cm); pedicels 1–6 cm; calyx 7–21 mm, lobes linear; corolla 5–7 cm long, limb spreading.",
+    "species_morphology": "Herb, glandular-hairy throughout. Leaves entire. Flowers solitary on pedicels from leaf axils; calyx parted almost to base into 5 linear obtuse lobes; corolla funnelform to salverform, white, pink, red, purple or bicoloured, throat reticulate-veined; stamens included (2 long, 2 medium, 1 short). Fruit a dry 2-valved capsule.",
+    "research_status": "species-level morphology checked against regional floras; quantitative dimensions recorded; cultivar variation and reference photographs remain open",
+    "research_record": "research/subjects/plants/petunia.md",
+    "research_sources": [
+      "http://efloras.org/florataxon.aspx?flora_id=1&taxon_id=250131469",
+      "http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200020551",
+      "http://efloras.org/florataxon.aspx?flora_id=1&taxon_id=124749"
+    ],
+    "research_gaps": [
+      "double-flowered corolla architecture",
+      "trailing (Surfinia-type) internode lengths"
+    ],
+    "corrections": [
+      "The garden petunia is Petunia × atkinsiana (P. × hybrida), a hybrid of P. axillaris and P. integrifolia; P. axillaris alone is a white-flowered parent species."
+    ]
+  },
+  {
+    "id": "onion",
+    "scientific_name": "Allium cepa",
+    "genus": "Allium",
+    "family": "Amaryllidaceae",
+    "order": "Asparagales",
+    "division": "Tracheophyta",
+    "coverage_group": "garden-vegetable",
+    "growth_habit": "biennial bulbous herb; first year a leafy bulb, second year a tall flowering scape",
+    "leaf_arrangement": "basal, distichous fan from the bulb's basal plate",
+    "leaf_architecture": "terete, hollow (fistulose) tubular leaves, shorter than the scape",
+    "stem_or_root": "tunicated bulb, depressed-globose to ovoid, papery tunic yellow, brown-red or purple; fibrous roots from the basal plate",
+    "diagnostic_reproductive": "leafless hollow scape conspicuously inflated below the middle; 2–3-valved persistent spathe; dense globose umbel of white to greenish-white flowers (or bulblets)",
+    "habitat": "cultivated cool-season vegetable of central Asian origin",
+    "construction_notes": "Hollow round leaves rising from a swollen bulb that sits half-exposed at the soil line. In flowering state show the distinctive bulging scape and a ball umbel; do not use flat leaves (that is garlic).",
+    "species_dimensions": "Leaves 0.5–2 cm wide; scape to about 1 m, hollow and swollen below the middle; pedicels about 5 × as long as the perianth.",
+    "species_morphology": "Bulb solitary or clustered; tunic papery to thin-leathery. Leaves terete, hollow. Scape terete, inflated below the middle, sheathed only at the base. Umbel globose, densely many-flowered. Perianth white; segments with a green midvein.",
+    "research_status": "species-level morphology checked against regional floras; quantitative dimensions recorded; cultivar variation and reference photographs remain open",
+    "research_record": "research/subjects/plants/allium.md",
+    "research_sources": [
+      "http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200027457",
+      "http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=101086"
+    ],
+    "research_gaps": [
+      "bulb shape by cultivar",
+      "bolting-stage photographs"
+    ],
+    "corrections": [
+      "Allium is in Amaryllidaceae (subfam. Allioideae) under APG IV; Flora of China places it in Liliaceae."
+    ]
+  },
+  {
+    "id": "garlic",
+    "scientific_name": "Allium sativum",
+    "genus": "Allium",
+    "family": "Amaryllidaceae",
+    "order": "Asparagales",
+    "division": "Tracheophyta",
+    "coverage_group": "garden-vegetable",
+    "growth_habit": "bulbous perennial grown as an annual from cloves",
+    "leaf_arrangement": "alternate, sheathing, forming a false stem (pseudostem)",
+    "leaf_architecture": "flat, broadly linear to linear-lanceolate, keeled leaves to 2.5 cm wide, apex acuminate",
+    "stem_or_root": "compound bulb of several cloves (bulbels) under a common white-to-purple membranous tunic",
+    "diagnostic_reproductive": "hardneck types send up a terete scape that coils before straightening; spathe with a very long beak (7–20 cm); umbel mostly of bulbils with few pale-red flowers",
+    "habitat": "cultivated cool-season vegetable of central Asian origin",
+    "construction_notes": "Flat strap leaves from a sheathing pseudostem, not hollow tubes. Hardneck: a curling scape (scape) with a long-beaked spathe at the tip, opening to a head of bulbils. Bulb shows clove divisions under a papery skin.",
+    "species_dimensions": "Leaves to 2.5 cm wide, shorter than the scape; scape 25–50 cm (to about 1 m), sheathed for about half its length; spathe beak 7–20 cm; perianth segments about 4 × 1.4 mm.",
+    "species_morphology": "Bulb globose to depressed-globose, of several cloves within a common membranous tunic. Leaves flat and keeled. Scape terete. Spathe deciduous, long-beaked. Umbel with many bulblets and few flowers on slender pedicels; perianth usually pale red.",
+    "research_status": "species-level morphology checked against regional floras; quantitative dimensions recorded; cultivar variation and reference photographs remain open",
+    "research_record": "research/subjects/plants/allium.md",
+    "research_sources": [
+      "http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200027526",
+      "http://www.efloras.org/florataxon.aspx?flora_id=5&taxon_id=200027526"
+    ],
+    "research_gaps": [
+      "softneck vs hardneck habit photographs"
+    ]
+  },
+  {
+    "id": "chives",
+    "scientific_name": "Allium schoenoprasum",
+    "genus": "Allium",
+    "family": "Amaryllidaceae",
+    "order": "Asparagales",
+    "division": "Tracheophyta",
+    "coverage_group": "culinary-herb",
+    "growth_habit": "clump-forming perennial of many small, clustered bulbs on short rhizomes",
+    "leaf_arrangement": "basal; 1–2 leaves per bulb, crowded into a dense tuft",
+    "leaf_architecture": "terete, hollow, narrow tubes with blunt to pointed tips, slightly shorter than the scape",
+    "stem_or_root": "narrow ovoid-cylindric bulbs 0.5–1 cm across, clustered on short rhizomes",
+    "diagnostic_reproductive": "terete scape sheathed for 1/3–1/2 its length; 2-valved purple persistent spathe; dense subglobose umbel of pink-purple, bell-shaped flowers with pointed tepals longer than the pedicels",
+    "habitat": "native across the northern hemisphere in damp meadows and stream sides; widely cultivated",
+    "construction_notes": "A dense tuft of many thin hollow tubes. Flower heads are pom-poms of pointed, papery pink-purple bells on short pedicels, held on scapes no taller than the leaves by much.",
+    "species_dimensions": "Scape 10–40(–60) cm; leaves 2–6 mm wide; bulbs 0.5–1 cm across; tepals 7–11 mm.",
+    "species_morphology": "Bulbs usually clustered, tunic grey-brown and papery. Leaves 1 or 2 per bulb, terete, hollow. Scape terete, partly sheathed. Umbel subglobose, densely many-flowered; pedicels shorter than the perianth. Perianth purple-red to pale red, segments lanceolate and equal.",
+    "research_status": "species-level morphology checked against regional floras; quantitative dimensions recorded; cultivar variation and reference photographs remain open",
+    "research_record": "research/subjects/plants/allium.md",
+    "research_sources": [
+      "http://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=200027528",
+      "http://www.efloras.org/florataxon.aspx?flora_id=3&taxon_id=200027528"
+    ],
+    "research_gaps": [
+      "cut-and-regrow states"
+    ],
+    "corrections": [
+      "Chive sources were missing; now recorded."
+    ]
+  },
+  {
+    "id": "carrot",
+    "scientific_name": "Daucus carota subsp. sativus",
+    "genus": "Daucus",
+    "family": "Apiaceae",
+    "order": "Apiales",
+    "division": "Tracheophyta",
+    "coverage_group": "garden-vegetable",
+    "growth_habit": "biennial: first-year basal rosette over a swollen taproot, second-year branched flowering stem",
+    "leaf_arrangement": "basal rosette; stem leaves alternate, reduced upward and wholly sheathing",
+    "leaf_architecture": "oblong, 2–3-pinnate/pinnatisect leaves with linear to lanceolate ultimate segments; long sheathing petioles",
+    "stem_or_root": "fleshy taproot, elongate terete or clavate, orange, red, yellow or purple; flowering stem solitary, erect, branched, retrorsely bristly",
+    "diagnostic_reproductive": "loosely compound umbels with conspicuous pinnate, reflexed bracts; many unequal rays that curl inward in fruit into a 'bird's nest'; white flowers, central floret often purple; fruits bristly",
+    "habitat": "cultivated root vegetable; derived from wild carrot (Queen Anne's lace)",
+    "construction_notes": "First year: a rosette of finely divided feathery leaves with the orange root shoulder showing at the soil line. Bolting: tall branched stem, flat white compound umbel with a ruff of divided bracts below; old umbels fold up into a cup.",
+    "species_dimensions": "Flowering plants to about 120 cm; ultimate leaf segments 2–15 × 0.5–4 mm; peduncles 10–55 cm; bracts with linear lobes 3–30 mm; rays 2–7.5 cm; fruit 3–4 × 2 mm.",
+    "species_morphology": "Leaves 2–3-pinnate with fine linear segments. Umbels terminal and axillary; bracts many, pinnate, usually reflexed; rays numerous, spreading, incurved after flowering and tightly compact in fruit; bracteoles 5–7. Petals white, sometimes pinkish; central flowers of each umbel often sterile with enlarged purple petals. Fruit ellipsoid, with prickly secondary ribs.",
+    "research_status": "species-level morphology checked against regional floras; quantitative dimensions recorded; cultivar variation and reference photographs remain open",
+    "research_record": "research/subjects/plants/apiaceae.md",
+    "research_sources": [
+      "http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200015519",
+      "http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200015518",
+      "http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=109376"
+    ],
+    "research_gaps": [
+      "root shapes by cultivar type (Nantes, Chantenay, Imperator)"
+    ],
+    "corrections": [
+      "Carrot had no species entry; pinnate bracts and the incurving fruiting umbel are now recorded."
+    ]
+  },
+  {
+    "id": "cilantro",
+    "scientific_name": "Coriandrum sativum",
+    "genus": "Coriandrum",
+    "family": "Apiaceae",
+    "order": "Apiales",
+    "division": "Tracheophyta",
+    "coverage_group": "culinary-herb",
+    "growth_habit": "glabrous annual: basal rosette of broad-lobed leaves, then a slender branched flowering stem",
+    "leaf_arrangement": "basal rosette; stem leaves alternate",
+    "leaf_architecture": "strongly dimorphic: basal leaves pinnate to 2-pinnatisect with broad, fan-shaped toothed pinnae; mid and upper stem leaves ternate 2–3-pinnatisect with linear to thread-like segments",
+    "stem_or_root": "slender taproot; hollow, finely ribbed stem",
+    "diagnostic_reproductive": "small compound umbels with few rays (2–8) and no or one bract; white to pale pink flowers, outer petals of marginal flowers much enlarged (radiant); globose ribbed fruit",
+    "habitat": "cultivated herb of Mediterranean–west Asian origin; bolts quickly in heat and long days",
+    "construction_notes": "Rosette of flat, rounded, toothed leaflets (looks parsley-like) at first; bolting stems carry feathery thread-leaves completely unlike the base. Umbels are small and sparse with only a few rays, edge flowers lopsided with big outer petals.",
+    "species_dimensions": "Plants to 60 cm; basal petiole to 13 cm; basal blade to 14 × 8 cm with pinnae 1–2 × 1–1.5 cm; upper ultimate segments 2–15 × 0.5–1.5 mm; peduncles 2–10 cm; rays 2–8, 1–2.5 cm.",
+    "species_morphology": "Basal and lower leaves pinnate to 2-pinnatisect, pinnae broadly ovate or flabelliform, toothed or incised. Upper cauline leaves finely dissected, linear-filiform. Umbels small, rays few; bracteoles 2–5, linear. Outer flowers zygomorphic with enlarged outer petals. Fruit globose, about 3 mm, faintly ribbed.",
+    "research_status": "species-level morphology checked against regional floras; quantitative dimensions recorded; cultivar variation and reference photographs remain open",
+    "research_record": "research/subjects/plants/apiaceae.md",
+    "research_sources": [
+      "http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200015503",
+      "http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=10052"
+    ],
+    "research_gaps": [
+      "radiant outer petal photographs"
+    ],
+    "corrections": [
+      "Umbels have only 2–8 rays; the marginal flowers are radiant (enlarged outer petals)."
+    ]
+  },
+  {
+    "id": "parsley",
+    "scientific_name": "Petroselinum crispum",
+    "genus": "Petroselinum",
+    "family": "Apiaceae",
+    "order": "Apiales",
+    "division": "Tracheophyta",
+    "coverage_group": "culinary-herb",
+    "growth_habit": "biennial: first-year leafy basal clump, second-year erect branched flowering stem",
+    "leaf_arrangement": "basal clump on long petioles; stem leaves alternate, reduced upward",
+    "leaf_architecture": "2–3-pinnate, triangular outline; ultimate segments ovate to cuneate, 3-parted or deeply toothed, teeth obtuse with a white mucro, shiny above (flat-leaf); margins crisped and curled in curly cultivars",
+    "stem_or_root": "taproot (swollen in Hamburg parsley); flowering stem solid, ribbed",
+    "diagnostic_reproductive": "compound umbels with 10–20 subequal rays; involucre of 1–3 linear bracts or none; involucel of 5–6 short bracteoles; petals greenish-yellow to yellowish; small ovoid ribbed fruit",
+    "habitat": "cultivated herb of Mediterranean origin",
+    "construction_notes": "A dome of glossy, triangular, much-divided leaves on long stalks; flat-leaf segments are wedge-shaped with blunt teeth, curly types crinkled into moss-like tufts. Flowers are yellow-green, not white.",
+    "species_dimensions": "Plants 30–100 cm; basal petioles 3–7 cm (longer in cultivation); blade 5–8 × 4–7 cm; ultimate segments 4–12 × 1.5–9 mm; peduncles 3–15 cm; rays 10–20, up to 2.5 cm; fruit 2–4 × 1.5–3 mm.",
+    "species_morphology": "Basal leaves long-petiolate, narrowly sheathing at base; ultimate segments narrowly elliptic or ovate, 3-parted or deeply toothed, teeth obtuse and white-mucronate, adaxially shiny. Upper leaves reduced and 3-lobed with narrow segments. Umbels compound; petals greenish or yellowish; calyx teeth obsolete. Fruit ovoid, grey-brown.",
+    "research_status": "species-level morphology checked against regional floras; quantitative dimensions recorded; cultivar variation and reference photographs remain open",
+    "research_record": "research/subjects/plants/apiaceae.md",
+    "research_sources": [
+      "http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200015713",
+      "http://www.efloras.org/florataxon.aspx?flora_id=5&taxon_id=200015713"
+    ],
+    "research_gaps": [
+      "curly-leaf segment geometry from photographs"
+    ],
+    "corrections": [
+      "Leaf teeth are blunt (obtuse, white-mucronate), not sharp.",
+      "Parsley flowers are greenish-yellow, not white; renderer profile updated."
+    ]
+  },
+  {
+    "id": "dill",
+    "scientific_name": "Anethum graveolens",
+    "genus": "Anethum",
+    "family": "Apiaceae",
+    "order": "Apiales",
+    "division": "Tracheophyta",
+    "coverage_group": "culinary-herb",
+    "growth_habit": "glabrous, strongly aromatic annual with a single erect, hollow, finely striped stem",
+    "leaf_arrangement": "alternate; petioles sheathing, upper leaves sheathing throughout",
+    "leaf_architecture": "broadly ovate, 3–4-pinnately dissected into thread-like linear segments about 0.5 mm wide",
+    "stem_or_root": "slender taproot; hollow stem, glaucous blue-green with fine pale stripes",
+    "diagnostic_reproductive": "large, loose compound umbels with many unequal rays and no bracts or bracteoles; yellow flowers with incurved petal tips; flattened, narrowly winged fruit",
+    "habitat": "cultivated herb of south-west Asian origin",
+    "construction_notes": "One tall hollow stem, blue-green, with wisps of hair-fine foliage whose sheaths clasp the stem. Big flat yellow umbels without any bracts at the base of the rays.",
+    "species_dimensions": "Plants 30–75(–100) cm; ultimate leaf segments 4–20 × about 0.5 mm; umbels 5–15 cm across; rays 10–25, 3–5 cm; umbellules 15–25-flowered; pedicels 6–10 mm; fruit 3–5 × 2–2.5 mm.",
+    "species_morphology": "Basal leaf blade broadly ovate, finely dissected. Upper leaves smaller, less divided, sheaths long. Umbels loose; bracts and bracteoles absent; rays numerous, unequal. Petals yellow with brown midrib, apex strongly incurved. Fruit ellipsoid, strongly flattened dorsally, lateral ribs narrowly winged.",
+    "research_status": "species-level morphology checked against regional floras; quantitative dimensions recorded; cultivar variation and reference photographs remain open",
+    "research_record": "research/subjects/plants/apiaceae.md",
+    "research_sources": [
+      "http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200015349",
+      "http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=101743"
+    ],
+    "research_gaps": [
+      "glaucous stem colour reference photographs"
+    ],
+    "corrections": [
+      "Dill umbels have no bracts or bracteoles (unlike carrot)."
+    ]
+  },
+  {
+    "id": "basil",
+    "scientific_name": "Ocimum basilicum",
+    "genus": "Ocimum",
+    "family": "Lamiaceae",
+    "order": "Lamiales",
+    "division": "Tracheophyta",
+    "coverage_group": "culinary-herb",
+    "growth_habit": "erect, much-branched aromatic annual",
+    "leaf_arrangement": "opposite, decussate",
+    "leaf_architecture": "simple, ovate to oblong, slightly cupped, glossy; margin irregularly toothed to nearly entire; petiolate",
+    "stem_or_root": "square (4-angled) stems, base often red-tinged",
+    "diagnostic_reproductive": "terminal thyrses of 6-flowered verticillasters with small coloured bracts; calyx 2-lipped with a broad rounded upper tooth, enlarging and turning down in fruit; corolla white to pale pink, 2-lipped, lower lip declined",
+    "habitat": "cultivated herb of tropical Asian–African origin; frost-tender",
+    "construction_notes": "Opposite pairs of cupped glossy leaves, each pair at right angles to the last, on square stems; side shoots from every axil. Flowering: tiered rings of small white two-lipped flowers along terminal spikes, calyxes bending down as they set seed.",
+    "species_dimensions": "Stems 20–80 cm; petiole about 1.5 cm; leaf blade 2.5–5 × 1–2.5 cm in the flora (larger in Genovese cultivars, to about 10 cm); thyrses 10–20 cm; bracts 5–8 mm.",
+    "species_morphology": "Stems erect, much branched, puberulent above. Leaves ovate to oblong, subglabrous, glandular below, base attenuate, margin irregularly dentate or subentire, 3–4 pairs of lateral veins. Flowers in verticillasters approximate toward the tip of terminal thyrses. Calyx declined in fruit. Corolla white, upper lip 4-lobed, lower lip entire.",
+    "research_status": "species-level morphology checked against regional floras; quantitative dimensions recorded; cultivar variation and reference photographs remain open",
+    "research_record": "research/subjects/plants/lamiaceae.md",
+    "research_sources": [
+      "http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200019914",
+      "http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=122604"
+    ],
+    "research_gaps": [
+      "leaf size by cultivar (Genovese, Thai, purple)"
+    ]
+  },
+  {
+    "id": "mint",
+    "scientific_name": "Mentha spicata",
+    "genus": "Mentha",
+    "family": "Lamiaceae",
+    "order": "Lamiales",
+    "division": "Tracheophyta",
+    "coverage_group": "culinary-herb",
+    "growth_habit": "stoloniferous perennial forming colonies of erect shoots",
+    "leaf_arrangement": "opposite, decussate",
+    "leaf_architecture": "sessile or subsessile, ovate-oblong to oblong-lanceolate, sharply and irregularly serrate, veins impressed (rugose)",
+    "stem_or_root": "square, often purple-tinged stems; creeping stolons and rhizomes rooting at the nodes",
+    "diagnostic_reproductive": "verticillasters in slender cylindric terminal spikes, interrupted toward the base; tiny lilac-pink tubular flowers with 4 subequal lobes; linear bracteoles",
+    "habitat": "cultivated herb native to Europe and south-west Asia; spreads aggressively",
+    "construction_notes": "Flowers only in terminal spikes, not in the leaf axils (that is field mint). Stalkless quilted leaves in opposite pairs; runners above and below ground sending up new shoots.",
+    "species_dimensions": "Stems 40–130 cm; leaves 3–7 × 1–2 cm; terminal spikes 4–10 cm; bracteoles 5–8 mm; corolla about 4 mm.",
+    "species_morphology": "Herb with stolons. Stems glabrous or subglabrous, striate. Leaves sessile, ovate-oblong to oblong-lanceolate, base broadly cuneate to rounded, margin irregularly serrate. Verticillasters crowded into cylindric spikes, interrupted at the base. Corolla purplish, about 4 mm, lobes subequal.",
+    "research_status": "species-level morphology checked against regional floras; quantitative dimensions recorded; cultivar variation and reference photographs remain open",
+    "research_record": "research/subjects/plants/lamiaceae.md",
+    "research_sources": [
+      "http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200019821",
+      "http://www.efloras.org/florataxon.aspx?flora_id=5&taxon_id=200019821",
+      "https://vicflora.rbg.vic.gov.au/flora/taxon/aa8ea87c-1eed-4f9a-b4f0-720c86717b42"
+    ],
+    "research_gaps": [
+      "rust-infected leaf photographs per state"
+    ],
+    "corrections": [
+      "Spearmint flowers are in terminal spikes only; renderer profile no longer says 'terminal or axillary'."
+    ]
+  },
+  {
+    "id": "thyme",
+    "scientific_name": "Thymus vulgaris",
+    "genus": "Thymus",
+    "family": "Lamiaceae",
+    "order": "Lamiales",
+    "division": "Tracheophyta",
+    "coverage_group": "culinary-herb",
+    "growth_habit": "low, bushy, evergreen subshrub with a woody base and erect to semi-spreading wiry branches",
+    "leaf_arrangement": "opposite, decussate, with axillary leaf clusters",
+    "leaf_architecture": "tiny, linear to elliptic leaves that look needle-like because the margins roll under (revolute); grey-green, tomentose, gland-dotted",
+    "stem_or_root": "woody, 4-angled branches hairy all round",
+    "diagnostic_reproductive": "flowers in dense terminal heads or interrupted spikes of verticillasters; calyx 2-lipped; corolla small, pale pink to lilac or white, 2-lipped",
+    "habitat": "native to the western Mediterranean on dry, rocky, sunny ground",
+    "construction_notes": "A dense small dome of wiry woody twigs; leaves are tiny grey-green slivers with tufts of smaller leaves in their axils. Small pale pink flowers clustered at the twig tips.",
+    "species_dimensions": "Plants 10–30(–50) cm; leaves 3–8 × 0.5–2.5 mm; calyx 4–5 mm.",
+    "species_morphology": "Small hairy shrub with dense, erect or suberect shoots. Leaves sessile or subsessile, elliptic but appearing linear because of revolute margins, densely hairy, with abundant oil glands. Flowers in dense terminal heads, lower verticils often separated.",
+    "research_status": "species-level morphology checked against regional floras; quantitative dimensions recorded; cultivar variation and reference photographs remain open",
+    "research_record": "research/subjects/plants/lamiaceae.md",
+    "research_sources": [
+      "https://treatment.plazi.org/GgServer/html/03C287E6FF4355D4E8796874F661119D",
+      "https://www.nzflora.info/factsheet/Taxon/Thymus-vulgaris.html",
+      "https://hortflora.rbg.vic.gov.au/taxon/ada1ef4e-5340-11e7-b82b-005056b0018f"
+    ],
+    "research_gaps": [
+      "seedling and young-plant photographs"
+    ]
+  },
+  {
+    "id": "lavender",
+    "scientific_name": "Lavandula angustifolia",
+    "genus": "Lavandula",
+    "family": "Lamiaceae",
+    "order": "Lamiales",
+    "division": "Tracheophyta",
+    "coverage_group": "culinary-herb",
+    "growth_habit": "evergreen, densely branched woody subshrub forming a rounded mound",
+    "leaf_arrangement": "opposite, decussate, crowded on short leafy shoots",
+    "leaf_architecture": "linear to narrowly oblong, entire, revolute; white-tomentose when young, becoming greener; leaves on flowering shoots longer and more widely spaced",
+    "stem_or_root": "woody base with peeling bark; slender 4-angled flowering stems",
+    "diagnostic_reproductive": "long, leafless, unbranched peduncles end in dense spikes of 6–10-flowered verticillasters; broad rhombic-ovate bracts; 13-veined calyx with a small appendage on the upper tooth; violet-blue 2-lipped corolla",
+    "habitat": "native to mountains of the western and central Mediterranean on dry calcareous ground",
+    "construction_notes": "A grey mound of narrow rolled leaves; many long bare stalks rise well above it, each ending in a short dense spike of whorled violet flowers. Leaves never on the upper part of the flower stalks.",
+    "species_dimensions": "Shrub to about 1 m (garden plants commonly 40–60 cm); leaves 2–4(–5) cm × 2–5 mm; spike 2–8 cm; bracts 3–8 mm; calyx 4–7 mm.",
+    "species_morphology": "Shrub, tomentose. Leaves lanceolate-oblong to linear, entire, margins revolute, grey-white when young. Flowering stems long, bare and four-angled. Spikes dense to interrupted; verticillasters 6–10-flowered; bracts broadly rhombic-obovate, acuminate; bracteoles absent or minute. Calyx tubular, 13-veined. Corolla violet-blue.",
+    "research_status": "species-level morphology checked against regional floras; quantitative dimensions recorded; cultivar variation and reference photographs remain open",
+    "research_record": "research/subjects/plants/lamiaceae.md",
+    "research_sources": [
+      "https://tb.plazi.org/GgServer/html/03C287E6FF5F55C8EE646857FAC4108C",
+      "https://www.nparks.gov.sg/florafaunaweb/flora/6/2/6295",
+      "https://treesandshrubsonline.org/articles/lavandula/lavandula-angustifolia/"
+    ],
+    "research_gaps": [
+      "dedicated renderer (currently generic)"
+    ]
+  },
+  {
+    "id": "nasturtium",
+    "scientific_name": "Tropaeolum majus",
+    "genus": "Tropaeolum",
+    "family": "Tropaeolaceae",
+    "order": "Brassicales",
+    "division": "Tracheophyta",
+    "coverage_group": "ornamental-flower",
+    "growth_habit": "trailing or scrambling succulent annual; climbs by twisting petioles when supported",
+    "leaf_arrangement": "alternate",
+    "leaf_architecture": "peltate, orbicular to slightly reniform, about 9 main veins radiating from the off-centre petiole attachment; margin wavy or angled; long petioles",
+    "stem_or_root": "fleshy, glabrous stems; petioles twine around supports",
+    "diagnostic_reproductive": "flowers solitary on long axillary pedicels, zygomorphic; 5 sepals, the upper one drawn out into a long nectar spur; 5 clawed petals: 2 upper larger and entire, 3 lower smaller with fringed claws; 8 stamens; fruit of 3 rounded mericarps",
+    "habitat": "garden annual of Andean origin",
+    "construction_notes": "Round shield leaves on long stalks attached near the middle, veins radiating like spokes. Each flower on its own long stalk from a leaf axil; two broad upper petals, three lower petals on fringed claws, and a long spur pointing back behind the flower.",
+    "species_dimensions": "Trailing stems 15–100(–250) cm; petiole 5–25 cm; leaf blade 3–10(–12) cm across; pedicels 6–13(–18) cm; flowers 2.5–6 cm across; sepals 1.5–2 × 0.5–0.7 cm; spur 2.5–3.5 cm; upper petals 2.5–5 × 1–1.8 cm; fruit 1.5–2 cm across.",
+    "species_morphology": "Plants glabrous. Leaf blade round with about 9 radiating veins, abaxially papillose. Flowers axillary, solitary, yellow, orange, red, maroon or creamy. Sepals light brown-green, spur straight or slightly curved. Petals rounded; lower three with long fringed claws. Fruit oblate, splitting into 3.",
+    "research_status": "species-level morphology checked against regional floras; quantitative dimensions recorded; cultivar variation and reference photographs remain open",
+    "research_record": "research/subjects/plants/nasturtium.md",
+    "research_sources": [
+      "http://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=200012407",
+      "http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200012407",
+      "https://efloras.org/florataxon.aspx?flora_id=2&taxon_id=10919"
+    ],
+    "research_gaps": [
+      "double-flowered cultivar structure"
+    ],
+    "corrections": [
+      "Lower three petals have fringed claws and the two upper are larger; the spur comes from the upper sepal."
+    ]
+  },
+  {
+    "id": "calendula",
+    "scientific_name": "Calendula officinalis",
+    "genus": "Calendula",
+    "family": "Asteraceae",
+    "order": "Asterales",
+    "division": "Tracheophyta",
+    "coverage_group": "ornamental-flower",
+    "growth_habit": "annual, usually branched from the base, erect to sprawling; glandular-sticky",
+    "leaf_arrangement": "alternate",
+    "leaf_architecture": "simple, sessile; basal leaves oblong-obovate to spatulate; stem leaves oblong to oblong-lanceolate, half-clasping the stem; margins entire or remotely, inconspicuously toothed",
+    "stem_or_root": "glandular-pubescent, angled stems",
+    "diagnostic_reproductive": "capitula solitary at branch tips; 1–2 rows of narrow, acuminate, sticky phyllaries; 2–3 rows of fertile yellow-orange ray florets with 3-toothed tips; disc florets functionally male; strongly curved, beaked, ridged achenes in rings",
+    "habitat": "garden annual of Mediterranean origin; cool-season bloomer",
+    "construction_notes": "Upright branching plant with alternate clasping leaves. One flower head at each branch tip, seen face-on or three-quarter: multiple rows of flat rays around a disc. Spent heads leave a ring of hooked, curled seeds.",
+    "species_dimensions": "Plants 20–75 cm; basal leaves 15–20 cm; stem leaves 5–15 × 1–3 cm; capitula 4–5 cm across (to about 10 cm in doubles); ray laminae about twice involucre length, 4–5 mm wide.",
+    "species_morphology": "Herb, green and glandular-pubescent. Leaves alternate, sessile, ± clasping. Capitula solitary, terminal; involucre campanulate to hemispheric; phyllaries lanceolate, scarious-margined. Rays yellow or orange, apex 3-denticulate. Achenes polymorphic: outer boat-shaped and beaked, inner strongly incurved like a ring.",
+    "research_status": "species-level morphology checked against regional floras; quantitative dimensions recorded; cultivar variation and reference photographs remain open",
+    "research_record": "research/subjects/plants/calendula.md",
+    "research_sources": [
+      "http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=220002139",
+      "http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=105062",
+      "https://plants.ces.ncsu.edu/plants/calendula-officinalis/"
+    ],
+    "research_gaps": [
+      "double cultivar ray counts"
+    ]
+  },
+  {
+    "id": "pansy",
+    "scientific_name": "Viola × wittrockiana",
+    "genus": "Viola",
+    "family": "Violaceae",
+    "order": "Malpighiales",
+    "division": "Tracheophyta",
+    "coverage_group": "ornamental-flower",
+    "growth_habit": "low, tufted to mounded short-lived perennial grown as an annual or biennial",
+    "leaf_arrangement": "alternate; basal leaves crowded",
+    "leaf_architecture": "simple, ovate (basal) to narrow-elliptic (stem), crenate with 3–7 rounded teeth each side; large pinnatifid leafy stipules at every node, 1/2–3/4 the leaf length, with a leaf-like terminal lobe and 3–7 narrow side lobes",
+    "stem_or_root": "ascending to erect, angled, sparsely hairy stems",
+    "diagnostic_reproductive": "flowers solitary on long, erect, axillary peduncles that bend at the top so the flower faces outward; 5 unequal petals: 2 upper, 2 lateral (bearded), 1 lower (bearded, with a short spur); sepals with basal appendages; blotched 'face'",
+    "habitat": "garden hybrid (V. tricolor × V. lutea × V. altaica); cool-season bedding plant",
+    "construction_notes": "Every leaf has a pair of big, deeply lobed leafy stipules at its base; without them it is not a pansy. Flowers held singly above the foliage on stalks that hook over, so the flat face looks out; two upper petals behind, two side petals, one large lower petal with the darkest blotch.",
+    "species_dimensions": "Stems 10–30 cm; leaves (2–)4–8 cm; flowers 2.5–4 cm across in the flora (5–10 cm in large-flowered cultivars); sepals 10–20 mm with 4–8 mm appendages; spur 3–6 mm.",
+    "species_morphology": "Rhizomatous perennial. Basal leaves ovate, petiolate; stem leaves narrow-elliptic. Stipules pinnatifid and leaf-like. Peduncles erect from upper leaf axils with small bracts. Flower nearly flat, roundish; petals violet, yellow, orange, cream or blotched, the lowest and lateral ones bearded, lowest spurred. Capsule 3-valved.",
+    "research_status": "species-level morphology checked against regional floras; quantitative dimensions recorded; cultivar variation and reference photographs remain open",
+    "research_record": "research/subjects/plants/pansy.md",
+    "research_sources": [
+      "https://floraseries.landcareresearch.co.nz/taxa/b722cf58-9950-40b9-9a24-fcd792fd3069",
+      "https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:869552-1",
+      "https://hortflora.rbg.vic.gov.au/taxon/ad922302-5340-11e7-b82b-005056b0018f"
+    ],
+    "research_gaps": [
+      "stipule shape from photographs at each growth state"
+    ],
+    "corrections": [
+      "Large pinnatifid leafy stipules were missing from the description and drawing.",
+      "Peduncles hook at the top so the flower faces outward; lateral and lower petals are bearded."
+    ]
+  },
+  {
+    "id": "sweet_pea",
+    "scientific_name": "Lathyrus odoratus",
+    "genus": "Lathyrus",
+    "family": "Fabaceae",
+    "order": "Fabales",
+    "division": "Tracheophyta",
+    "coverage_group": "ornamental-flower",
+    "growth_habit": "annual climber, hairy, climbing by leaf tendrils",
+    "leaf_arrangement": "alternate",
+    "leaf_architecture": "paripinnate with one pair of elliptic to ovate-oblong leaflets; rachis ends in a branched tendril; half-arrow-shaped (semisagittate) stipules",
+    "stem_or_root": "stems pubescent and conspicuously winged",
+    "diagnostic_reproductive": "long axillary peduncles with 1–3(–4) fragrant papilionaceous flowers: broad banner, two wings, keel; calyx teeth about equal to the tube; hairy pod with about 8 seeds",
+    "habitat": "garden annual native to Sicily and southern Italy",
+    "construction_notes": "Winged stems; each node has one pair of leaflets and a branching tendril grasping the support, with a small arrow-shaped stipule at the base. Flower stalks from the axils are long and carry 1–4 pea flowers with an upright banner.",
+    "species_dimensions": "Climbing 1–2 m; leaflets 2–6 × 0.7–3 cm; stipules 1.5–2.5 cm; calyx 10–11 mm; corolla 2–3.5 cm long; pod 5–7 × 1–1.2 cm.",
+    "species_morphology": "Annual, pubescent, stem winged. Leaf of 2 leaflets plus a branched tendril; stipules semisagittate. Inflorescence 1–3-flowered on a long peduncle. Corolla white, pink, purple, violet or blue in cultivars. Pod pubescent, 8-seeded.",
+    "research_status": "species-level morphology checked against regional floras; quantitative dimensions recorded; cultivar variation and reference photographs remain open",
+    "research_record": "research/subjects/plants/sweet-pea.md",
+    "research_sources": [
+      "http://efloras.org/florataxon.aspx?flora_id=5&taxon_id=200012184",
+      "http://www.efloras.org/florataxon.aspx?flora_id=3&taxon_id=117720",
+      "https://www.rhs.org.uk/plants/25520/lathyrus-odoratus/details"
+    ],
+    "research_gaps": [
+      "peduncle length relative to leaf from photographs"
+    ],
+    "corrections": [
+      "Semisagittate stipules and the hairy, 8-seeded pod recorded."
+    ]
+  },
+  {
+    "id": "cosmos",
+    "scientific_name": "Cosmos bipinnatus",
+    "genus": "Cosmos",
+    "family": "Asteraceae",
+    "order": "Asterales",
+    "division": "Tracheophyta",
+    "coverage_group": "ornamental-flower",
+    "growth_habit": "tall, slender, open-branched annual",
+    "leaf_arrangement": "opposite",
+    "leaf_architecture": "1–3-pinnately dissected into very narrow linear lobes (to 1.5 mm wide), margins entire; sessile or with a short petiole",
+    "stem_or_root": "single erect stem branching distally, glabrous or sparsely puberulent",
+    "diagnostic_reproductive": "capitula solitary on long peduncles; a calyculus of 8 spreading linear outer bracts beneath 8 erect inner phyllaries; 8 broad, sterile ray florets with truncate, toothed tips (white, pink, purple); yellow disc",
+    "habitat": "garden annual native to Mexico and the south-western United States",
+    "construction_notes": "Airy, thread-leaved plant with opposite leaves. Each head on a long bare stalk; usually 8 broad rays with notched, squared-off tips; a star of narrow green bracts shows behind the head.",
+    "species_dimensions": "Plants 30–200 cm; leaf blades 6–11 cm, lobes ≤1.5 mm wide; peduncles 10–20 cm; capitula 3–6 cm in the flora (to about 10 cm in cultivars); calycular bracts 6–13 mm; involucre 7–15 mm across; ray laminae 15–50 mm.",
+    "species_morphology": "Leaves opposite, bipinnately dissected into thread-like lobes. Heads radiate; calyculus of spreading linear bractlets; phyllaries lanceolate to ovate-lanceolate. Rays usually 8, obovate, apex truncate and dentate. Disc corollas yellow, 5–7 mm. Achenes 7–16 mm, beaked, with 2–3 barbed awns or none.",
+    "research_status": "species-level morphology checked against regional floras; quantitative dimensions recorded; cultivar variation and reference photographs remain open",
+    "research_record": "research/subjects/plants/cosmos.md",
+    "research_sources": [
+      "http://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=220003373",
+      "http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=220003373",
+      "http://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=108151"
+    ],
+    "research_gaps": [
+      "double and tubular-ray cultivars"
+    ],
+    "corrections": [
+      "Usually 8 rays with truncate, toothed tips, and a calyculus of spreading outer bracts."
+    ]
+  },
+  {
+    "id": "fuchsia",
+    "scientific_name": "Fuchsia magellanica",
+    "genus": "Fuchsia",
+    "family": "Onagraceae",
+    "order": "Myrtales",
+    "division": "Tracheophyta",
+    "coverage_group": "ornamental-flower",
+    "growth_habit": "deciduous, arching, much-branched shrub",
+    "leaf_arrangement": "opposite, sometimes in whorls of 3(–4)",
+    "leaf_architecture": "simple, ovate-lanceolate to elliptic, finely toothed (denticulate), on slender reddish petioles; veins often purple-tinged",
+    "stem_or_root": "slender reddish shoots becoming woody with peeling papery brown bark",
+    "diagnostic_reproductive": "flowers pendulous, 1–2(–3) per upper leaf axil on thread-like pedicels; red floral tube (hypanthium) above an inferior ovary; 4 red sepals spreading horizontally; 4 shorter purple petals wrapped into a skirt; 8 long-exserted stamens and a longer style with a 4-lobed stigma; fruit a black berry",
+    "habitat": "native to southern Chile and Argentina in cool, moist forest margins",
+    "construction_notes": "Flowers hang from the leaf axils toward the branch tips on very fine stalks: a small ovary bead, a red tube, four red sepals splaying out like a skirt's frame, a purple petal bell, and stamens and style dangling well below. Leaves paired or in threes.",
+    "species_dimensions": "Shrub to 3 m (garden plants about 1 m); leaves 2–5 × 0.8–2 cm; petiole 0.5–1.5 cm; pedicel 2–4.5 cm; hypanthium 7–15 mm; sepals 1.5–2.5 cm × about 5 mm; petals 1–2 cm; style 3–5.5 cm; berry 1–2 cm.",
+    "species_morphology": "Leaves mostly opposite, sometimes whorled, ovate-lanceolate, denticulate. Flowers pendulous; hypanthium cylindric, red; sepals lanceolate, acute, red, not reflexing back against the tube; petals obovate, purple, overlapping into a bell; stamens long-exserted; style longer than stamens. Berry oblong, black.",
+    "research_status": "species-level morphology checked against regional floras; quantitative dimensions recorded; cultivar variation and reference photographs remain open",
+    "research_record": "research/subjects/plants/fuchsia.md",
+    "research_sources": [
+      "https://vicflora.rbg.vic.gov.au/flora/taxon/976fbe01-1676-490d-a7e9-96be88d6c05c",
+      "https://floraseries.landcareresearch.co.nz/taxa/58578bb1-6ada-4320-94d2-824a2825e826",
+      "https://landscapeplants.oregonstate.edu/plants/fuchsia-magellanica"
+    ],
+    "research_gaps": [
+      "hybrid (F. × hybrida) double flowers"
+    ],
+    "corrections": [
+      "The tube is a hypanthium (floral tube), not a calyx tube; sepals spread, petals are not reflexed; 8 stamens."
+    ]
+  },
+  {
+    "id": "zinnia",
+    "scientific_name": "Zinnia elegans (syn. Z. violacea)",
+    "genus": "Zinnia",
+    "family": "Asteraceae",
+    "order": "Asterales",
+    "division": "Tracheophyta",
+    "coverage_group": "ornamental-flower",
+    "growth_habit": "erect annual, unbranched or sparingly branched above the base (cultivars bushier)",
+    "leaf_arrangement": "opposite",
+    "leaf_architecture": "sessile and clasping, ovate to oblong, 3–5-nerved from the base, margins entire, rough (scabrellous)",
+    "stem_or_root": "greenish to purplish, bristly-rough stems",
+    "diagnostic_reproductive": "capitula solitary at stem tips on peduncles that thicken below the head; phyllaries in 3–4 rows, broad, rounded; 8–21 ray florets (many more in doubles) with persistent papery laminae; 100–150+ disc florets with yellow corollas and dark tips on a conical paleate receptacle",
+    "habitat": "garden annual native to Mexico",
+    "construction_notes": "Stiff stems with opposite, stalkless leaves clasping the stem, prominent 3–5 veins from the base. A single head at each stem tip on a thickened neck; rays overlap in rows in doubles; the disc is a raised cone ringed with tiny yellow star florets.",
+    "species_dimensions": "Plants to 100(–200) cm; leaf blades mostly 6–10 × 2–6 cm; rays 8–21, laminae 10–35 mm; disc florets 100–150+, corollas 7–9 mm; capitula to about 11 cm across in cultivars.",
+    "species_morphology": "Stems hirsute to strigose. Leaves opposite, sessile, 3–5-nerved, ovate to oblong, scabrellous. Heads radiate, terminal, solitary; involucre of broad imbricate obtuse phyllaries; receptacle conical. Rays red, purple, white, yellow or orange, spatulate to obovate, persisting and papery after flowering. Disc corollas yellow.",
+    "research_status": "species-level morphology checked against regional floras; quantitative dimensions recorded; cultivar variation and reference photographs remain open",
+    "research_record": "research/subjects/plants/zinnia.md",
+    "research_sources": [
+      "https://floranorthamerica.org/Zinnia_violacea",
+      "https://powo.science.kew.org/taxon/261331-1",
+      "https://hortflora.rbg.vic.gov.au/taxon/ada5efb8-5340-11e7-b82b-005056b0018f"
+    ],
+    "research_gaps": [
+      "dahlia- and cactus-flowered ray forms"
+    ],
+    "corrections": [
+      "Name: Zinnia elegans is conserved (POWO); Flora of North America treats it as Z. violacea.",
+      "Leaves are 3–5-nerved from the base and clasp the stem."
+    ]
+  }
+]

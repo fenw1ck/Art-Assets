@@ -33,3 +33,9 @@ traits:
 - RHS, *Cosmos bipinnatus*: https://www.rhs.org.uk/plants/30717/cosmos-bipinnatus/details
 - UCLA/Santa Monica Mountains Flower Association, botanical description: https://www.smmflowers.org/bloom/ANF-descriptions/Cosmos_bipinnatus_UCLA_SantaMonicas.pdf
 - NParks Flora & Fauna Web: https://www.nparks.gov.sg/florafaunaweb/flora/3/6/3683
+
+## Full-schema check (2 Dec 2026)
+
+Checked against regional floras; the full record for each plant is in `garden-species-dossiers-01.md` and `plant-art/garden-infocards.json`.
+- **cosmos** (*Cosmos bipinnatus*, Asteraceae, Asterales): Usually 8 rays with truncate, toothed tips, and a calyculus of spreading outer bracts.
+- Flora sources: http://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=108151 ; http://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=220003373 ; http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=220003373

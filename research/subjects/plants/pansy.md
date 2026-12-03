@@ -35,3 +35,9 @@ traits:
 - Kew, Garden pansy: https://www.kew.org/plants/garden-pansy
 - NC State Extension, *Viola × wittrockiana*: https://plants.ces.ncsu.edu/plants/viola-x-wittrockiana/
 - UF/IFAS, *Viola × wittrockiana*: https://ask.ifas.ufl.edu/publication/fp609
+
+## Full-schema check (2 Dec 2026)
+
+Checked against regional floras; the full record for each plant is in `garden-species-dossiers-01.md` and `plant-art/garden-infocards.json`.
+- **pansy** (*Viola × wittrockiana*, Violaceae, Malpighiales): Large pinnatifid leafy stipules were missing from the description and drawing. Peduncles hook at the top so the flower faces outward; lateral and lower petals are bearded.
+- Flora sources: https://floraseries.landcareresearch.co.nz/taxa/b722cf58-9950-40b9-9a24-fcd792fd3069 ; https://hortflora.rbg.vic.gov.au/taxon/ad922302-5340-11e7-b82b-005056b0018f ; https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:869552-1

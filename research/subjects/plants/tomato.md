@@ -6,7 +6,7 @@ parent: solanaceae
 aliases: [Solanum lycopersicum, cherry tomato, tomato_cherry, tomato_indeterminate, tomato_determinate]
 depth: outline
 updated: 2026-11-24
-gaps: [sources not recorded for the original research, seedling true-leaf shape, decline photos]
+gaps: [seedling true-leaf shape, decline photos]
 used_by: [plants.js drawTomato]
 traits:
   leaf: pinnate
@@ -41,3 +41,11 @@ Stem path, then suckers (behind), then the stem stroke, then leaves at the nodes
 ## Log
 
 - 2026-11-24: moved from PLANT_ART.md. The original sources were not recorded, so they are listed as a gap.
+
+## Full-schema check (2 Dec 2026)
+
+Checked against regional floras; the full record for each plant is in `garden-species-dossiers-01.md` and `plant-art/garden-infocards.json`.
+- **tomato_cherry** (*Solanum lycopersicum var. cerasiforme*, Solanaceae, Solanales): Trusses are extra-axillary (on the internode), not between alternate nodes in leaf axils. Sources now recorded for the original tomato notes.
+- **tomato_indeterminate** (*Solanum lycopersicum*, Solanaceae, Solanales): Trusses described as extra-axillary on the internode; sympodial three-leaf unit recorded.
+- **tomato_determinate** (*Solanum lycopersicum (determinate, sp gene)*, Solanaceae, Solanales): Trusses are terminal on each shoot as well as lateral; the bush is the result of shoot termination, not of compact branching alone.
+- Flora sources: http://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=220012653 ; http://www.efloras.org/florataxon.aspx?flora_id=100&taxon_id=242413629 ; http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200020545 ; http://www.efloras.org/florataxon.aspx?flora_id=5&taxon_id=200020545

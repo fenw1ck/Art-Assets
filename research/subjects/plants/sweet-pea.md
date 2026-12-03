@@ -38,3 +38,9 @@ traits:
 - RHS, Annual sweet peas: https://www.rhs.org.uk/plants/lathyrus/sweet-peas
 - RHS, *Lathyrus odoratus*: https://www.rhs.org.uk/plants/25520/lathyrus-odoratus/details
 - UCLA/Santa Monica Mountains Flower Association, *Lathyrus odoratus* botanical description: https://www.smmflowers.org/bloom/ANF-descriptions/Lathyrus_odoratus_UCLA_SantaMonicas.pdf
+
+## Full-schema check (2 Dec 2026)
+
+Checked against regional floras; the full record for each plant is in `garden-species-dossiers-01.md` and `plant-art/garden-infocards.json`.
+- **sweet_pea** (*Lathyrus odoratus*, Fabaceae, Fabales): Semisagittate stipules and the hairy, 8-seeded pod recorded.
+- Flora sources: http://efloras.org/florataxon.aspx?flora_id=5&taxon_id=200012184 ; http://www.efloras.org/florataxon.aspx?flora_id=3&taxon_id=117720 ; https://www.rhs.org.uk/plants/25520/lathyrus-odoratus/details
