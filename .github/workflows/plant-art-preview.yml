@@ -7,6 +7,8 @@ on:
       - 'botanical-renderer.html'
       - 'plants.js'
       - 'plant-art/infocards.json'
+      - 'plant-art/garden-infocards.json'
+      - 'tools/flower_plates.py'
       - 'research/subjects/plants/**'
   workflow_dispatch:
 permissions:
@@ -31,9 +33,16 @@ jobs:
           import json
           from pathlib import Path
           cards = json.loads(Path("plant-art/infocards.json").read_text(encoding="utf-8"))
-          assert len(cards) == 57, f"Expected 57 infocards, found {len(cards)}"
-          assert len({card["id"] for card in cards}) == 57, "Duplicate plant IDs"
-          assert min(card.get("populated_user_data_count", 0) for card in cards) >= 4
+          garden = json.loads(Path("plant-art/garden-infocards.json").read_text(encoding="utf-8"))
+          ids = [card["id"] for card in cards]
+          assert len(ids) == len(set(ids)), "Duplicate plant IDs"
+          assert len(cards) >= 95, f"Expected at least 95 infocards, found {len(cards)}"
+          assert len(garden) == 57, f"Expected 57 garden research records, found {len(garden)}"
+          by_id = {card["id"]: card for card in cards}
+          for g in garden:
+              card = by_id[g["id"]]
+              for key in ("scientific_name", "order", "leaf_arrangement", "species_morphology", "species_dimensions", "research_sources"):
+                  assert card.get(key), f"{g['id']} missing {key}"
           assert sum(bool(card.get("image")) for card in cards) == 8, "Unexpected image references; this job must not render"
-          print(f"Validated {len(cards)} infocards; minimum populated user-data fields: {min(card['populated_user_data_count'] for card in cards)}")
+          print(f"Validated {len(cards)} infocards; {len(garden)} garden plants at full schema")
           PY

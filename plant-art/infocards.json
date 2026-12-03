@@ -4902,7 +4902,7 @@
     ],
     "populated_user_data_count": 28,
     "research_status": "species-level morphology checked against regional floras; quantitative dimensions recorded; cultivar variation and reference photographs remain open",
-    "artwork_status": "existing artwork retained; no rendering performed",
+    "artwork_status": "redrawn 2 Dec 2026 from the full-schema card (tools/flower_plates.py); naturalist's plate, mature state, seed 7",
     "research_record": "research/subjects/plants/nasturtium.md",
     "research_sources": [
       "http://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=200012407",
@@ -4912,7 +4912,7 @@
     "research_gaps": [
       "double-flowered cultivar structure"
     ],
-    "image": "plant-art/nasturtium.png",
+    "image": "plant-art/derived/nasturtium.png",
     "scientific_name": "Tropaeolum majus",
     "genus": "Tropaeolum",
     "order": "Brassicales",
@@ -4928,7 +4928,8 @@
     "species_morphology": "Plants glabrous. Leaf blade round with about 9 radiating veins, abaxially papillose. Flowers axillary, solitary, yellow, orange, red, maroon or creamy. Sepals light brown-green, spur straight or slightly curved. Petals rounded; lower three with long fringed claws. Fruit oblate, splitting into 3.",
     "corrections": [
       "Lower three petals have fringed claws and the two upper are larger; the spur comes from the upper sepal."
-    ]
+    ],
+    "render_mode": "procedural-draft"
   },
   {
     "id": "calendula",
@@ -5045,7 +5046,7 @@
     ],
     "populated_user_data_count": 28,
     "research_status": "species-level morphology checked against regional floras; quantitative dimensions recorded; cultivar variation and reference photographs remain open",
-    "artwork_status": "existing artwork retained; no rendering performed",
+    "artwork_status": "redrawn 2 Dec 2026 from the full-schema card (tools/flower_plates.py); naturalist's plate, mature state, seed 7",
     "research_record": "research/subjects/plants/calendula.md",
     "research_sources": [
       "http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=220002139",
@@ -5055,7 +5056,7 @@
     "research_gaps": [
       "double cultivar ray counts"
     ],
-    "image": "plant-art/calendula.png",
+    "image": "plant-art/derived/calendula.png",
     "scientific_name": "Calendula officinalis",
     "genus": "Calendula",
     "order": "Asterales",
@@ -5068,7 +5069,8 @@
     "habitat": "garden annual of Mediterranean origin; cool-season bloomer",
     "construction_notes": "Upright branching plant with alternate clasping leaves. One flower head at each branch tip, seen face-on or three-quarter: multiple rows of flat rays around a disc. Spent heads leave a ring of hooked, curled seeds.",
     "species_dimensions": "Plants 20–75 cm; basal leaves 15–20 cm; stem leaves 5–15 × 1–3 cm; capitula 4–5 cm across (to about 10 cm in doubles); ray laminae about twice involucre length, 4–5 mm wide.",
-    "species_morphology": "Herb, green and glandular-pubescent. Leaves alternate, sessile, ± clasping. Capitula solitary, terminal; involucre campanulate to hemispheric; phyllaries lanceolate, scarious-margined. Rays yellow or orange, apex 3-denticulate. Achenes polymorphic: outer boat-shaped and beaked, inner strongly incurved like a ring."
+    "species_morphology": "Herb, green and glandular-pubescent. Leaves alternate, sessile, ± clasping. Capitula solitary, terminal; involucre campanulate to hemispheric; phyllaries lanceolate, scarious-margined. Rays yellow or orange, apex 3-denticulate. Achenes polymorphic: outer boat-shaped and beaked, inner strongly incurved like a ring.",
+    "render_mode": "procedural-draft"
   },
   {
     "id": "pansy",
@@ -5182,7 +5184,7 @@
     ],
     "populated_user_data_count": 27,
     "research_status": "species-level morphology checked against regional floras; quantitative dimensions recorded; cultivar variation and reference photographs remain open",
-    "artwork_status": "existing artwork retained; no rendering performed",
+    "artwork_status": "redrawn 2 Dec 2026 from the full-schema card (tools/flower_plates.py); naturalist's plate, mature state, seed 7",
     "research_record": "research/subjects/plants/pansy.md",
     "research_sources": [
       "https://floraseries.landcareresearch.co.nz/taxa/b722cf58-9950-40b9-9a24-fcd792fd3069",
@@ -5192,7 +5194,7 @@
     "research_gaps": [
       "stipule shape from photographs at each growth state"
     ],
-    "image": "plant-art/pansy.png",
+    "image": "plant-art/derived/pansy.png",
     "scientific_name": "Viola × wittrockiana",
     "genus": "Viola",
     "order": "Malpighiales",
@@ -5209,7 +5211,8 @@
     "corrections": [
       "Large pinnatifid leafy stipules were missing from the description and drawing.",
       "Peduncles hook at the top so the flower faces outward; lateral and lower petals are bearded."
-    ]
+    ],
+    "render_mode": "procedural-draft"
   },
   {
     "id": "sweet_pea",
@@ -5323,7 +5326,7 @@
     ],
     "populated_user_data_count": 27,
     "research_status": "species-level morphology checked against regional floras; quantitative dimensions recorded; cultivar variation and reference photographs remain open",
-    "artwork_status": "existing artwork retained; no rendering performed",
+    "artwork_status": "redrawn 2 Dec 2026 from the full-schema card (tools/flower_plates.py); naturalist's plate, mature state, seed 7",
     "research_record": "research/subjects/plants/sweet-pea.md",
     "research_sources": [
       "http://efloras.org/florataxon.aspx?flora_id=5&taxon_id=200012184",
@@ -5333,7 +5336,7 @@
     "research_gaps": [
       "peduncle length relative to leaf from photographs"
     ],
-    "image": "plant-art/sweet_pea.png",
+    "image": "plant-art/derived/sweet_pea.png",
     "scientific_name": "Lathyrus odoratus",
     "genus": "Lathyrus",
     "order": "Fabales",
@@ -5349,7 +5352,8 @@
     "species_morphology": "Annual, pubescent, stem winged. Leaf of 2 leaflets plus a branched tendril; stipules semisagittate. Inflorescence 1–3-flowered on a long peduncle. Corolla white, pink, purple, violet or blue in cultivars. Pod pubescent, 8-seeded.",
     "corrections": [
       "Semisagittate stipules and the hairy, 8-seeded pod recorded."
-    ]
+    ],
+    "render_mode": "procedural-draft"
   },
   {
     "id": "cosmos",
@@ -5463,7 +5467,7 @@
     ],
     "populated_user_data_count": 27,
     "research_status": "species-level morphology checked against regional floras; quantitative dimensions recorded; cultivar variation and reference photographs remain open",
-    "artwork_status": "existing artwork retained; no rendering performed",
+    "artwork_status": "redrawn 2 Dec 2026 from the full-schema card (tools/flower_plates.py); naturalist's plate, mature state, seed 7",
     "research_record": "research/subjects/plants/cosmos.md",
     "research_sources": [
       "http://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=220003373",
@@ -5473,7 +5477,7 @@
     "research_gaps": [
       "double and tubular-ray cultivars"
     ],
-    "image": "plant-art/cosmos.png",
+    "image": "plant-art/derived/cosmos.png",
     "scientific_name": "Cosmos bipinnatus",
     "genus": "Cosmos",
     "order": "Asterales",
@@ -5489,7 +5493,8 @@
     "species_morphology": "Leaves opposite, bipinnately dissected into thread-like lobes. Heads radiate; calyculus of spreading linear bractlets; phyllaries lanceolate to ovate-lanceolate. Rays usually 8, obovate, apex truncate and dentate. Disc corollas yellow, 5–7 mm. Achenes 7–16 mm, beaked, with 2–3 barbed awns or none.",
     "corrections": [
       "Usually 8 rays with truncate, toothed tips, and a calyculus of spreading outer bracts."
-    ]
+    ],
+    "render_mode": "procedural-draft"
   },
   {
     "id": "petunia",
@@ -5603,7 +5608,7 @@
     ],
     "populated_user_data_count": 27,
     "research_status": "species-level morphology checked against regional floras; quantitative dimensions recorded; cultivar variation and reference photographs remain open",
-    "artwork_status": "existing artwork retained; no rendering performed",
+    "artwork_status": "redrawn 2 Dec 2026 from the full-schema card (tools/flower_plates.py); naturalist's plate, mature state, seed 7",
     "research_record": "research/subjects/plants/petunia.md",
     "research_sources": [
       "http://efloras.org/florataxon.aspx?flora_id=1&taxon_id=250131469",
@@ -5614,7 +5619,7 @@
       "double-flowered corolla architecture",
       "trailing (Surfinia-type) internode lengths"
     ],
-    "image": "plant-art/petunia.png",
+    "image": "plant-art/derived/petunia.png",
     "scientific_name": "Petunia × atkinsiana (P. axillaris × P. integrifolia; syn. P. × hybrida)",
     "genus": "Petunia",
     "order": "Solanales",
@@ -5630,7 +5635,8 @@
     "species_morphology": "Herb, glandular-hairy throughout. Leaves entire. Flowers solitary on pedicels from leaf axils; calyx parted almost to base into 5 linear obtuse lobes; corolla funnelform to salverform, white, pink, red, purple or bicoloured, throat reticulate-veined; stamens included (2 long, 2 medium, 1 short). Fruit a dry 2-valved capsule.",
     "corrections": [
       "The garden petunia is Petunia × atkinsiana (P. × hybrida), a hybrid of P. axillaris and P. integrifolia; P. axillaris alone is a white-flowered parent species."
-    ]
+    ],
+    "render_mode": "procedural-draft"
   },
   {
     "id": "fuchsia",
@@ -5744,7 +5750,7 @@
     ],
     "populated_user_data_count": 27,
     "research_status": "species-level morphology checked against regional floras; quantitative dimensions recorded; cultivar variation and reference photographs remain open",
-    "artwork_status": "existing artwork retained; no rendering performed",
+    "artwork_status": "redrawn 2 Dec 2026 from the full-schema card (tools/flower_plates.py); naturalist's plate, mature state, seed 7",
     "research_record": "research/subjects/plants/fuchsia.md",
     "research_sources": [
       "https://vicflora.rbg.vic.gov.au/flora/taxon/976fbe01-1676-490d-a7e9-96be88d6c05c",
@@ -5754,7 +5760,7 @@
     "research_gaps": [
       "hybrid (F. × hybrida) double flowers"
     ],
-    "image": "plant-art/fuchsia.png",
+    "image": "plant-art/derived/fuchsia.png",
     "scientific_name": "Fuchsia magellanica",
     "genus": "Fuchsia",
     "order": "Myrtales",
@@ -5770,7 +5776,8 @@
     "species_morphology": "Leaves mostly opposite, sometimes whorled, ovate-lanceolate, denticulate. Flowers pendulous; hypanthium cylindric, red; sepals lanceolate, acute, red, not reflexing back against the tube; petals obovate, purple, overlapping into a bell; stamens long-exserted; style longer than stamens. Berry oblong, black.",
     "corrections": [
       "The tube is a hypanthium (floral tube), not a calyx tube; sepals spread, petals are not reflexed; 8 stamens."
-    ]
+    ],
+    "render_mode": "procedural-draft"
   },
   {
     "id": "pothos",
@@ -7220,7 +7227,7 @@
     ],
     "populated_user_data_count": 27,
     "research_status": "species-level morphology checked against regional floras; quantitative dimensions recorded; cultivar variation and reference photographs remain open",
-    "artwork_status": "existing artwork retained; no rendering performed",
+    "artwork_status": "redrawn 2 Dec 2026 from the full-schema card (tools/flower_plates.py); naturalist's plate, mature state, seed 7",
     "research_record": "research/subjects/plants/zinnia.md",
     "research_sources": [
       "https://floranorthamerica.org/Zinnia_violacea",
@@ -7230,7 +7237,7 @@
     "research_gaps": [
       "dahlia- and cactus-flowered ray forms"
     ],
-    "image": "plant-art/zinnia.png",
+    "image": "plant-art/derived/zinnia.png",
     "scientific_name": "Zinnia elegans (syn. Z. violacea)",
     "genus": "Zinnia",
     "order": "Asterales",
@@ -7247,7 +7254,8 @@
     "corrections": [
       "Name: Zinnia elegans is conserved (POWO); Flora of North America treats it as Z. violacea.",
       "Leaves are 3–5-nerved from the base and clasp the stem."
-    ]
+    ],
+    "render_mode": "procedural-draft"
   },
   {
     "id": "lavender",

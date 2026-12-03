@@ -386,6 +386,13 @@ def _fuchsia_bloom(d,x,y,r,color,rng):
         d.line([(xx,y+r*.55),(xx+(i-2)*r*.11,y+r*1.52)],fill=(238,220,218),width=max(1,int(r*.035)))
 
 def draw_flower_plant(plant, size=768, seed=7):
+    """Naturalist's-plate constructors built from the researched infocards
+    (tools/flower_plates.py). The legacy sketch below is kept for reference."""
+    import flower_plates
+    return flower_plates.draw(plant, size, seed)
+
+
+def draw_flower_plant_legacy(plant, size=768, seed=7):
     pid=plant["id"]
     rng=random.Random(seed+sum(map(ord,pid)))
     im,d,cx,base,size=_flower_base(size,rng)
