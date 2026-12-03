@@ -1,8 +1,9 @@
 ---
 id: garden-species-dossiers-01
 title: Garden species dossiers — batch 01 (researched set)
-kind: research-batch
+kind: subject
 parent: plants
+depth: standard
 updated: 2026-12-02
 used_by: [plant-art infocards, plant-art renderer, plants.js]
 ---
@@ -328,3 +329,68 @@ The 25 garden plants that already had research notes, brought up to the full inf
 - **Corrections to the earlier card:** Name: Zinnia elegans is conserved (POWO); Flora of North America treats it as Z. violacea. Leaves are 3–5-nerved from the base and clasp the stem.
 - **Gaps:** dahlia- and cactus-flowered ray forms.
 - Sources: https://floranorthamerica.org/Zinnia_violacea ; https://powo.science.kew.org/taxon/261331-1 ; https://hortflora.rbg.vic.gov.au/taxon/ada5efb8-5340-11e7-b82b-005056b0018f .
+
+## Sources
+
+- http://efloras.org/florataxon.aspx?flora_id=1&taxon_id=124749
+- http://efloras.org/florataxon.aspx?flora_id=1&taxon_id=250131469
+- http://efloras.org/florataxon.aspx?flora_id=5&taxon_id=200012184
+- http://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=108151
+- http://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=200012407
+- http://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=200027528
+- http://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=220003373
+- http://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=220012653
+- http://www.efloras.org/florataxon.aspx?flora_id=100&taxon_id=242413629
+- http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=10052
+- http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=101086
+- http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=101743
+- http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=105062
+- http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=105577
+- http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=109376
+- http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=122604
+- http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=130618
+- http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200012407
+- http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200015349
+- http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200015503
+- http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200015518
+- http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200015519
+- http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200015713
+- http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200019821
+- http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200019914
+- http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200020513
+- http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200020545
+- http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200020551
+- http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200020594
+- http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200020608
+- http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200027457
+- http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200027526
+- http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=220002139
+- http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=220003373
+- http://www.efloras.org/florataxon.aspx?flora_id=3&taxon_id=117720
+- http://www.efloras.org/florataxon.aspx?flora_id=3&taxon_id=200027528
+- http://www.efloras.org/florataxon.aspx?flora_id=5&taxon_id=200015713
+- http://www.efloras.org/florataxon.aspx?flora_id=5&taxon_id=200019821
+- http://www.efloras.org/florataxon.aspx?flora_id=5&taxon_id=200020545
+- http://www.efloras.org/florataxon.aspx?flora_id=5&taxon_id=200027526
+- https://efloras.org/florataxon.aspx?flora_id=2&taxon_id=10919
+- https://floranorthamerica.org/Zinnia_violacea
+- https://floraseries.landcareresearch.co.nz/taxa/58578bb1-6ada-4320-94d2-824a2825e826
+- https://floraseries.landcareresearch.co.nz/taxa/b722cf58-9950-40b9-9a24-fcd792fd3069
+- https://hort.purdue.edu/plant-id-pal/Vegetables/pepper.html
+- https://hortflora.rbg.vic.gov.au/taxon/ad922302-5340-11e7-b82b-005056b0018f
+- https://hortflora.rbg.vic.gov.au/taxon/ada1ef4e-5340-11e7-b82b-005056b0018f
+- https://hortflora.rbg.vic.gov.au/taxon/ada5efb8-5340-11e7-b82b-005056b0018f
+- https://landscapeplants.oregonstate.edu/plants/fuchsia-magellanica
+- https://plants.ces.ncsu.edu/plants/calendula-officinalis/
+- https://plants.ces.ncsu.edu/plants/solanum-tuberosum/common-name/potato/
+- https://powo.science.kew.org/taxon/261331-1
+- https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:869552-1
+- https://tb.plazi.org/GgServer/html/03C287E6FF5F55C8EE646857FAC4108C
+- https://treatment.plazi.org/GgServer/html/03C287E6FF4355D4E8796874F661119D
+- https://treesandshrubsonline.org/articles/lavandula/lavandula-angustifolia/
+- https://vicflora.rbg.vic.gov.au/flora/taxon/976fbe01-1676-490d-a7e9-96be88d6c05c
+- https://vicflora.rbg.vic.gov.au/flora/taxon/aa8ea87c-1eed-4f9a-b4f0-720c86717b42
+- https://www.nparks.gov.sg/florafaunaweb/flora/6/2/6295
+- https://www.nparks.gov.sg/florafaunaweb/flora/6/4/6493
+- https://www.nzflora.info/factsheet/Taxon/Thymus-vulgaris.html
+- https://www.rhs.org.uk/plants/25520/lathyrus-odoratus/details
