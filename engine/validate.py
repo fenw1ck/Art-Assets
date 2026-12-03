@@ -1,0 +1,98 @@
+"""Component 9: validation. Rules first, then image checks; the review sheet goes to a person
+only after these pass.
+
+Structure rules (from the plant graph):
+  - every shoot ends in exactly one apex (a valid tip), never a bare branch end
+  - every leaf and flower sits on a node of a shoot
+  - nothing passes through the soil, pot or ground
+  - leaf and petiole sizes stay inside the schema's measured ranges
+  - a later stage contains every shoot and node of an earlier one (stages are one plant)
+  - trailing habits actually trail: at maturity some stem hangs below the rim outside the pot
+Image rules (from the styled image and passes):
+  - the subject is framed: not clipped at the sides or top, and fills a sensible share
+  - no solid blob: most foliage pixels lie near a part edge, so parts read separately
+  - detail survives: leaves carry visible internal contrast (veins, light)
+"""
+import math
+
+import numpy as np
+
+from grow import Pot
+
+
+def check_structure(P, plants):
+    """plants: {stage: plant graph}, in stage order."""
+    out = []
+    pot = Pot(P["presentation"]["pot"])
+    L = P["leaf"]
+    for stage, pl in plants.items():
+        shoot_ids = [s["id"] for s in pl["shoots"]]
+        apex_ids = [a["shoot"] for a in pl["apexes"]]
+        missing = sorted(set(shoot_ids) - set(apex_ids))
+        dup = sorted({i for i in apex_ids if apex_ids.count(i) > 1})
+        out.append((stage, "every shoot ends in one apex", not missing and not dup, f"missing {missing} duplicate {dup}"))
+        nodes = {s["id"]: np.array(s["points"]) for s in pl["shoots"]}
+        bad = 0
+        for item in pl["leaves"] + pl["flowers"]:
+            pts = nodes.get(item["shoot"])
+            if pts is None or np.min(np.linalg.norm(pts - np.array(item["base"]), axis=1)) > 0.05:
+                bad += 1
+        out.append((stage, "leaves and flowers sit on nodes", bad == 0, f"{bad} detached"))
+        worst = 0.0
+        for s in pl["shoots"]:
+            for p in s["points"]:
+                q, _ = pot.collide(np.array(p), 0.0)
+                worst = max(worst, float(np.linalg.norm(q - np.array(p))))
+        out.append((stage, "no stem passes through soil, pot or ground", worst < 0.2, f"worst penetration {worst:.2f} cm"))
+        dmax = max([l["diameter"] for l in pl["leaves"]] or [0])
+        pmax = max([l["petiole"] for l in pl["leaves"]] or [0])
+        ok = dmax <= L["blade_diameter"][1] * 1.15 and pmax <= L["petiole_length"][1] * 1.15
+        out.append((stage, "leaf and petiole sizes within measured ranges", ok, f"blade {dmax:.1f} cm, petiole {pmax:.1f} cm"))
+    stages = list(plants)
+    for a, b in zip(stages, stages[1:]):
+        A = {s["id"]: len(s["points"]) for s in plants[a]["shoots"]}
+        B = {s["id"]: len(s["points"]) for s in plants[b]["shoots"]}
+        lost = [i for i in A if i not in B or B[i] < A[i]]
+        out.append((f"{a}->{b}", "later stage contains the earlier plant", not lost, f"lost shoots/nodes {lost}"))
+    if P["habit"]["type"] == "trailing" and "mature" in plants:
+        R, H = pot.R, pot.H
+        hang = sum(1 for s in plants["mature"]["shoots"] for p in s["points"]
+                   if math.hypot(p[0], p[1]) > R + 0.5 and p[2] < H - 2)
+        out.append(("mature", "trailing stems hang below the rim", hang > 0, f"{hang} stem points below the rim"))
+    return out
+
+
+def check_image(stage, img, passes, card=None):
+    out = []
+    al = passes["alpha"] > 0.5
+    h, w = al.shape
+    border = np.concatenate([al[:3].ravel(), al[:, :3].ravel(), al[:, -3:].ravel()])
+    out.append((stage, "subject not clipped at top or sides", border.mean() < 0.002, f"{border.mean() * 100:.2f}% of border covered"))
+    ys, xs = np.nonzero(al)
+    if len(xs):
+        span = (xs.max() - xs.min()) / w
+        out.append((stage, "subject fills the frame sensibly", 0.08 < span < 0.97, f"width {span * 100:.0f}% of frame"))
+    from style import edges
+    e = edges(passes)
+    foliage = al & np.isin(np.round(passes["mat"]).astype(int), [1])
+    if foliage.sum() > 500:
+        # distance-to-edge proxy: dilate edges by 7 px and count foliage covered
+        d = e.copy()
+        for _ in range(7):
+            d = d | np.roll(d, 1, 0) | np.roll(d, -1, 0) | np.roll(d, 1, 1) | np.roll(d, -1, 1)
+        near = (d & foliage).sum() / foliage.sum()
+        out.append((stage, "no solid foliage blob (parts read separately)", near > 0.35, f"{near * 100:.0f}% of leaf pixels near an edge"))
+        lum = img[..., 0] * .2126 + img[..., 1] * .7152 + img[..., 2] * .0722
+        inner = foliage & ~e
+        contrast = float(np.std(lum[inner])) if inner.sum() else 0
+        out.append((stage, "leaves carry visible detail and light", contrast > 0.035, f"leaf luminance spread {contrast:.3f}"))
+    return out
+
+
+def report(rows):
+    lines = []
+    ok = True
+    for stage, rule, passed, detail in rows:
+        ok &= bool(passed)
+        lines.append(f"{'PASS' if passed else 'FAIL'}  {stage:<16} {rule} ({detail})")
+    return ok, "\n".join(lines)

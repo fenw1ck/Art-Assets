@@ -1,0 +1,195 @@
+{
+  "id": "nasturtium",
+  "class": "plant",
+  "name": "Garden nasturtium",
+  "scientific_name": "Tropaeolum majus",
+  "infocard": "plant-art/garden-infocards.json#nasturtium",
+  "units": "cm, days, degrees",
+  "sources": [
+    "http://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=200012407",
+    "http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200012407",
+    "https://efloras.org/florataxon.aspx?flora_id=2&taxon_id=10919"
+  ],
+  "notes": "Values marked [flora] come from Flora of North America / Flora of China; [est] are rendering estimates to confirm against the reference photos.",
+  "habit": {
+    "type": "trailing",
+    "germination": "hypogeal (cotyledons stay in the seed below ground; the first visible leaves are true peltate leaves) [est]",
+    "basal_shoots": {
+      "count": [
+        3,
+        5
+      ],
+      "from_nodes": [
+        1,
+        3
+      ],
+      "start_after_days": 14
+    },
+    "side_shoot_probability": 0.12,
+    "stem_length_max": [
+      60,
+      110
+    ],
+    "stem_diameter_base": 0.55,
+    "stem_diameter_tip": 0.22,
+    "stem_stiffness": 0.1,
+    "tip": "upturned apex carrying the youngest folded leaf; every shoot ends this way, never in a bare branch"
+  },
+  "growth": {
+    "plastochron_days": 2.4,
+    "internode_length": [
+      1.8,
+      4.2
+    ],
+    "internode_expand_days": 7,
+    "first_node_upright_cm": 6,
+    "phyllotaxis_degrees": 137.5,
+    "shoot_tip_gravitropism": 0.55,
+    "seedling_internodes_cm": [
+      2.2,
+      1.6,
+      1.2
+    ]
+  },
+  "leaf": {
+    "type": "peltate, orbicular to slightly reniform [flora]",
+    "blade_diameter": [
+      3,
+      10
+    ],
+    "petiole_length": [
+      5,
+      16
+    ],
+    "attachment_offset": 0.12,
+    "main_veins": 9,
+    "margin": "entire, softly angled at each vein ending, sinuate [flora]",
+    "cup": 0.1,
+    "expand_days": 9,
+    "senesce_after_days": 40,
+    "orientation": "petiole bends so the blade faces up and toward the light",
+    "colour_top": [
+      0.38,
+      0.6,
+      0.29
+    ],
+    "colour_young": [
+      0.55,
+      0.72,
+      0.38
+    ],
+    "colour_vein": [
+      0.84,
+      0.91,
+      0.7
+    ],
+    "colour_under": [
+      0.52,
+      0.66,
+      0.43
+    ],
+    "colour_senescent": [
+      0.8,
+      0.7,
+      0.3
+    ],
+    "season_end_day": 78,
+    "drop_after_senescence_days": 10
+  },
+  "flower": {
+    "position": "solitary in leaf axils, on long pedicels [flora]",
+    "first_node": 5,
+    "first_day": 40,
+    "probability_per_node": 0.7,
+    "pedicel_length": [
+      8,
+      15
+    ],
+    "diameter": [
+      4.5,
+      6
+    ],
+    "sepals": 5,
+    "spur_length": [
+      2.5,
+      3.5
+    ],
+    "upper_petals": {
+      "count": 2,
+      "length": [
+        2.5,
+        4.0
+      ],
+      "width": [
+        1.3,
+        1.8
+      ]
+    },
+    "lower_petals": {
+      "count": 3,
+      "length": [
+        2.0,
+        2.4
+      ],
+      "width": [
+        1.6,
+        2.0
+      ],
+      "fringed_claw": true
+    },
+    "bud_days": 6,
+    "open_days": 7,
+    "colour": [
+      0.99,
+      0.53,
+      0.1
+    ],
+    "colour_guides": [
+      0.55,
+      0.06,
+      0.04
+    ],
+    "colour_spur": [
+      0.82,
+      0.55,
+      0.2
+    ],
+    "fruit": "3 rounded green mericarps on a downcurved pedicel, 1.5-2 cm [flora]"
+  },
+  "stages": {
+    "seedling": {
+      "day": 14
+    },
+    "young": {
+      "day": 30
+    },
+    "mature": {
+      "day": 62
+    },
+    "past": {
+      "day": 96
+    }
+  },
+  "presentation": {
+    "pot": {
+      "rim_radius": 11.5,
+      "inner_radius": 10.0,
+      "height": 16,
+      "soil": 14.5,
+      "base_radius": 8.5
+    },
+    "camera": {
+      "elevation_degrees": 14,
+      "azimuth_degrees": -18,
+      "frame_cm": 96,
+      "target_height": 0.26,
+      "auto_frame": true,
+      "aspect": 1.6
+    },
+    "light": {
+      "direction": "upper left front",
+      "sun_elevation_degrees": 50,
+      "sun_azimuth_degrees": -45
+    }
+  }
+}

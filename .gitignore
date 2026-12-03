@@ -2,3 +2,5 @@ contact/
 before/
 __pycache__/
 plant-art/derived/
+engine/out/
+engine/cache/
