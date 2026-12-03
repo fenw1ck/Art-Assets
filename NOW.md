@@ -1,0 +1,33 @@
+# NOW: Art Assets
+
+The quick read. Read this first; open the longer notes only for the part your work touches.
+
+Updated: 2 Dec 2026
+
+## Goal
+
+All the art for fenw1ck's projects (the Euclid game, the Planting Guide and any future project) and the research behind it, in one place. The art library page draws every piece live; each project copies the files it needs at release.
+
+## Rules
+
+- All art lives here. Projects copy it; a change is made here and copied back, never made in a project's copy. After changing `engine.js` or an art file the Euclid game uses, copy it there and change its build stamp.
+- Research comes first: look the subject up (`python3 tools/research.py lookup <name>`) and only research what is missing or listed as a gap. Add what you learn to `research/`.
+- Styles by category: architecture "the sublime", objects "Tree of Life, carved and inlaid", plants "naturalist's plate", mythical creatures the shadow (house) style. Read `research/rendering/crafted-style.md` or `house-style.md` before drawing. Old art moves over when it is next worked on.
+- Creatures: bodies from `ENGINE.skeleton`, painted by `ART_CORE.house`. Leave the finished creatures alone.
+- `engine.js` is behaviour only: no drawing, numbers as named fields.
+- Decline is realistic: no cartoon rot or flies.
+- Every new piece gets a research entry (its branch), a card with `add(...)` in `index.html`, and tags from the fixed list in README.md. Check changes with `python3 tools/contact-sheet.py` (`--compare` for pixel changes).
+
+## Next up (at most three)
+
+When one is done, record it in README.md (or `art-process-plan.md`) and bring the next one up here.
+
+1. Move `plants.js` onto `core.js`'s shared helpers, checked pixel for pixel with `contact-sheet.py --compare`.
+2. Move `garden.js` onto `core.js` the same way.
+3. The owner picks the next art (candidates in `art-process-plan.md` section 6: plant decline and abandoned greenhouses, corridor floors, moving other game art over, a new subject).
+
+## Where the rest lives
+
+- `README.md`: every file and what it draws, how the library is organised (branch and tags), the style guide, tools.
+- `art-process-plan.md`: the art process, decisions, order of work.
+- `research/README.md`: how the research library and its traits work.
