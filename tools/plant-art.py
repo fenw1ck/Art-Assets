@@ -52,13 +52,13 @@ PROFILES = {
     "eggplant": ("Solanaceae", "stout branched bush", "large alternate ovate leaves, softly lobed and sometimes downy; solitary star flowers; pendant berry", "broad-ovate", "violet-star", "eggplant"),
     "corn_sweet": ("Poaceae", "single tall culm", "long parallel-veined blades alternate along a jointed stem; tassel above; ears at leaf axils", "strap", "tassel", "corn-ear"),
     "bean_bush": ("Fabaceae", "compact bush", "alternate trifoliate leaves; papilionaceous flowers; elongated pods", "trifoliate", "pea", "green-pod"),
-    "bean_pole": ("Fabaceae", "twining climber", "twining stem; alternate trifoliate leaves; terminal tendrils; hanging pods", "trifoliate", "pea", "green-pod"),
-    "pea": ("Fabaceae", "climbing tendrilled vine", "paired leaflets ending in branched tendrils; stipules; axillary flowers and pods", "pinnate-tendril", "pea", "green-pod"),
+    "bean_pole": ("Fabaceae", "twining climber", "stem twines around the support (no tendrils); alternate trifoliate leaves; short axillary racemes; hanging pods", "trifoliate", "pea", "green-pod"),
+    "pea": ("Fabaceae", "climbing tendrilled vine", "1-3 pairs of leaflets ending in branched tendrils; very large clasping leaf-like stipules; axillary flowers and inflated pods", "pinnate-tendril", "pea", "green-pod"),
     "potato": ("Solanaceae", "branched herb", "pinnate compound leaves with unequal leaflets; white star flowers; underground tubers", "pinnate", "white-star", "tuber"),
     "squash_summer": ("Cucurbitaceae", "trailing vine", "rough palmately lobed leaves; coiling tendrils; separate male and female yellow flowers; elongated fruit", "palmate-lobed", "yellow-cup", "zucchini"),
     "squash_winter": ("Cucurbitaceae", "long trailing vine", "large rough lobed leaves; coiling tendrils; large yellow flowers; rounded winter fruit", "palmate-lobed", "yellow-cup", "winter-squash"),
     "cucumber": ("Cucurbitaceae", "climbing or trailing vine", "rough triangular-cordate leaves; axillary tendrils; yellow flowers; elongated fruit", "cordate-lobed", "yellow-cup", "cucumber"),
-    "lettuce": ("Asteraceae", "basal rosette", "soft broad leaves in a dense basal rosette; later a bolting central flower stalk", "spoon", "composite", "none"),
+    "lettuce": ("Asteraceae", "basal rosette", "soft broad leaves in a dense basal rosette; later a bolting stalk with small pale-yellow all-ligulate heads", "spoon", "yellow-ligulate", "none"),
     "spinach": ("Amaranthaceae", "basal rosette", "smooth arrow- to oval-shaped leaves on long petioles; erect seed stalk at maturity", "arrow", "green-spike", "none"),
     "kale": ("Brassicaceae", "upright leafy stem", "alternate thick blue-green leaves, wavy or curled margins, prominent pale midrib", "ruffled", "yellow-cross", "none"),
     "cabbage": ("Brassicaceae", "compact head rosette", "broad overlapping waxy leaves forming a dense rounded head", "round-waxy", "yellow-cross", "none"),
@@ -66,7 +66,7 @@ PROFILES = {
     "chard": ("Amaranthaceae", "upright basal clump", "large glossy crinkled leaves; conspicuous coloured fleshy petioles and midribs", "broad", "green-spike", "coloured-stalk"),
     "carrot": ("Apiaceae", "basal rosette then flowering stem", "finely divided fern-like leaves; white compound umbels; tapered orange taproot", "finely-divided", "white-umbel", "carrot-root"),
     "beet": ("Amaranthaceae", "basal rosette", "broad leaves with red veins and long coloured petioles; swollen taproot at soil line", "broad-veined", "green-spike", "beet-root"),
-    "radish": ("Brassicaceae", "low basal rosette", "rough lyrate leaves; small white or pink four-petalled flowers; swollen taproot", "lyrate", "yellow-cross", "radish-root"),
+    "radish": ("Brassicaceae", "low basal rosette", "rough lyrate leaves; small white or pale violet dark-veined four-petalled flowers; swollen taproot", "lyrate", "white-cross", "radish-root"),
     "onion": ("Amaryllidaceae", "basal bulb with hollow leaves", "upright hollow tubular leaves; leafless scape with spherical flower umbel", "hollow-tube", "allium-umbel", "bulb"),
     "garlic": ("Amaryllidaceae", "basal bulb with flat leaves", "flat keeled strap leaves; scape sometimes bearing bulbils in an umbel", "flat-strap", "allium-umbel", "bulb"),
     "asparagus": ("Asparagaceae", "crown of upright spears", "young edible spears; mature airy branching cladodes that look like fine needles", "cladode", "tiny-bell", "red-berry"),
@@ -93,7 +93,7 @@ PROFILES = {
     "snake_plant": ("Asparagaceae", "rhizomatous evergreen rosette", "stiff upright sword-shaped succulent leaves with banding and yellow margins", "sword", "none", "none"),
     "monstera": ("Araceae", "climbing hemiepiphyte", "large cordate leaves developing fenestrations and splits; thick petioles; aerial roots", "fenestrated", "none", "none"),
     "peace_lily": ("Araceae", "basal rhizomatous clump", "glossy lanceolate leaves on long petioles; white spathe around a spadix", "lanceolate", "spathe-spadix", "none"),
-    "spider_plant": ("Asparagaceae", "arching basal rosette", "narrow arching strap leaves; long stolons bearing small plantlets and white flowers", "strap", "white-star", "plantlets"),
+    "spider_plant": ("Asparagaceae", "arching basal rosette", "narrow arching strap leaves; long arching inflorescence stems bearing small white flowers and plantlets", "strap", "white-star", "plantlets"),
     "apple": ("Rosaceae", "small central-leader tree", "woody trunk with scaffold branches; alternate serrated leaves; blossom clusters on short spurs", "serrate-oval", "apple-blossom", "pome"),
     "pear": ("Rosaceae", "upright central-leader tree", "upright scaffold branches; alternate glossy oval leaves; white blossom clusters on spurs", "oval", "white-five", "pear"),
     "peach": ("Rosaceae", "open-vase deciduous tree", "slender reddish shoots; narrow lanceolate serrated leaves; pink flowers on one-year wood", "lanceolate", "pink-five", "peach"),
@@ -233,11 +233,12 @@ def leaf(draw, x, y, length, width, angle, color, shape, rng):
 def flower(draw, x, y, r, kind, rng, color):
     if kind == "none":
         return
-    n = 5 if kind in ("white-five", "pink-five", "pea", "pansy", "spurred-five") else 8
+    n = 4 if kind.endswith("-cross") else 5 if kind in ("white-five", "pink-five", "pea", "pansy", "spurred-five") else 8
     if kind in ("composite", "cosmos", "zinnia", "sunflower", "marigold"):
         n = 14
     palette = {
-        "yellow-star": (247, 196, 45), "white-star": (247, 244, 224),
+        "yellow-star": (247, 196, 45), "white-cross": (246, 240, 236),
+        "yellow-cross": (240, 206, 60), "yellow-ligulate": (238, 218, 110), "white-star": (247, 244, 224),
         "yellow-cup": (246, 190, 35), "white-five": (250, 247, 231),
         "pink-five": (236, 142, 167), "pea": (211, 113, 163),
         "pansy": (117, 75, 153), "spurred-five": (239, 133, 45),

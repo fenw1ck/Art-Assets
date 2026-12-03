@@ -2323,11 +2323,11 @@
  {
   "id": "garden-species-dossiers-01",
   "title": "Garden species dossiers — batch 01 (researched set)",
-  "kind": "research-batch",
+  "kind": "subject",
   "class": "plant",
   "parent": "plants",
   "aliases": [],
-  "depth": null,
+  "depth": "standard",
   "updated": "2026-12-02",
   "gaps": [],
   "used_by": [
@@ -2336,8 +2336,43 @@
    "plants.js"
   ],
   "file": "research/subjects/plants/garden-species-dossiers-01.md",
-  "sections": [],
-  "sources": 0,
+  "sections": [
+   "Sources"
+  ],
+  "sources": 62,
+  "traits": {},
+  "merged": {
+   "climbing": "none",
+   "states": [
+    "seedling",
+    "immature",
+    "mature",
+    "declining",
+    "dead"
+   ],
+   "stem": "round-green"
+  }
+ },
+ {
+  "id": "garden-species-dossiers-02",
+  "title": "Garden species dossiers — batch 02 (new research)",
+  "kind": "subject",
+  "class": "plant",
+  "parent": "plants",
+  "aliases": [],
+  "depth": "standard",
+  "updated": "2026-12-02",
+  "gaps": [],
+  "used_by": [
+   "plant-art infocards",
+   "plant-art renderer",
+   "plants.js"
+  ],
+  "file": "research/subjects/plants/garden-species-dossiers-02.md",
+  "sections": [
+   "Sources"
+  ],
+  "sources": 78,
   "traits": {},
   "merged": {
    "climbing": "none",
