@@ -134,6 +134,15 @@ def _nodes_for(P, shoot, day, rng_shoot):
 
 
 def grow(P, day, seed=7, setting="pot", dead=False):
+    """Grow a subject with the generator for its habit (habits/<type>.py); trailing is built in."""
+    kind = P["habit"]["type"]
+    if kind != "trailing":
+        import importlib
+        return importlib.import_module(f"habits.{kind}").grow(P, day, seed, setting, dead)
+    return grow_trailing(P, day, seed, setting, dead)
+
+
+def grow_trailing(P, day, seed=7, setting="pot", dead=False):
     """dead: the plant was killed (an annual's frost): it keeps its last shape but collapses,
     every leaf shrivels and browns, flowers are gone and only dry fruit remains."""
     rng = random.Random(seed)

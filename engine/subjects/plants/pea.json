@@ -1,0 +1,374 @@
+{
+  "id": "pea",
+  "class": "plant",
+  "name": "Garden pea",
+  "scientific_name": "Pisum sativum",
+  "infocard": "plant-art/garden-infocards.json#pea",
+  "units": "cm, days, degrees",
+  "sources": [
+    "http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200012282",
+    "http://www.efloras.org/florataxon.aspx?flora_id=5&taxon_id=200012282",
+    "https://en.wikipedia.org/wiki/BBCH-scale_(pea)",
+    "https://pmc.ncbi.nlm.nih.gov/articles/PMC149102",
+    "https://doi.org/10.1093/oxfordjournals.aob.a085184"
+  ],
+  "notes": "[flora] Flora of China / Flora of Pakistan; [bbch] BBCH pea scale; [dev] developmental papers (wild-type leaf: stipule pair, proximal leaflet pair, distal tendril pairs, terminal tendril; one flower initial per axil, 1-2 per raceme); [est] rendering estimates to confirm against the reference photos.",
+  "habit": {
+    "type": "climbing",
+    "germination": "hypogeal: the cotyledons stay in the seed below ground; the first two nodes carry only small scale leaves [bbch]",
+    "basal_branches": {
+      "count": [
+        1,
+        2
+      ],
+      "from_nodes": [
+        1,
+        2
+      ],
+      "start_after_days": 12,
+      "lane_cm": 7
+    },
+    "stem_diameter_base": 0.42,
+    "stem_diameter_tip": 0.2,
+    "stem_length_max": [
+      50,
+      200
+    ],
+    "phyllotaxis": "distichous: leaves alternate in two ranks, turned toward the support [est]",
+    "stem_offset_from_support_cm": 2.4,
+    "tip": "the shoot tip is a compact bud of folded stipules and young leaves, nodding slightly, with the youngest tendrils reaching out"
+  },
+  "growth": {
+    "emergence_day": 8,
+    "plastochron_days": 2.9,
+    "scale_leaf_nodes": 2,
+    "internode_length": [
+      [
+        1,
+        1.2
+      ],
+      [
+        4,
+        2.5
+      ],
+      [
+        8,
+        4.8
+      ],
+      [
+        14,
+        6.0
+      ],
+      [
+        24,
+        5.0
+      ]
+    ],
+    "internode_expand_days": 6,
+    "max_nodes_main": 26,
+    "max_nodes_branch": 18
+  },
+  "leaf": {
+    "type": "paripinnate: leaflet pairs, then tendril pairs and a terminal tendril; at the base a pair of very large leaf-like stipules [flora][dev]",
+    "leaflet_pairs_by_node": [
+      [
+        3,
+        1
+      ],
+      [
+        7,
+        2
+      ],
+      [
+        13,
+        3
+      ]
+    ],
+    "tendril_pairs_by_node": [
+      [
+        3,
+        0
+      ],
+      [
+        5,
+        1
+      ],
+      [
+        9,
+        2
+      ]
+    ],
+    "leaflet_length": [
+      2.0,
+      5.5
+    ],
+    "leaflet_width_ratio": 0.62,
+    "stipule_length": [
+      1.0,
+      7.0
+    ],
+    "stipule_width_ratio": 0.68,
+    "petiole_length": [
+      0.8,
+      4.0
+    ],
+    "rachis_spacing": [
+      1.0,
+      2.6
+    ],
+    "tendril_length": [
+      3.0,
+      9.0
+    ],
+    "size_by_node": [
+      [
+        3,
+        0.35
+      ],
+      [
+        6,
+        0.65
+      ],
+      [
+        10,
+        0.95
+      ],
+      [
+        16,
+        1.0
+      ],
+      [
+        26,
+        0.75
+      ]
+    ],
+    "expand_days": 8,
+    "catch_after_days": 3,
+    "senesce_after_days": 46,
+    "season_end_day": 84,
+    "size_checks": [
+      [
+        "leaflet",
+        "leaflet_length"
+      ],
+      [
+        "stipule",
+        "stipule_length"
+      ],
+      [
+        "petiole",
+        "petiole_length"
+      ]
+    ],
+    "colour_top": [
+      0.56,
+      0.71,
+      0.56
+    ],
+    "colour_young": [
+      0.64,
+      0.77,
+      0.58
+    ],
+    "colour_under": [
+      0.66,
+      0.76,
+      0.64
+    ],
+    "colour_vein": [
+      0.74,
+      0.84,
+      0.72
+    ],
+    "colour_stipule_fleck": [
+      0.78,
+      0.85,
+      0.78
+    ],
+    "colour_senescent": [
+      0.83,
+      0.77,
+      0.4
+    ],
+    "colour_dead": [
+      0.74,
+      0.65,
+      0.44
+    ]
+  },
+  "stem": {
+    "colour": [
+      0.58,
+      0.72,
+      0.56
+    ],
+    "colour_dead": [
+      0.72,
+      0.63,
+      0.42
+    ]
+  },
+  "flower": {
+    "position": "axillary racemes of 1-2 flowers on a peduncle 0.5-2 x the stipule [flora][dev]",
+    "first_node": 11,
+    "flowers_per_raceme": [
+      1,
+      2
+    ],
+    "peduncle_to_stipule": [
+      0.6,
+      1.6
+    ],
+    "pedicel_length": 0.9,
+    "corolla_length": [
+      2.0,
+      3.0
+    ],
+    "banner_width": [
+      2.2,
+      3.0
+    ],
+    "calyx_length": [
+      0.9,
+      1.3
+    ],
+    "bud_days": 7,
+    "open_days": 4,
+    "wilt_days": 2,
+    "pod_fill_days": 22,
+    "pod_dry_after_days": 30,
+    "pod_length": [
+      5.5,
+      9.0
+    ],
+    "pod_width": [
+      1.2,
+      1.6
+    ],
+    "seeds_per_pod": [
+      5,
+      8
+    ],
+    "colour": [
+      0.97,
+      0.97,
+      0.93
+    ],
+    "colour_base": [
+      0.84,
+      0.9,
+      0.78
+    ],
+    "colour_calyx": [
+      0.48,
+      0.63,
+      0.47
+    ],
+    "colour_pod": [
+      0.5,
+      0.68,
+      0.43
+    ],
+    "colour_pod_dry": [
+      0.78,
+      0.69,
+      0.48
+    ]
+  },
+  "support": {
+    "type": "net",
+    "width": 44,
+    "height": 135,
+    "mesh": 11,
+    "cane_radius": 0.65,
+    "twine_radius": 0.09,
+    "colour_cane": [
+      0.8,
+      0.68,
+      0.45
+    ],
+    "colour_twine": [
+      0.9,
+      0.87,
+      0.78
+    ]
+  },
+  "stages": {
+    "seedling": {
+      "day": 20
+    },
+    "young": {
+      "day": 38
+    },
+    "mature": {
+      "day": 70
+    },
+    "past": {
+      "day": 90
+    },
+    "dead": {
+      "day": 108,
+      "dead": true,
+      "note": "an annual that has set its seed dries where it climbed: straw-coloured, still held on the net by its tendrils"
+    }
+  },
+  "presentation": {
+    "camera": {
+      "elevation_degrees": 10,
+      "azimuth_degrees": -22,
+      "frame_cm": 160,
+      "aspect": 0.8
+    },
+    "light": {
+      "sun_elevation_degrees": 48,
+      "sun_azimuth_degrees": -40
+    }
+  },
+  "exports": {
+    "library": {
+      "setting": "ground",
+      "stages": [
+        "seedling",
+        "young",
+        "mature",
+        "past",
+        "dead"
+      ],
+      "variants": {},
+      "styles": [
+        "plate",
+        "shadow"
+      ],
+      "aspect": 0.8,
+      "background": "paper",
+      "res": 1100,
+      "folder": "art/plants/pea/library"
+    },
+    "euclid": {
+      "setting": "ground",
+      "stages": [
+        "seedling",
+        "young",
+        "mature",
+        "past",
+        "dead"
+      ],
+      "variants": {
+        "mature": 3
+      },
+      "styles": [
+        "plate"
+      ],
+      "background": "transparent",
+      "box_px": 384,
+      "max_width_ratio": 1.3,
+      "scales": [
+        2,
+        1
+      ],
+      "format": "webp",
+      "folder": "art/plants/pea/euclid",
+      "note": "matches euclid game/halls.js PBIG=384; pea is drawn as 'vine_staked', so the image carries its own support"
+    }
+  }
+}

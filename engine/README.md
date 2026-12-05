@@ -75,3 +75,34 @@ with its anchor on the plant's spot, scaled by `s / 384` from the 1x size (or `s
 
 A new stage (such as `dead`) needs only a schema entry. `grow.py` handles `dead: true` by
 browning leaves, dropping flowers, drying fruit and stiffening the stems less.
+
+## Habits (growth types)
+
+`schema.habit.type` picks the generator. `trailing` is built into `grow.py`; every other habit
+lives in `habits/<type>.py` with three functions: `grow(P, day, seed, setting, dead)` → plant graph,
+`build(P, plant, rng)` → Blender geometry, and `checks(P, plants)` → extra validation rules.
+A new subject with an existing habit needs only a schema.
+
+| habit | first subject | what it models |
+|---|---|---|
+| `trailing` | nasturtium | stems that grow over the rim or ground under gravity; peltate leaves on arching petioles |
+| `climbing` | garden pea | a vine on a twine net: distichous compound leaves, giant stipules, tendrils that find a strand and coil around it (or coil freely), racemes → hanging pods; dries in place |
+| `colony` | haircap moss | hundreds of separate leafy shoots from a protonema felt; a dome; male splash cups; one sporophyte per fertile female shoot (spear → capsule → inclined, calyptra falls); dry leaves fold to the stem |
+| `tree` | weeping willow | a woody framework grown over years (trunk, limbs, secondaries, tertiaries that set their sag), annual branchlets that hang under gravity, ~100k leaves built in numpy; seasons (spring, summer, autumn colour and leaf fall, winter twigs and litter) |
+
+Shared parts in `scene.py`: `blade()` (any flat organ from an outline function), `tube_geometry()`,
+`MeshBatch` (many parts in one object), `mesh_fast()` (numpy → mesh for 10⁵–10⁶ parts),
+`pinnate_vein_texture()`. Style rule added with the pea: petals are translucent, so they never
+shade as dark as leaves and their inner lines are lighter.
+
+## Roadmap
+
+1. **Scene layer**: compose several subjects in one render by position (willow with nasturtiums
+   around its base, haircap patches breaking up the roots and the nasturtium edge, bark moss on the
+   trunk). Needs: other subjects' geometry as obstacles in growth physics; moss that grows over a
+   surface (bark mesh), denser on the shaded side and in crevices; one shared light.
+2. **Bark moss**: *Hypnum cupressiforme* (creeping plait-moss mats) on the willow trunk. Haircap
+   (*Polytrichum*) is a ground moss and does not grow on bark.
+3. **Fungi**: a new class (mushroom fruiting bodies and bracket fungi on wood).
+4. Cosmos (upright branching), the 10 fruit trees on the tree habit, the rest of the garden list.
+5. Euclid: load these images (anchor + `px_per_cm` from `index.json`); linked plants share one scale.

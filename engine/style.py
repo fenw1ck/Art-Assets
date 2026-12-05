@@ -83,12 +83,18 @@ def naturalist_plate(p, light_strength=0.5, ambient=0.62, ao_strength=0.55, edge
     irr = blur(irr, 1.2)  # soften: a gradient, not hard cel shadow
     ao = np.clip(p["ao"], 0, 1) ** ao_strength
     shade = (ambient + light_strength * irr) * (0.55 + 0.45 * ao)
+    if p.get("mat") is not None:
+        # petals are thin and translucent: light comes through them, so they never sink as dark as leaves
+        petal = np.round(p["mat"]).astype(int) == 3
+        shade = np.where(petal, 0.86 + 0.18 * irr * (0.7 + 0.3 * ao), shade)
     col = alb * shade[..., None]
     # gentle chroma lift so greens stay alive in shadow
     g = lum(col)[..., None]
     col = g + (col - g) * 1.12
     e = edges(p)
     e_soft = np.maximum(e.astype(np.float32), blur(e.astype(np.float32), 0.6) * 0.8)
+    if p.get("mat") is not None:  # finer, lighter lines inside a flower so small flowers do not fill with ink
+        e_soft = np.where(np.round(p["mat"]).astype(int) == 3, e_soft * 0.55, e_soft)
     col = col * (1 - e_soft[..., None] * (1 - edge_dark))
     al = np.clip(p["alpha"], 0, 1)[..., None]
     if background == "transparent":

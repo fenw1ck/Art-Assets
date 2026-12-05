@@ -15,7 +15,7 @@ import bpy
 import bmesh
 import numpy as np
 
-PART = {"leaf": 1, "stem": 2, "petal": 3, "calyx": 4, "pot": 5, "soil": 6}
+PART = {"leaf": 1, "stem": 2, "petal": 3, "calyx": 4, "pot": 5, "soil": 6, "support": 7, "fruit": 4}
 UP = np.array([0.0, 0.0, 1.0])
 
 
@@ -217,6 +217,152 @@ def vein_texture(path, nveins, seed=11, size=2048):
     path.parent.mkdir(parents=True, exist_ok=True)
     im.save(path)
     return path
+
+def pinnate_vein_texture(path, n_lateral=6, size=1024, seed=5):
+    """Pinnate venation for any blade built with blade(): u runs base->tip along the midrib
+    (image x), v across (image y, midrib at 0.5). Laterals leave the midrib at about 40
+    degrees, curve toward the tip and fade before the margin (brochidodromous)."""
+    from PIL import Image, ImageDraw, ImageFilter
+    if path.exists():
+        return path
+    rng = random.Random(seed)
+    im = Image.new("L", (size, size), 0)
+    d = ImageDraw.Draw(im)
+    c = size / 2
+    d.line([(0, c), (size * 0.97, c)], fill=255, width=max(2, size // 90))
+    for i in range(n_lateral):
+        t0 = 0.08 + 0.8 * i / max(1, n_lateral - 1) * 0.92 + rng.uniform(-.02, .02)
+        hw = math.sin(math.pi * min(.98, t0 + .1)) ** .8 * 0.42  # reach toward the margin
+        for side in (-1, 1):
+            pts = []
+            n = 20
+            for k in range(n + 1):
+                f = k / n
+                x = t0 + f * (0.10 + 0.18 * f)  # sweeps forward and curves toward the tip
+                y = 0.5 + side * hw * math.sin(f * math.pi / 2) * 0.92
+                pts.append((x * size, y * size))
+            for k in range(n):
+                d.line([pts[k], pts[k + 1]], fill=int(200 * (1 - 0.6 * k / n)), width=max(1, int(size / 260 * (1 - .5 * k / n))))
+    im = im.filter(ImageFilter.GaussianBlur(size / 900))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    im.save(path)
+    return path
+
+
+def blade(base, direction, normal, length, width, half_width, colour_fn, n_t=16, n_s=8,
+          fold=0.0, arch=0.0, twist=0.0, curl=0.0):
+    """A generic flat organ (leaflet, stipule, petal, moss leaf) in world space.
+    half_width(t) -> half width as a fraction of width at t in [0,1] along the length (may
+    return (left, right) for an asymmetric blade). fold: V-fold along the midrib (fraction of
+    width risen at the margin); arch: midrib bends toward the normal (fraction of length, + up);
+    twist: radians of twist from base to tip; curl: margin rolls toward the normal.
+    Returns verts, faces, colours, uvs (u along the midrib, v across)."""
+    base = np.asarray(base, float)
+    x = unit(direction)
+    z = unit(np.asarray(normal, float) - x * np.dot(normal, x))
+    y = np.cross(z, x)
+    verts, cols, uvs = [], [], []
+    pos = np.zeros(3)
+    for i in range(n_t + 1):
+        t = i / n_t
+        hw = half_width(t)
+        hl, hr = (hw, hw) if not isinstance(hw, tuple) else hw
+        ang = arch * math.pi * t  # midrib curvature
+        if i:
+            pos = pos + np.array([math.cos(ang), 0.0, math.sin(ang)]) * length / n_t
+        tw = twist * t
+        for j in range(n_s + 1):
+            s_ = j / n_s * 2 - 1
+            w = (hl if s_ < 0 else hr) * width * abs(s_)
+            lift = fold * width * abs(s_) + curl * width * s_ * s_
+            off = np.array([0.0, math.copysign(w, s_), lift])
+            off = np.array([off[0], off[1] * math.cos(tw) - off[2] * math.sin(tw), off[1] * math.sin(tw) + off[2] * math.cos(tw)])
+            p = pos + np.array([-math.sin(ang) * off[2], off[1], math.cos(ang) * off[2]])
+            verts.append(base + x * p[0] + y * p[1] + z * p[2])
+            cols.append(colour_fn(t, s_))
+            uvs.append((t, 0.5 + math.copysign(w, s_) / max(width, 1e-6)))  # half_width peaks at 0.5
+    faces = [(i * (n_s + 1) + j, (i + 1) * (n_s + 1) + j, (i + 1) * (n_s + 1) + j + 1, i * (n_s + 1) + j + 1)
+             for i in range(n_t) for j in range(n_s)]
+    return verts, faces, cols, uvs
+
+
+def mesh_fast(name, V, F, C, material, index, smooth=True):
+    """Build a large mesh straight from numpy arrays (V: n x 3, F: m x 4 quads, C: n x 3 sRGB)."""
+    V = np.asarray(V, np.float32)
+    F = np.asarray(F, np.int32)
+    me = bpy.data.meshes.new(name)
+    me.vertices.add(len(V))
+    me.vertices.foreach_set("co", V.ravel())
+    me.loops.add(F.size)
+    me.loops.foreach_set("vertex_index", F.ravel())
+    me.polygons.add(len(F))
+    me.polygons.foreach_set("loop_start", np.arange(0, F.size, 4, dtype=np.int32))
+    me.polygons.foreach_set("loop_total", np.full(len(F), 4, dtype=np.int32))
+    me.update()
+    a = me.color_attributes.new("col", "FLOAT_COLOR", "POINT")
+    lin = np.clip(np.asarray(C, np.float32), 0, 1) ** 2.2
+    a.data.foreach_set("color", np.concatenate([lin, np.ones((len(lin), 1), np.float32)], 1).ravel())
+    if smooth:
+        me.polygons.foreach_set("use_smooth", np.ones(len(F), bool))
+    ob = bpy.data.objects.new(name, me)
+    ob.data.materials.append(material)
+    ob.pass_index = index
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+class MeshBatch:
+    """Collects many small parts into one Blender object (one object index), for speed."""
+
+    def __init__(self):
+        self.v, self.f, self.c, self.uv = [], [], [], []
+
+    def add(self, verts, faces, cols, uvs=None):
+        o = len(self.v)
+        self.v += list(verts)
+        self.f += [tuple(i + o for i in fc) for fc in faces]
+        self.c += list(cols)
+        self.uv += list(uvs) if uvs is not None else [(0.5, 0.5)] * len(verts)
+
+    def emit(self, name, material, index, smooth=True):
+        if not self.v:
+            return None
+        return _mesh_object(name, self.v, self.f, self.c, material, index, smooth=smooth, uvs=self.uv)
+
+
+def tube_geometry(pts, radii, colour_fn, sides=8, cap=True):
+    """Tube as raw geometry (for batching)."""
+    pts = np.asarray(pts, float)
+    n = len(pts)
+    verts, cols, faces = [], [], []
+    if n < 2:
+        return verts, faces, cols
+    prev_x = None
+    for i in range(n):
+        t = unit(pts[min(i + 1, n - 1)] - pts[max(i - 1, 0)])
+        x = np.cross(t, UP) if prev_x is None else prev_x - t * np.dot(prev_x, t)
+        if np.linalg.norm(x) < 1e-6:
+            x = np.cross(t, [1.0, 0, 0])
+        x = unit(x)
+        y = np.cross(t, x)
+        prev_x = x
+        r = radii[i] if hasattr(radii, "__len__") else radii
+        for s in range(sides):
+            a = 2 * math.pi * s / sides
+            verts.append(pts[i] + (x * math.cos(a) + y * math.sin(a)) * r)
+            cols.append(colour_fn(i / (n - 1), a))
+    for i in range(n - 1):
+        for s in range(sides):
+            a, b = i * sides + s, i * sides + (s + 1) % sides
+            faces.append((a, b, b + sides, a + sides))
+    if cap:
+        verts.append(pts[-1] + unit(pts[-1] - pts[-2]) * (radii[-1] if hasattr(radii, "__len__") else radii) * 0.6)
+        cols.append(cols[-1])
+        tip = len(verts) - 1
+        for s in range(sides):
+            faces.append(((n - 1) * sides + s, (n - 1) * sides + (s + 1) % sides, tip))
+    return verts, faces, cols
+
 
 def _leaf(P, leaf, idx, mat, rng):
     L = P["leaf"]
@@ -462,6 +608,18 @@ def build_and_render(P, plant, out_exr, res=1024, samples=48, seed=7):
     sc.render.resolution_y = res
     sc.view_settings.view_transform = "Standard"
 
+    pres = P["presentation"]
+    kind = P["habit"]["type"]
+    if kind != "trailing":
+        import importlib
+        importlib.import_module(f"habits.{kind}").build(P, plant, rng)
+    else:
+        _build_trailing(P, plant, rng)
+    _camera_light_render(P, out_exr)
+    return {"objects": len(bpy.data.objects)}
+
+
+def _build_trailing(P, plant, rng):
     from pathlib import Path
     vtex = vein_texture(Path(__file__).parent / "cache" / f"{P['id']}_veins_{P['leaf']['main_veins']}.png", P["leaf"]["main_veins"])
     mats = {"leaf": _material("leaf", "leaf", 0.45, backface=tuple(P["leaf"]["colour_under"]),
@@ -473,7 +631,7 @@ def build_and_render(P, plant, out_exr, res=1024, samples=48, seed=7):
             "soil": _material("soil", "soil", 0.95)}
     pres = P["presentation"]
     if plant.get("setting", "pot") == "pot":
-        _pot(pres["pot"], mats)
+        _pot(pres["pot"], {"pot": mats["pot"], "soil": mats["soil"]})
     dead = plant.get("dead", False)
     stem_col = ((lambda t, a: np.array([0.42, 0.31, 0.18]) * (1 - .1 * t)) if dead else
                 (lambda t, a: np.array([0.50, 0.64, 0.33]) * (1 - .1 * t) + np.array([.12, 0, .04]) * (1 - t) * .5))
@@ -495,6 +653,10 @@ def build_and_render(P, plant, out_exr, res=1024, samples=48, seed=7):
         _flower(P, fl, idx, mats, rng)
         idx += 1
 
+
+def _camera_light_render(P, out_exr):
+    sc = bpy.context.scene
+    pres = P["presentation"]
     # ground: a shadow catcher so the plant sits on the paper with its own shadow
     bpy.ops.mesh.primitive_plane_add(size=400, location=(0, 0, 0))
     ground = bpy.context.active_object
@@ -516,7 +678,7 @@ def build_and_render(P, plant, out_exr, res=1024, samples=48, seed=7):
     L = pres["light"]
     sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
     sc.collection.objects.link(sun)
-    sun.data.energy = 3.2
+    sun.data.energy = L.get("sun_energy", 3.2)
     sun.data.angle = math.radians(12)
     se, sa = math.radians(L["sun_elevation_degrees"]), math.radians(L["sun_azimuth_degrees"])
     sun.rotation_euler = (math.pi / 2 - se, 0, sa + math.pi)
@@ -534,4 +696,3 @@ def build_and_render(P, plant, out_exr, res=1024, samples=48, seed=7):
     sc.render.image_settings.file_format = "OPEN_EXR_MULTILAYER"
     sc.render.filepath = str(out_exr)
     bpy.ops.render.render(write_still=True)
-    return {"objects": len(bpy.data.objects), "camera": {"location": list(cam.location), "ortho": cam.data.ortho_scale}}

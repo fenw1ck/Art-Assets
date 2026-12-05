@@ -45,9 +45,10 @@ import validate  # noqa: E402
 CODE = ["grow.py", "scene.py", "style.py"]
 
 
-def code_hash():
+def code_hash(habit=None):
     h = hashlib.sha256()
-    for f in CODE:
+    files = list(CODE) + ([f"habits/{habit}.py"] if habit and habit != "trailing" else [])
+    for f in files:
         h.update((HERE / f).read_bytes())
     return h.hexdigest()[:10]
 
@@ -71,10 +72,15 @@ def plant_points(P, pl):
     for s in pl["shoots"]:
         pts += s["points"]
     for l in pl["leaves"]:
+        if "extent" in l:  # habits that know their leaves' outer points list them
+            pts += l["extent"]
+            continue
         c = np.array(l["attach"])
         r = l["diameter"] / 2
         pts += [c + d * r for d in (np.eye(3)[0], -np.eye(3)[0], np.eye(3)[1], -np.eye(3)[1], np.eye(3)[2])]
     pts += [f["head"] for f in pl["flowers"]]
+    pts += [np.array(f["head"]) + np.array(f["axis"]) * f.get("pod_len", 0) for f in pl["flowers"] if "axis" in f]
+    pts += pl.get("bounds_points", [])
     return np.array(pts, float)
 
 
@@ -135,7 +141,7 @@ def run(subject, targets=None, samples=40, seed=7, card=256):
                 plants[(st, v)] = grow.grow(P, cfg["day"], seed + v, exp["setting"], cfg.get("dead", False))
         cam_over, res_x, res_y, ppc, anchor = plan_frame(P, exp, plants)
         P["presentation"]["camera"].update(cam_over)
-        ch = code_hash()
+        ch = code_hash(P["habit"]["type"])
         manifest = {"subject": subject, "target": tname, "schema": f"engine/subjects/plants/{subject}.json", "seed": seed,
                     "engine": ch, "setting": exp["setting"], "size": [res_x, res_y], "px_per_cm": ppc,
                     "anchor": anchor, "images": {}}

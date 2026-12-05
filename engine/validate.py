@@ -48,20 +48,29 @@ def check_structure(P, plants):
         if pl.get("dead"):
             green = sum(1 for l in pl["leaves"] if l["senescence"] < 1) + sum(1 for f in pl["flowers"] if f["state"] in ("bud", "open"))
             out.append((stage, "a dead plant has no green leaves or flowers", green == 0, f"{green} still alive"))
-        dmax = max([l["diameter"] for l in pl["leaves"]] or [0])
-        pmax = max([l["petiole"] for l in pl["leaves"]] or [0])
-        ok = dmax <= L["blade_diameter"][1] * 1.15 and pmax <= L["petiole_length"][1] * 1.15
-        out.append((stage, "leaf and petiole sizes within measured ranges", ok, f"blade {dmax:.1f} cm, petiole {pmax:.1f} cm"))
+        checks = L.get("size_checks", [["diameter", "blade_diameter"], ["petiole", "petiole_length"]])
+        ok, parts = True, []
+        for key, rng_key in checks:
+            m = max([l[key] for l in pl["leaves"]] or [0])
+            ok &= m <= L[rng_key][1] * 1.15
+            parts.append(f"{key} {m:.1f} cm (max {L[rng_key][1]})")
+        out.append((stage, "leaf part sizes within measured ranges", ok, ", ".join(parts)))
     stages = [s for s in plants if not plants[s].get("dead") and plants[s]["seed"] == next(iter(plants.values()))["seed"]]
     for a, b in zip(stages, stages[1:]):
-        A = {s["id"]: len(s["points"]) for s in plants[a]["shoots"]}
-        B = {s["id"]: len(s["points"]) for s in plants[b]["shoots"]}
+        # annual shoots (a tree's leafy twigs) are renewed each year, so only lasting shoots must persist
+        A = {s["id"]: len(s["points"]) for s in plants[a]["shoots"] if not s.get("annual")}
+        B = {s["id"]: len(s["points"]) for s in plants[b]["shoots"] if not s.get("annual")}
         lost = [i for i in A if i not in B or B[i] < A[i]]
         out.append((f"{a}->{b}", "later stage contains the earlier plant", not lost, f"lost shoots/nodes {lost}"))
-    if P["habit"]["type"] == "trailing" and "mature" in plants and setting == "ground":
+    if P["habit"]["type"] != "trailing":
+        import importlib
+        mod = importlib.import_module(f"habits.{P['habit']['type']}")
+        if hasattr(mod, "checks"):
+            out += mod.checks(P, plants)
+    elif "mature" in plants and setting == "ground":
         flat = sum(1 for s in plants["mature"]["shoots"] for p in s["points"] if p[2] < 1.5 and math.hypot(p[0], p[1]) > 15)
         out.append(("mature", "trailing stems run along the ground", flat > 0, f"{flat} stem points lying on the ground"))
-    elif P["habit"]["type"] == "trailing" and "mature" in plants:
+    elif "mature" in plants:
         R, H = pot.R, pot.H
         hang = sum(1 for s in plants["mature"]["shoots"] for p in s["points"]
                    if math.hypot(p[0], p[1]) > R + 0.5 and p[2] < H - 2)
