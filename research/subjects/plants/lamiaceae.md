@@ -65,3 +65,12 @@ traits:
 
 - Lamiaceae (UBC BIOL 343): https://blogs.ubc.ca/biol343/lamiaceae/
 - Lamiaceae (Britannica): https://www.britannica.com/plant/Lamiaceae
+
+## Full-schema check (2 Dec 2026)
+
+Checked against regional floras; the full record for each plant is in `garden-species-dossiers-01.md` and `plant-art/garden-infocards.json`.
+- **basil** (*Ocimum basilicum*, Lamiaceae, Lamiales): no corrections needed.
+- **mint** (*Mentha spicata*, Lamiaceae, Lamiales): Spearmint flowers are in terminal spikes only; renderer profile no longer says 'terminal or axillary'.
+- **thyme** (*Thymus vulgaris*, Lamiaceae, Lamiales): no corrections needed.
+- **lavender** (*Lavandula angustifolia*, Lamiaceae, Lamiales): no corrections needed.
+- Flora sources: http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=122604 ; http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200019821 ; http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200019914 ; http://www.efloras.org/florataxon.aspx?flora_id=5&taxon_id=200019821 ; https://hortflora.rbg.vic.gov.au/taxon/ada1ef4e-5340-11e7-b82b-005056b0018f ; https://tb.plazi.org/GgServer/html/03C287E6FF5F55C8EE646857FAC4108C ; https://treatment.plazi.org/GgServer/html/03C287E6FF4355D4E8796874F661119D ; https://treesandshrubsonline.org/articles/lavandula/lavandula-angustifolia/ ; https://vicflora.rbg.vic.gov.au/flora/taxon/aa8ea87c-1eed-4f9a-b4f0-720c86717b42 ; https://www.nparks.gov.sg/florafaunaweb/flora/6/2/6295 ; https://www.nzflora.info/factsheet/Taxon/Thymus-vulgaris.html

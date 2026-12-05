@@ -6,7 +6,7 @@ parent: solanaceae
 aliases: [pepper_bell, bell pepper, Capsicum annuum, eggplant, aubergine, Solanum melongena]
 depth: standard
 updated: 2026-11-24
-gaps: [hot pepper shapes, eggplant sources]
+gaps: [hot pepper shapes]
 used_by: [plants.js drawPepper]
 traits:
   leaf: simple
@@ -42,3 +42,10 @@ traits:
 - KPU Plant Database, sweet bell pepper: https://plantdatabase.kpu.ca/Plant/caan
 - NParks Flora & Fauna Web, sweet pepper: https://www.nparks.gov.sg/florafaunaweb/flora/6/0/6081
 - Pinova, morphological characteristics of pepper: https://pinova.hr/en/?p=10201
+
+## Full-schema check (2 Dec 2026)
+
+Checked against regional floras; the full record for each plant is in `garden-species-dossiers-01.md` and `plant-art/garden-infocards.json`.
+- **pepper_bell** (*Capsicum annuum (Grossum Group)*, Solanaceae, Solanales): no corrections needed.
+- **eggplant** (*Solanum melongena*, Solanaceae, Solanales): Eggplant sources were missing; now recorded. Leaves are stellate-felted and sinuate-lobed; calyx often prickly.
+- Flora sources: http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=105577 ; http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=130618 ; http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200020513 ; http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200020594 ; https://hort.purdue.edu/plant-id-pal/Vegetables/pepper.html

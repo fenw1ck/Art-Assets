@@ -1186,6 +1186,77 @@
   "merged": {}
  },
  {
+  "id": "botanical-plate",
+  "title": "Botanical plate construction and rendering method",
+  "kind": "technique",
+  "class": null,
+  "parent": "crafted-style",
+  "aliases": [
+   "naturalist's plate",
+   "plant art renderer",
+   "botanical illustration",
+   "plant infocards"
+  ],
+  "depth": "standard",
+  "updated": "2026-11-25",
+  "gaps": [
+   "photo-verified leaf silhouettes for every cultivar",
+   "seedling and decline references by species",
+   "calibrated colour samples"
+  ],
+  "used_by": [
+   "tools/plant-art.py"
+  ],
+  "file": "research/rendering/botanical-plate.md",
+  "sections": [
+   "Construction order",
+   "Log"
+  ],
+  "sources": 0,
+  "traits": {},
+  "merged": {}
+ },
+ {
+  "id": "botanical-renderer",
+  "title": "Botanical Renderer",
+  "kind": "method",
+  "class": "plant",
+  "parent": "plants",
+  "aliases": [
+   "botanical intake",
+   "plant renderer",
+   "plant-art"
+  ],
+  "depth": null,
+  "updated": "2026-11-25",
+  "gaps": [
+   "browser-to-Python job handoff",
+   "raster export of existing PLANTS.draw artwork",
+   "semantic image editing and mask workflow"
+  ],
+  "used_by": [
+   "botanical-renderer.html",
+   "tools/plant-art.py"
+  ],
+  "file": "research/rendering/botanical-renderer.md",
+  "sections": [
+   "Log"
+  ],
+  "sources": 0,
+  "traits": {},
+  "merged": {
+   "climbing": "none",
+   "states": [
+    "seedling",
+    "immature",
+    "mature",
+    "declining",
+    "dead"
+   ],
+   "stem": "round-green"
+  }
+ },
+ {
   "id": "colour",
   "title": "Colour ramps and palettes",
   "kind": "technique",
@@ -1239,9 +1310,8 @@
   "depth": "outline",
   "updated": "2026-11-25",
   "gaps": [
-   "which of the ten manticore drafts (or which mix) the user picks",
-   "rooms redrawn in it (lofty",
-   "monumental)",
+   "rooms redrawn in style 9 (only the draft exists)",
+   "objects and furniture redrawn in style 2",
    "a palette per room type"
   ],
   "used_by": [
@@ -1665,7 +1735,7 @@
    "flower"
   ],
   "depth": "standard",
-  "updated": "2026-11-24",
+  "updated": "2026-11-25",
   "gaps": [
    "seedling (cotyledon) shapes by family",
    "decline photos per family",
@@ -1721,7 +1791,6 @@
   "depth": "outline",
   "updated": "2026-11-24",
   "gaps": [
-   "sources",
    "onion and garlic bulbs (drawn generically today)"
   ],
   "used_by": [
@@ -1777,9 +1846,7 @@
   "depth": "outline",
   "updated": "2026-11-24",
   "gaps": [
-   "sources not recorded",
-   "carrot (drawn generically today)",
-   "umbel ray counts"
+   "carrot (drawn generically today)"
   ],
   "used_by": [
    "plants.js drawCarrotFamily"
@@ -1813,6 +1880,230 @@
    "branching": "basal-crown",
    "repeats": "umbel",
    "inflorescence": "umbel"
+  }
+ },
+ {
+  "id": "aquatic-plants",
+  "title": "Aquatic plants",
+  "kind": "subject",
+  "class": "plant",
+  "parent": "plants",
+  "aliases": [
+   "hydrophytes",
+   "water plants"
+  ],
+  "depth": "standard",
+  "updated": "2026-11-25",
+  "gaps": [
+   "genus-specific species records and measured leaf and petiole proportions"
+  ],
+  "used_by": [
+   "plant-art infocards"
+  ],
+  "file": "research/subjects/plants/aquatic-plants.md",
+  "sections": [
+   "Log",
+   "Sources"
+  ],
+  "sources": 3,
+  "traits": {},
+  "merged": {
+   "climbing": "none",
+   "states": [
+    "seedling",
+    "immature",
+    "mature",
+    "declining",
+    "dead"
+   ],
+   "stem": "round-green"
+  }
+ },
+ {
+  "id": "aquatic-species-dossiers",
+  "title": "Aquatic species dossiers — batch 01",
+  "kind": "research-batch",
+  "class": "plant",
+  "parent": "plants",
+  "aliases": [],
+  "depth": null,
+  "updated": "2026-11-25",
+  "gaps": [],
+  "used_by": [
+   "plant-art infocards",
+   "plant-art renderer"
+  ],
+  "file": "research/subjects/plants/aquatic-species-dossiers.md",
+  "sections": [],
+  "sources": 0,
+  "traits": {},
+  "merged": {
+   "climbing": "none",
+   "states": [
+    "seedling",
+    "immature",
+    "mature",
+    "declining",
+    "dead"
+   ],
+   "stem": "round-green"
+  }
+ },
+ {
+  "id": "bryophyte-species-dossiers",
+  "title": "Moss and liverwort species dossiers — batch 01",
+  "kind": "research-batch",
+  "class": "plant",
+  "parent": "plants",
+  "aliases": [],
+  "depth": null,
+  "updated": "2026-11-25",
+  "gaps": [],
+  "used_by": [
+   "plant-art infocards",
+   "plant-art renderer"
+  ],
+  "file": "research/subjects/plants/bryophyte-species-dossiers.md",
+  "sections": [],
+  "sources": 0,
+  "traits": {},
+  "merged": {
+   "climbing": "none",
+   "states": [
+    "seedling",
+    "immature",
+    "mature",
+    "declining",
+    "dead"
+   ],
+   "stem": "round-green"
+  }
+ },
+ {
+  "id": "bryophytes",
+  "title": "Bryophytes (mosses and liverworts)",
+  "kind": "subject",
+  "class": "plant",
+  "parent": "plants",
+  "aliases": [
+   "mosses",
+   "liverworts",
+   "nonvascular plants"
+  ],
+  "depth": "standard",
+  "updated": "2026-11-25",
+  "gaps": [
+   "species-level microscopic characters and capsule measurements"
+  ],
+  "used_by": [
+   "plant-art infocards"
+  ],
+  "file": "research/subjects/plants/bryophytes.md",
+  "sections": [
+   "Log",
+   "Sources"
+  ],
+  "sources": 5,
+  "traits": {},
+  "merged": {
+   "climbing": "none",
+   "states": [
+    "seedling",
+    "immature",
+    "mature",
+    "declining",
+    "dead"
+   ],
+   "stem": "round-green"
+  }
+ },
+ {
+  "id": "calendula",
+  "title": "Calendula",
+  "kind": "subject",
+  "class": null,
+  "parent": "asteraceae",
+  "aliases": [
+   "Calendula officinalis",
+   "pot marigold",
+   "garden marigold"
+  ],
+  "depth": "standard",
+  "updated": "2026-11-25",
+  "gaps": [],
+  "used_by": [
+   "plants.js"
+  ],
+  "file": "research/subjects/plants/calendula.md",
+  "sections": [
+   "Distinguishing features",
+   "Sources"
+  ],
+  "sources": 4,
+  "traits": {
+   "leaf": "simple",
+   "leaf_shape": "oblanceolate-to-spatulate",
+   "margin": "entire-to-minutely-dentate",
+   "arrangement": "alternate",
+   "stem": "branched-erect-to-sprawling",
+   "inflorescence": "solitary-terminal-capitulum",
+   "flower": "radiate-head-ray-and-disc-florets",
+   "palette": [
+    "yellow",
+    "orange",
+    "occasional-red-cultivars"
+   ]
+  },
+  "merged": {
+   "leaf": "simple",
+   "leaf_shape": "oblanceolate-to-spatulate",
+   "margin": "entire-to-minutely-dentate",
+   "arrangement": "alternate",
+   "stem": "branched-erect-to-sprawling",
+   "inflorescence": "solitary-terminal-capitulum",
+   "flower": "radiate-head-ray-and-disc-florets",
+   "palette": [
+    "yellow",
+    "orange",
+    "occasional-red-cultivars"
+   ]
+  }
+ },
+ {
+  "id": "cosmos",
+  "title": "Garden cosmos",
+  "kind": "subject",
+  "class": null,
+  "parent": "asteraceae",
+  "aliases": [
+   "Cosmos bipinnatus",
+   "cosmos"
+  ],
+  "depth": "standard",
+  "updated": "2026-11-25",
+  "gaps": [],
+  "used_by": [
+   "plants.js"
+  ],
+  "file": "research/subjects/plants/cosmos.md",
+  "sections": [
+   "Distinguishing features",
+   "Sources"
+  ],
+  "sources": 4,
+  "traits": {
+   "leaf": "opposite-decussate",
+   "leaf_shape": "bipinnately-dissected-filiform",
+   "habit": "tall-open-branched",
+   "inflorescence": "terminal-cymose-heads",
+   "flower": "radiate-composite-head"
+  },
+  "merged": {
+   "leaf": "opposite-decussate",
+   "leaf_shape": "bipinnately-dissected-filiform",
+   "habit": "tall-open-branched",
+   "inflorescence": "terminal-cymose-heads",
+   "flower": "radiate-composite-head"
   }
  },
  {
@@ -1896,6 +2187,206 @@
   }
  },
  {
+  "id": "fern-species-dossiers",
+  "title": "Fern and fern-allies species dossiers — batch 01",
+  "kind": "research-batch",
+  "class": "plant",
+  "parent": "plants",
+  "aliases": [],
+  "depth": null,
+  "updated": "2026-11-25",
+  "gaps": [],
+  "used_by": [
+   "plant-art infocards",
+   "plant-art renderer"
+  ],
+  "file": "research/subjects/plants/fern-species-dossiers.md",
+  "sections": [],
+  "sources": 0,
+  "traits": {},
+  "merged": {
+   "climbing": "none",
+   "states": [
+    "seedling",
+    "immature",
+    "mature",
+    "declining",
+    "dead"
+   ],
+   "stem": "round-green"
+  }
+ },
+ {
+  "id": "ferns-and-fern-allies",
+  "title": "Ferns and fern allies",
+  "kind": "subject",
+  "class": "plant",
+  "parent": "plants",
+  "aliases": [
+   "monilophytes",
+   "pteridophytes",
+   "horsetails"
+  ],
+  "depth": "standard",
+  "updated": "2026-11-25",
+  "gaps": [
+   "species-specific sori and indusia measurements; family-level diagnostic insets"
+  ],
+  "used_by": [
+   "plant-art infocards"
+  ],
+  "file": "research/subjects/plants/ferns-and-fern-allies.md",
+  "sections": [
+   "Log",
+   "Sources"
+  ],
+  "sources": 4,
+  "traits": {},
+  "merged": {
+   "climbing": "none",
+   "states": [
+    "seedling",
+    "immature",
+    "mature",
+    "declining",
+    "dead"
+   ],
+   "stem": "round-green"
+  }
+ },
+ {
+  "id": "flower-rendering-workflow",
+  "title": "Flower rendering workflow",
+  "kind": "method",
+  "class": "plant",
+  "parent": "plants",
+  "aliases": [],
+  "depth": null,
+  "updated": "2026-11-25",
+  "gaps": [],
+  "used_by": [
+   "plants.js"
+  ],
+  "file": "research/subjects/plants/flower-rendering-workflow.md",
+  "sections": [],
+  "sources": 0,
+  "traits": {},
+  "merged": {
+   "climbing": "none",
+   "states": [
+    "seedling",
+    "immature",
+    "mature",
+    "declining",
+    "dead"
+   ],
+   "stem": "round-green"
+  }
+ },
+ {
+  "id": "fuchsia",
+  "title": "Fuchsia",
+  "kind": "subject",
+  "class": null,
+  "parent": "onagraceae",
+  "aliases": [
+   "Fuchsia magellanica",
+   "fuchsia"
+  ],
+  "depth": "standard",
+  "updated": "2026-11-25",
+  "gaps": [],
+  "used_by": [
+   "plants.js"
+  ],
+  "file": "research/subjects/plants/fuchsia.md",
+  "sections": [
+   "Distinguishing features",
+   "Sources"
+  ],
+  "sources": 2,
+  "traits": {
+   "leaf": "simple-opposite-or-whorled",
+   "leaf_shape": "ovate-lanceolate",
+   "habit": "bushy-shrub",
+   "inflorescence": "pendent-axillary-solitary",
+   "flower": "tubular-calyx-four-sepals-four-petals"
+  },
+  "merged": {
+   "leaf": "simple-opposite-or-whorled",
+   "leaf_shape": "ovate-lanceolate",
+   "habit": "bushy-shrub",
+   "inflorescence": "pendent-axillary-solitary",
+   "flower": "tubular-calyx-four-sepals-four-petals"
+  }
+ },
+ {
+  "id": "garden-species-dossiers-01",
+  "title": "Garden species dossiers — batch 01 (researched set)",
+  "kind": "subject",
+  "class": "plant",
+  "parent": "plants",
+  "aliases": [],
+  "depth": "standard",
+  "updated": "2026-12-02",
+  "gaps": [],
+  "used_by": [
+   "plant-art infocards",
+   "plant-art renderer",
+   "plants.js"
+  ],
+  "file": "research/subjects/plants/garden-species-dossiers-01.md",
+  "sections": [
+   "Sources"
+  ],
+  "sources": 62,
+  "traits": {},
+  "merged": {
+   "climbing": "none",
+   "states": [
+    "seedling",
+    "immature",
+    "mature",
+    "declining",
+    "dead"
+   ],
+   "stem": "round-green"
+  }
+ },
+ {
+  "id": "garden-species-dossiers-02",
+  "title": "Garden species dossiers — batch 02 (new research)",
+  "kind": "subject",
+  "class": "plant",
+  "parent": "plants",
+  "aliases": [],
+  "depth": "standard",
+  "updated": "2026-12-02",
+  "gaps": [],
+  "used_by": [
+   "plant-art infocards",
+   "plant-art renderer",
+   "plants.js"
+  ],
+  "file": "research/subjects/plants/garden-species-dossiers-02.md",
+  "sections": [
+   "Sources"
+  ],
+  "sources": 78,
+  "traits": {},
+  "merged": {
+   "climbing": "none",
+   "states": [
+    "seedling",
+    "immature",
+    "mature",
+    "declining",
+    "dead"
+   ],
+   "stem": "round-green"
+  }
+ },
+ {
   "id": "lamiaceae",
   "title": "Mint family (Lamiaceae)",
   "kind": "subject",
@@ -1931,7 +2422,7 @@
    "Log",
    "Sources"
   ],
-  "sources": 6,
+  "sources": 7,
   "traits": {
    "arrangement": "decussate",
    "leaf": "simple",
@@ -2039,6 +2530,86 @@
   }
  },
  {
+  "id": "nasturtium",
+  "title": "Garden nasturtium",
+  "kind": "subject",
+  "class": null,
+  "parent": "tropaeolaceae",
+  "aliases": [
+   "Tropaeolum majus",
+   "nasturtium"
+  ],
+  "depth": "standard",
+  "updated": "2026-11-25",
+  "gaps": [],
+  "used_by": [
+   "plants.js"
+  ],
+  "file": "research/subjects/plants/nasturtium.md",
+  "sections": [
+   "Distinguishing features",
+   "Sources"
+  ],
+  "sources": 4,
+  "traits": {
+   "leaf": "simple-peltate",
+   "leaf_shape": "round",
+   "venation": "radiating-palmate",
+   "arrangement": "alternate",
+   "habit": "trailing-scrambling",
+   "stem": "succulent-soft-trailing",
+   "flower": "five-petalled-long-spurred"
+  },
+  "merged": {
+   "leaf": "simple-peltate",
+   "leaf_shape": "round",
+   "venation": "radiating-palmate",
+   "arrangement": "alternate",
+   "habit": "trailing-scrambling",
+   "stem": "succulent-soft-trailing",
+   "flower": "five-petalled-long-spurred"
+  }
+ },
+ {
+  "id": "pansy",
+  "title": "Garden pansy",
+  "kind": "subject",
+  "class": null,
+  "parent": "violaceae",
+  "aliases": [
+   "Viola × wittrockiana",
+   "pansy"
+  ],
+  "depth": "standard",
+  "updated": "2026-11-25",
+  "gaps": [],
+  "used_by": [
+   "plants.js"
+  ],
+  "file": "research/subjects/plants/pansy.md",
+  "sections": [
+   "Distinguishing features",
+   "Sources"
+  ],
+  "sources": 4,
+  "traits": {
+   "leaf": "simple",
+   "leaf_shape": "ovate-to-elliptic-or-lanceolate",
+   "margin": "crenate-to-dentate",
+   "arrangement": "alternate",
+   "habit": "compact-mounded",
+   "flower": "solitary-axillary-bilateral-five-petalled"
+  },
+  "merged": {
+   "leaf": "simple",
+   "leaf_shape": "ovate-to-elliptic-or-lanceolate",
+   "margin": "crenate-to-dentate",
+   "arrangement": "alternate",
+   "habit": "compact-mounded",
+   "flower": "solitary-axillary-bilateral-five-petalled"
+  }
+ },
+ {
   "id": "pepper",
   "title": "Pepper and eggplant",
   "kind": "subject",
@@ -2055,8 +2626,7 @@
   "depth": "standard",
   "updated": "2026-11-24",
   "gaps": [
-   "hot pepper shapes",
-   "eggplant sources"
+   "hot pepper shapes"
   ],
   "used_by": [
    "plants.js drawPepper"
@@ -2067,7 +2637,7 @@
    "Log",
    "Sources"
   ],
-  "sources": 4,
+  "sources": 5,
   "traits": {
    "leaf": "simple",
    "leaf_shape": "ovate",
@@ -2116,6 +2686,54 @@
   }
  },
  {
+  "id": "petunia",
+  "title": "Petunia",
+  "kind": "subject",
+  "class": "plant",
+  "parent": "solanaceae",
+  "aliases": [
+   "Petunia axillaris",
+   "petunia"
+  ],
+  "depth": "standard",
+  "updated": "2026-11-25",
+  "gaps": [],
+  "used_by": [
+   "plants.js"
+  ],
+  "file": "research/subjects/plants/petunia.md",
+  "sections": [
+   "Distinguishing features",
+   "Sources"
+  ],
+  "sources": 2,
+  "traits": {
+   "leaf": "simple",
+   "leaf_shape": "ovate",
+   "arrangement": "alternate",
+   "habit": "trailing-spreading-branched",
+   "inflorescence": "solitary-axillary",
+   "flower": "funnel-trumpet-corolla"
+  },
+  "merged": {
+   "climbing": "none",
+   "states": [
+    "seedling",
+    "immature",
+    "mature",
+    "declining",
+    "dead"
+   ],
+   "stem": "round-green",
+   "arrangement": "alternate",
+   "leaf": "simple",
+   "leaf_shape": "ovate",
+   "habit": "trailing-spreading-branched",
+   "inflorescence": "solitary-axillary",
+   "flower": "funnel-trumpet-corolla"
+  }
+ },
+ {
   "id": "potato",
   "title": "Potato",
   "kind": "subject",
@@ -2148,7 +2766,7 @@
    "Distinguishing features",
    "Sources"
   ],
-  "sources": 6,
+  "sources": 7,
   "traits": {
    "leaf": "pinnate",
    "leaf_shape": "ovate",
@@ -2182,6 +2800,74 @@
    "flower_colour": "#cdb6e6",
    "fruit": "berry",
    "foliage_colour": "#4f8a40"
+  }
+ },
+ {
+  "id": "sedge-rush-species-dossiers",
+  "title": "Sedge and rush species dossiers — batch 01",
+  "kind": "research-batch",
+  "class": "plant",
+  "parent": "plants",
+  "aliases": [],
+  "depth": null,
+  "updated": "2026-11-25",
+  "gaps": [],
+  "used_by": [
+   "plant-art infocards",
+   "plant-art renderer"
+  ],
+  "file": "research/subjects/plants/sedge-rush-species-dossiers.md",
+  "sections": [],
+  "sources": 0,
+  "traits": {},
+  "merged": {
+   "climbing": "none",
+   "states": [
+    "seedling",
+    "immature",
+    "mature",
+    "declining",
+    "dead"
+   ],
+   "stem": "round-green"
+  }
+ },
+ {
+  "id": "sedges-and-rushes",
+  "title": "Sedges and rushes",
+  "kind": "subject",
+  "class": "plant",
+  "parent": "plants",
+  "aliases": [
+   "Cyperaceae",
+   "Juncaceae",
+   "graminoids"
+  ],
+  "depth": "standard",
+  "updated": "2026-11-25",
+  "gaps": [
+   "species-level culm anatomy and inflorescence measurements"
+  ],
+  "used_by": [
+   "plant-art infocards"
+  ],
+  "file": "research/subjects/plants/sedges-and-rushes.md",
+  "sections": [
+   "Log",
+   "Sources"
+  ],
+  "sources": 4,
+  "traits": {},
+  "merged": {
+   "climbing": "none",
+   "states": [
+    "seedling",
+    "immature",
+    "mature",
+    "declining",
+    "dead"
+   ],
+   "stem": "round-green"
   }
  },
  {
@@ -2226,6 +2912,53 @@
   }
  },
  {
+  "id": "sweet-pea",
+  "title": "Sweet pea",
+  "kind": "subject",
+  "class": null,
+  "parent": "fabaceae",
+  "aliases": [
+   "Lathyrus odoratus",
+   "sweet pea"
+  ],
+  "depth": "standard",
+  "updated": "2026-11-25",
+  "gaps": [],
+  "used_by": [
+   "plants.js"
+  ],
+  "file": "research/subjects/plants/sweet-pea.md",
+  "sections": [
+   "Distinguishing features",
+   "Sources"
+  ],
+  "sources": 4,
+  "traits": {
+   "leaf": "pinnate-with-terminal-tendrils",
+   "leaflets": "one-pair-usually",
+   "stem": "winged-climbing",
+   "habit": "climbing-scrambling",
+   "inflorescence": "axillary-raceme",
+   "flowers_per_raceme": [
+    1,
+    4
+   ],
+   "flower": "papilionaceous"
+  },
+  "merged": {
+   "leaf": "pinnate-with-terminal-tendrils",
+   "leaflets": "one-pair-usually",
+   "stem": "winged-climbing",
+   "habit": "climbing-scrambling",
+   "inflorescence": "axillary-raceme",
+   "flowers_per_raceme": [
+    1,
+    4
+   ],
+   "flower": "papilionaceous"
+  }
+ },
+ {
   "id": "tomato",
   "title": "Tomato",
   "kind": "subject",
@@ -2241,7 +2974,6 @@
   "depth": "outline",
   "updated": "2026-11-24",
   "gaps": [
-   "sources not recorded for the original research",
    "seedling true-leaf shape",
    "decline photos"
   ],
@@ -2300,6 +3032,45 @@
     "#e0483b"
    ],
    "foliage_colour": "#3f7f3a"
+  }
+ },
+ {
+  "id": "trees",
+  "title": "Trees",
+  "kind": "subject",
+  "class": "plant",
+  "parent": "plants",
+  "aliases": [
+   "woody plants",
+   "tree genera"
+  ],
+  "depth": "standard",
+  "updated": "2026-11-25",
+  "gaps": [
+   "species-specific mature dimensions",
+   "bark age sequences",
+   "seasonal bud and leaf references"
+  ],
+  "used_by": [
+   "plant-art infocards"
+  ],
+  "file": "research/subjects/plants/trees.md",
+  "sections": [
+   "Log",
+   "Sources"
+  ],
+  "sources": 8,
+  "traits": {},
+  "merged": {
+   "climbing": "none",
+   "states": [
+    "seedling",
+    "immature",
+    "mature",
+    "declining",
+    "dead"
+   ],
+   "stem": "round-green"
   }
  },
  {
@@ -2496,6 +3267,43 @@
    "foliage_colour": "#4a7a32",
    "bark_colour": "#8a8780",
    "leaf_cm": 25
+  }
+ },
+ {
+  "id": "zinnia",
+  "title": "Common zinnia",
+  "kind": "subject",
+  "class": null,
+  "parent": "asteraceae",
+  "aliases": [
+   "Zinnia elegans",
+   "zinnia"
+  ],
+  "depth": "standard",
+  "updated": "2026-11-25",
+  "gaps": [],
+  "used_by": [
+   "plants.js"
+  ],
+  "file": "research/subjects/plants/zinnia.md",
+  "sections": [
+   "Distinguishing features",
+   "Sources"
+  ],
+  "sources": 3,
+  "traits": {
+   "leaf": "simple-opposite",
+   "leaf_shape": "ovate",
+   "surface": "rough-bristly",
+   "habit": "bushy-branched-upright",
+   "inflorescence": "solitary-terminal-capitulum"
+  },
+  "merged": {
+   "leaf": "simple-opposite",
+   "leaf_shape": "ovate",
+   "surface": "rough-bristly",
+   "habit": "bushy-branched-upright",
+   "inflorescence": "solitary-terminal-capitulum"
   }
  }
 ]

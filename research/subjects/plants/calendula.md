@@ -37,3 +37,9 @@ traits:
 - Kew, Plants of the World Online, *Calendula officinalis*: https://powo.science.kew.org/taxon/urn:lsid:ipni.org:names:187894-1/general-information
 - NC State Extension, Calendula officinalis: https://plants.ces.ncsu.edu/plants/calendula-officinalis/
 - UF/IFAS, Calendula officinalis: https://ask.ifas.ufl.edu/publication/fp087
+
+## Full-schema check (2 Dec 2026)
+
+Checked against regional floras; the full record for each plant is in `garden-species-dossiers-01.md` and `plant-art/garden-infocards.json`.
+- **calendula** (*Calendula officinalis*, Asteraceae, Asterales): no corrections needed.
+- Flora sources: http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=105062 ; http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=220002139 ; https://plants.ces.ncsu.edu/plants/calendula-officinalis/

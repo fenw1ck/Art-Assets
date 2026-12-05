@@ -191,7 +191,7 @@ def cmd_check(entries):
         for prob in bad_traits(klass(entries, e), e["traits"]):
             print(f"{e['file']}: {prob}"); bad += 1
         if e.get("depth") != "outline" and e["sources"] == 0:
-            print(f"{e['file']}: depth {e['depth']} but no sources listed (note it as a gap)")
+            print(f"{e['file']}: depth {e.get('depth', 'unset')} but no sources listed (note it as a gap)")
     print(f"{len(entries)} entries, {bad} problems")
     return bad
 

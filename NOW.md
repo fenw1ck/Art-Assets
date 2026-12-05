@@ -2,7 +2,7 @@
 
 The quick read. Read this first; open the longer notes only for the part your work touches.
 
-Updated: 2 Dec 2026
+Updated: 2 Dec 2026 (plant infocards)
 
 ## Goal
 
@@ -25,6 +25,8 @@ When one is done, record it in README.md (or `art-process-plan.md`) and bring th
 1. Move `plants.js` onto `core.js`'s shared helpers, checked pixel for pixel with `contact-sheet.py --compare`.
 2. Move `garden.js` onto `core.js` the same way.
 3. The owner picks the next art (candidates in `art-process-plan.md` section 6: plant decline and abandoned greenhouses, corridor floors, moving other game art over, a new subject).
+
+Done 2 Dec 2026: all 57 garden plants have full-schema infocards (`plant-art/garden-infocards.json`, dossiers 01 and 02), and the eight flower plates were redrawn from them (`tools/flower_plates.py`). Still open: the 10 trees are researched only to genus level; `plants.js` (the game's live drawings) has not yet been updated to the corrected morphology.
 
 ## Where the rest lives
 

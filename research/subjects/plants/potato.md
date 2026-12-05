@@ -49,3 +49,9 @@ traits:
 - Milne Open Textbooks, Potatoes: Solanum tuberosum (tubers on stolons; annual tops): https://milnepublishing.geneseo.edu/botany/chapter/potato/
 - Wikipedia, Hilling (green potatoes, yield): https://en.wikipedia.org/wiki/Hilling
 - Homes & Gardens, hilling up potatoes (more tubers from buried stems): https://www.homesandgardens.com/uk/gardens/hilling-up-potatoes
+
+## Full-schema check (2 Dec 2026)
+
+Checked against regional floras; the full record for each plant is in `garden-species-dossiers-01.md` and `plant-art/garden-infocards.json`.
+- **potato** (*Solanum tuberosum*, Solanaceae, Solanales): no corrections needed.
+- Flora sources: http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200020608 ; https://plants.ces.ncsu.edu/plants/solanum-tuberosum/common-name/potato/ ; https://www.nparks.gov.sg/florafaunaweb/flora/6/4/6493
