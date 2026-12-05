@@ -45,7 +45,26 @@ def unit(v):
 
 
 # --------------------------------------------------------------------------- environment
+class Ground:
+    """Open ground (a greenhouse bed): soil at z = 0 and nothing else to collide with."""
+    kind = "ground"
+    R = Ri = H = Rb = 0.0
+    soil = 0.0
+
+    def collide(self, p, clearance):
+        x, y, z = p
+        if z < clearance:
+            return np.array([x, y, clearance]), True
+        return np.array([x, y, z]), False
+
+
+def setting_for(P, setting):
+    return Ground() if setting == "ground" else Pot(P["presentation"]["pot"])
+
+
 class Pot:
+    kind = "pot"
+
     def __init__(self, cfg):
         self.R = cfg["rim_radius"]
         self.Ri = cfg["inner_radius"]
@@ -114,12 +133,15 @@ def _nodes_for(P, shoot, day, rng_shoot):
     return out
 
 
-def grow(P, day, seed=7):
+def grow(P, day, seed=7, setting="pot", dead=False):
+    """dead: the plant was killed (an annual's frost): it keeps its last shape but collapses,
+    every leaf shrivels and browns, flowers are gone and only dry fruit remains."""
     rng = random.Random(seed)
     plan = _shoot_plan(P, rng)
-    pot = Pot(P["presentation"]["pot"])
+    pot = setting_for(P, setting)
     H, G, Lf, Fl = P["habit"], P["growth"], P["leaf"], P["flower"]
-    plant = {"subject": P["id"], "day": day, "seed": seed, "shoots": [], "leaves": [], "flowers": [], "apexes": []}
+    plant = {"subject": P["id"], "day": day, "seed": seed, "setting": setting, "dead": dead,
+             "shoots": [], "leaves": [], "flowers": [], "apexes": []}
 
     # side shoots from later nodes are planned lazily but deterministically per (shoot, node)
     k_side = 0
@@ -168,7 +190,8 @@ def grow(P, day, seed=7):
         diam = np.array([lerp(H["stem_diameter_base"], H["stem_diameter_tip"], j / max(1, len(pts) - 1)) for j in range(len(pts))])
         youth = np.array([0.0] + [max(0.0, 1 - nd["age"] / 9.0) for nd in nodes])
         upright = len(G.get("seedling_internodes_cm", [])) if sh["parent"] is None else 0
-        pts = _solve_chain(pts, load, diam, youth, pot, H["stem_stiffness"], G["shoot_tip_gravitropism"], upright)
+        stiff = H["stem_stiffness"] * (0.25 if dead else 1.0)  # dead stems lose turgor and slump
+        pts = _solve_chain(pts, load, diam, youth * (0 if dead else 1), pot, stiff, G["shoot_tip_gravitropism"], upright)
         solved[sh["id"]] = {"pts": pts}
         plant["shoots"].append({"id": sh["id"], "parent": sh["parent"], "points": pts.tolist(),
                                 "radius": (diam / 2).tolist(), "node_age": [0] + [nd["age"] for nd in nodes]})
@@ -184,10 +207,14 @@ def grow(P, day, seed=7):
                 continue
             if nd["age"] < Lf["senesce_after_days"] + Lf.get("drop_after_senescence_days", 18):
                 leaf = _place_leaf(Lf, nd, node_pt, tangent, phi0 + nd["k"] * G["phyllotaxis_degrees"], pot)
+                if leaf and dead:
+                    _kill_leaf(leaf, node_pt, pot)
                 if leaf:
                     leaf["shoot"], leaf["node"] = sh["id"], nd["k"]
                     plant["leaves"].append(leaf)
             fl = _place_flower(Fl, nd, node_pt, tangent, phi0 + nd["k"] * G["phyllotaxis_degrees"] + 180, pot, sh)
+            if fl and dead:
+                fl = None if fl["state"] != "fruit" else dict(fl, state="dry fruit", head=(np.array(fl["base"]) + (np.array(fl["head"]) - np.array(fl["base"])) * .4).tolist())
             if fl:
                 fl["shoot"], fl["node"] = sh["id"], nd["k"]
                 plant["flowers"].append(fl)
@@ -199,6 +226,18 @@ def grow(P, day, seed=7):
 
     _uncrowd(plant["leaves"], pot)
     return plant
+
+
+def _kill_leaf(leaf, node_pt, pot):
+    """Frost-killed: the blade shrivels to about two thirds and hangs from a limp petiole."""
+    leaf["senescence"] = 1.0
+    leaf["dead"] = True
+    leaf["diameter"] *= 0.68
+    a = np.array(leaf["attach"])
+    droop = node_pt + (a - node_pt) * np.array([0.8, 0.8, 0.25])
+    leaf["attach"], _ = pot.collide(droop, 0.4)
+    leaf["attach"] = leaf["attach"].tolist()
+    leaf["normal"] = unit(np.array(leaf["normal"]) + np.array([0.0, 0.0, -0.2]) + np.array([0.3, 0.1, 0.0])).tolist()
 
 
 def _leaf_size(Lf, nd):

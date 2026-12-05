@@ -73,7 +73,7 @@ def edges(p, depth_jump=1.5, crease=0.45):
     return e
 
 
-def naturalist_plate(p, light_strength=0.5, ambient=0.62, ao_strength=0.55, edge_dark=0.58):
+def naturalist_plate(p, light_strength=0.5, ambient=0.62, ao_strength=0.55, edge_dark=0.58, background="paper"):
     """Soft upper-left light as a gentle gradient, a soft core shadow from occlusion, crisp
     closed shapes, and a thin edge in each part's own darker colour - never black."""
     alb = to_srgb(p["albedo"])
@@ -91,6 +91,15 @@ def naturalist_plate(p, light_strength=0.5, ambient=0.62, ao_strength=0.55, edge
     e_soft = np.maximum(e.astype(np.float32), blur(e.astype(np.float32), 0.6) * 0.8)
     col = col * (1 - e_soft[..., None] * (1 - edge_dark))
     al = np.clip(p["alpha"], 0, 1)[..., None]
+    if background == "transparent":
+        # RGBA for games: the plant over nothing, plus its soft ground shadow as a translucent dark
+        shadow_a = np.zeros(al.shape[:2], np.float32)
+        if "shadow" in p:
+            shadow_a = blur(np.clip(1 - p["shadow"], 0, 1), 3) * 0.32
+        a = np.clip(al[..., 0] + shadow_a * (1 - al[..., 0]), 0, 1)
+        ink = np.array([0.18, 0.15, 0.10])
+        rgb = (col * al + ink * shadow_a[..., None] * (1 - al)) / np.maximum(a[..., None], 1e-4)
+        return np.dstack([np.clip(rgb, 0, 1), a])
     # paper and the plant's own soft ground shadow
     paper = np.broadcast_to(PAPER, col.shape).copy()
     if "shadow" in p:
@@ -120,13 +129,18 @@ def shadow_silhouette(p, rim_colour=(0.75, 0.85, 1.0)):
 STYLES = {"plate": naturalist_plate, "shadow": shadow_silhouette}
 
 
-def render_style(passes, style):
+def render_style(passes, style, background="paper"):
+    if style == "plate":
+        return naturalist_plate(passes, background=background)
     return STYLES[style](passes)
 
 
-def save(img, path, size=None):
+def save(img, path, size=None, quality=None):
     im = Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8))
     if size:  # card size: the shorter side becomes `size`
         w, h = im.size
         im = im.resize((round(size * w / min(w, h)), round(size * h / min(w, h))), Image.LANCZOS)
-    im.save(path, optimize=True)
+    if str(path).endswith(".webp"):
+        im.save(path, quality=quality or 90, method=6)
+    else:
+        im.save(path, optimize=True)

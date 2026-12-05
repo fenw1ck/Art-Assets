@@ -235,9 +235,12 @@ def _leaf(P, leaf, idx, mat, rng):
     cup = L["cup"] * D
     wav = rng.uniform(0, 6.28)
     sen = leaf["senescence"]
+    dead = leaf.get("dead", False)
     young = 1 - min(1, leaf["age"] / 10)
     base = np.array(L["colour_top"]) * (1 - young) + np.array(L["colour_young"]) * young
     base = base * (1 - sen) + np.array(L["colour_senescent"]) * sen
+    if dead:
+        base = np.array(L.get("colour_dead", [0.47, 0.33, 0.18]))
     base = base * rng.uniform(.92, 1.06)
     verts, cols, uvs = [], [], []
 
@@ -257,11 +260,13 @@ def _leaf(P, leaf, idx, mat, rng):
             h = cup * pr * pr - cup * 0.15 * pr ** 4 + 0.03 * D * pr ** 2 * math.sin(2 * th + wav) * (0.5 + sen)
             if sen > 0:  # old leaves cup and curl at the edge
                 h += 0.06 * D * sen * pr ** 3
+            if dead:  # frost-killed: the shrivelled blade crinkles and rolls in at the margin
+                h += 0.16 * D * pr ** 3 + 0.05 * D * pr * math.sin(7 * th + wav)
             verts.append(attach + x * p2[0] + y * p2[1] + z * h)
             uvs.append((p2[0] / (UV_SCALE * r) + 0.5, p2[1] / (UV_SCALE * r) + 0.5))
             # gentle tonal variation: slightly darker at the hub, lighter toward the margin
             c = base * (0.9 + 0.12 * pr) * (1 + 0.04 * math.sin(5 * th + wav * 2))
-            if sen > .3:  # scattered yellow-brown blotches on old leaves
+            if sen > .3 and not dead:  # scattered yellow-brown blotches on old leaves
                 if math.sin(th * 7 + wav) * math.cos(pr * 9 + wav) > .82:
                     c = c * .5 + np.array([.62, .45, .2]) * .5
             cols.append(np.clip(c, 0, 1))
@@ -281,18 +286,24 @@ def _petiole(leaf, idx, mat):
     L = np.linalg.norm(a - b)
     pts = _bezier(b, b + sd * L * 0.45, a - np.array(leaf["normal"]) * L * 0.35, a - np.array(leaf["normal"]) * 0.15, 14)
     rad = np.linspace(0.13, 0.09, len(pts)) * (0.7 + 0.3 * min(1, leaf["diameter"] / 7))
-    col = lambda t, a_: np.array([0.50, 0.66, 0.35]) * (1 - leaf["senescence"] * .4) + np.array([.15, .02, .02]) * (1 - t) * .4
+    col = lambda t, a_: (np.array([0.42, 0.31, 0.18]) if leaf.get("dead") else
+                         np.array([0.50, 0.66, 0.35]) * (1 - leaf["senescence"] * .4) + np.array([.15, .02, .02]) * (1 - t) * .4)
     return _tube(f"petiole{idx}", pts, rad, col, mat, idx, sides=8)
 
 
-def _apex(ap, idx, leaf_mat, stem_mat):
+def _apex(ap, idx, leaf_mat, stem_mat, dead=False):
     at = np.array(ap["at"])
     t = unit(ap["tangent"])
     # upturned tip: the stem bends up into a short hook carrying the folded youngest leaf
     up_dir = unit(t * 0.4 + UP * 0.9)
     tip = at + up_dir * 1.4
     pts = _bezier(at, at + t * 0.6, tip - up_dir * 0.5, tip, 10)
-    _tube(f"apex{idx}", pts, np.linspace(0.13, 0.07, len(pts)), lambda s, a: np.array([0.55, 0.70, 0.38]), stem_mat, idx, sides=8)
+    tipc = np.array([0.40, 0.30, 0.17]) if dead else np.array([0.55, 0.70, 0.38])
+    if dead:
+        up_dir = unit(t * 0.9 - UP * 0.3)  # a dead tip no longer turns up: it flops
+        tip = at + up_dir * 1.2
+        pts = _bezier(at, at + t * 0.5, tip - up_dir * 0.4, tip, 10)
+    _tube(f"apex{idx}", pts, np.linspace(0.13, 0.07, len(pts)), lambda s, a: tipc, stem_mat, idx, sides=8)
     # folded leaf: a half-closed small blade
     d = ap["leaf_diameter"]
     verts, cols = [], []
@@ -305,7 +316,7 @@ def _apex(ap, idx, leaf_mat, stem_mat):
             px, py = math.cos(th) * rho * d / 2, math.sin(th) * rho * d / 2
             fold = abs(py) * 0.9  # folded along the midline like a taco
             verts.append(tip + x * px + y * py * 0.45 + z * fold)
-            cols.append(np.array([0.58, 0.74, 0.40]) * (0.92 + .1 * rho))
+            cols.append((np.array([0.40, 0.29, 0.16]) if dead else np.array([0.58, 0.74, 0.40])) * (0.92 + .1 * rho))
     faces = [(i * NS + j, i * NS + (j + 1) % NS, (i + 1) * NS + (j + 1) % NS, (i + 1) * NS + j) for i in range(NR) for j in range(NS)]
     _mesh_object(f"apexleaf{idx}", verts, faces, cols, leaf_mat, idx + 1)
 
@@ -351,8 +362,10 @@ def _flower(P, fl, idx, mats, rng):
     # pedicel
     b = np.array(fl["base"])
     ped = _bezier(b, b + UP * np.linalg.norm(head - b) * 0.5, head - face * 2.0, head - face * 0.3, 16)
-    _tube(f"pedicel{idx}", ped, np.linspace(0.10, 0.07, len(ped)), lambda t, a: np.array([0.52, 0.64, 0.34]), mats["stem"], idx, sides=6)
-    if state == "fruit":
+    pc = np.array([0.42, 0.32, 0.19]) if state == "dry fruit" else np.array([0.52, 0.64, 0.34])
+    _tube(f"pedicel{idx}", ped, np.linspace(0.10, 0.07, len(ped)), lambda t, a: pc, mats["stem"], idx, sides=6)
+    if state in ("fruit", "dry fruit"):
+        fc = (0.45, 0.36, 0.22) if state == "dry fruit" else (0.55, 0.66, 0.32)
         for k in range(3):
             a = 2 * math.pi * k / 3
             c = head + (ux * math.cos(a) + uy * math.sin(a)) * 0.45 - UP * 0.3
@@ -362,7 +375,7 @@ def _flower(P, fl, idx, mats, rng):
             ob.pass_index = idx
             ca = ob.data.color_attributes.new("col", "FLOAT_COLOR", "POINT")
             for d in ca.data:
-                d.color = (0.55 ** 2.2, 0.66 ** 2.2, 0.32 ** 2.2, 1)
+                d.color = (fc[0] ** 2.2, fc[1] ** 2.2, fc[2] ** 2.2, 1)
         return
     openness = fl["open"] if state != "wilt" else max(.2, fl["open"])
     scale = D / 5.0 * (0.45 + 0.55 * openness) if state != "bud" else D / 5.0 * 0.5
@@ -459,13 +472,16 @@ def build_and_render(P, plant, out_exr, res=1024, samples=48, seed=7):
             "pot": _material("pot", "pot", 0.8),
             "soil": _material("soil", "soil", 0.95)}
     pres = P["presentation"]
-    _pot(pres["pot"], mats)
+    if plant.get("setting", "pot") == "pot":
+        _pot(pres["pot"], mats)
+    dead = plant.get("dead", False)
+    stem_col = ((lambda t, a: np.array([0.42, 0.31, 0.18]) * (1 - .1 * t)) if dead else
+                (lambda t, a: np.array([0.50, 0.64, 0.33]) * (1 - .1 * t) + np.array([.12, 0, .04]) * (1 - t) * .5))
     idx = 10
     for s in plant["shoots"]:
         pts = _catmull(s["points"], 4)
         rad = np.interp(np.linspace(0, 1, len(pts)), np.linspace(0, 1, len(s["radius"])), s["radius"])
-        _tube(f"stem{s['id']}", pts, rad, lambda t, a: np.array([0.50, 0.64, 0.33]) * (1 - .1 * t) + np.array([.12, 0, .04]) * (1 - t) * .5,
-              mats["stem"], idx, sides=10)
+        _tube(f"stem{s['id']}", pts, rad, stem_col, mats["stem"], idx, sides=10)
         idx += 1
     for k, lf in enumerate(sorted(plant["leaves"], key=lambda l: l["attach"][2])):
         _petiole(lf, idx, mats["stem"])
@@ -473,7 +489,7 @@ def build_and_render(P, plant, out_exr, res=1024, samples=48, seed=7):
         _leaf(P, lf, idx, mats["leaf"], rng)
         idx += 1
     for ap in plant["apexes"]:
-        _apex(ap, idx, mats["leaf"], mats["stem"])
+        _apex(ap, idx, mats["leaf"], mats["stem"], dead)
         idx += 2
     for fl in plant["flowers"]:
         _flower(P, fl, idx, mats, rng)

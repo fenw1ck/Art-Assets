@@ -94,7 +94,12 @@
       0.3
     ],
     "season_end_day": 78,
-    "drop_after_senescence_days": 10
+    "drop_after_senescence_days": 10,
+    "colour_dead": [
+      0.47,
+      0.33,
+      0.18
+    ]
   },
   "flower": {
     "position": "solitary in leaf axils, on long pedicels [flora]",
@@ -168,6 +173,11 @@
     },
     "past": {
       "day": 96
+    },
+    "dead": {
+      "day": 104,
+      "dead": true,
+      "note": "killed by the first frost: an annual has no dormant stage"
     }
   },
   "presentation": {
@@ -190,6 +200,52 @@
       "direction": "upper left front",
       "sun_elevation_degrees": 50,
       "sun_azimuth_degrees": -45
+    }
+  },
+  "exports": {
+    "library": {
+      "setting": "pot",
+      "stages": [
+        "seedling",
+        "young",
+        "mature",
+        "past"
+      ],
+      "variants": {},
+      "styles": [
+        "plate",
+        "shadow"
+      ],
+      "aspect": 1.6,
+      "background": "paper",
+      "res": 900,
+      "folder": "art/plants/nasturtium/library"
+    },
+    "euclid": {
+      "setting": "ground",
+      "stages": [
+        "seedling",
+        "young",
+        "mature",
+        "past",
+        "dead"
+      ],
+      "variants": {
+        "mature": 3
+      },
+      "styles": [
+        "plate"
+      ],
+      "background": "transparent",
+      "box_px": 384,
+      "max_width_ratio": 1.3,
+      "scales": [
+        2,
+        1
+      ],
+      "format": "webp",
+      "folder": "art/plants/nasturtium/euclid",
+      "note": "matches euclid game/halls.js: PBIG=384 sprite box, width <= 1.3 x height (PLANTS.drawFit), three mature variants, halving for smaller sizes"
     }
   }
 }

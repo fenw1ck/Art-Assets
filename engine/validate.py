@@ -17,13 +17,14 @@ import math
 
 import numpy as np
 
-from grow import Pot
+from grow import setting_for
 
 
 def check_structure(P, plants):
     """plants: {stage: plant graph}, in stage order."""
     out = []
-    pot = Pot(P["presentation"]["pot"])
+    setting = next(iter(plants.values())).get("setting", "pot")
+    pot = setting_for(P, setting)
     L = P["leaf"]
     for stage, pl in plants.items():
         shoot_ids = [s["id"] for s in pl["shoots"]]
@@ -44,17 +45,23 @@ def check_structure(P, plants):
                 q, _ = pot.collide(np.array(p), 0.0)
                 worst = max(worst, float(np.linalg.norm(q - np.array(p))))
         out.append((stage, "no stem passes through soil, pot or ground", worst < 0.2, f"worst penetration {worst:.2f} cm"))
+        if pl.get("dead"):
+            green = sum(1 for l in pl["leaves"] if l["senescence"] < 1) + sum(1 for f in pl["flowers"] if f["state"] in ("bud", "open"))
+            out.append((stage, "a dead plant has no green leaves or flowers", green == 0, f"{green} still alive"))
         dmax = max([l["diameter"] for l in pl["leaves"]] or [0])
         pmax = max([l["petiole"] for l in pl["leaves"]] or [0])
         ok = dmax <= L["blade_diameter"][1] * 1.15 and pmax <= L["petiole_length"][1] * 1.15
         out.append((stage, "leaf and petiole sizes within measured ranges", ok, f"blade {dmax:.1f} cm, petiole {pmax:.1f} cm"))
-    stages = list(plants)
+    stages = [s for s in plants if not plants[s].get("dead") and plants[s]["seed"] == next(iter(plants.values()))["seed"]]
     for a, b in zip(stages, stages[1:]):
         A = {s["id"]: len(s["points"]) for s in plants[a]["shoots"]}
         B = {s["id"]: len(s["points"]) for s in plants[b]["shoots"]}
         lost = [i for i in A if i not in B or B[i] < A[i]]
         out.append((f"{a}->{b}", "later stage contains the earlier plant", not lost, f"lost shoots/nodes {lost}"))
-    if P["habit"]["type"] == "trailing" and "mature" in plants:
+    if P["habit"]["type"] == "trailing" and "mature" in plants and setting == "ground":
+        flat = sum(1 for s in plants["mature"]["shoots"] for p in s["points"] if p[2] < 1.5 and math.hypot(p[0], p[1]) > 15)
+        out.append(("mature", "trailing stems run along the ground", flat > 0, f"{flat} stem points lying on the ground"))
+    elif P["habit"]["type"] == "trailing" and "mature" in plants:
         R, H = pot.R, pot.H
         hang = sum(1 for s in plants["mature"]["shoots"] for p in s["points"]
                    if math.hypot(p[0], p[1]) > R + 0.5 and p[2] < H - 2)
@@ -62,14 +69,14 @@ def check_structure(P, plants):
     return out
 
 
-def check_image(stage, img, passes, card=None):
+def check_image(stage, img, passes, card=None, check_fill=True):
     out = []
     al = passes["alpha"] > 0.5
     h, w = al.shape
     border = np.concatenate([al[:3].ravel(), al[:, :3].ravel(), al[:, -3:].ravel()])
     out.append((stage, "subject not clipped at top or sides", border.mean() < 0.002, f"{border.mean() * 100:.2f}% of border covered"))
     ys, xs = np.nonzero(al)
-    if len(xs):
+    if len(xs) and check_fill:
         span = (xs.max() - xs.min()) / w
         out.append((stage, "subject fills the frame sensibly", 0.08 < span < 0.97, f"width {span * 100:.0f}% of frame"))
     from style import edges

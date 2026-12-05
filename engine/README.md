@@ -50,3 +50,28 @@ Lessons from the nasturtium pilot, now built in: schema colours are sRGB (conver
 linear for shading); leaf meshes must face the camera with their upper side; fine detail
 (veins) goes in textures, not vertex colours; one camera frame is fitted to the largest
 stage; the past stage needs an explicit end-of-season decline.
+
+## Export targets
+
+A schema's `exports` lists where finished images go. `run.py <id>` renders every
+target; `run.py <id> --target euclid` renders one. Each target sets the setting
+(`pot` or open `ground`), stages, variants, styles, background and size. Finished images
+go to the target's committed `folder` (for example `art/plants/<id>/euclid/`) with an
+`index.json`. Working files (EXR passes, sheets, cards) stay in `engine/out/`, which git ignores.
+
+| target | setting | stages | images | size |
+|---|---|---|---|---|
+| `library` | pot | seedling, young, mature, past | plate and shadow on paper, PNG | 900 px tall |
+| `euclid` | ground | seedling, young, mature ×3, past, dead | plate on a transparent background, WebP @2x and @1x | game sprite scale |
+
+**Euclid sizes come from the game code**: `game/halls.js` draws plants into a sprite box of
+`PBIG = 384` px, and `PLANTS.drawFit` keeps a plant's width at most 1.3 × its height.
+Mature plants have three variants (`seed % 3`), and `plantStage` also returns `dead`. The engine
+sizes the mature plant to that box at 1x (768 at 2x). Every stage shares one canvas and one
+scale, so a seedling is drawn small. `index.json` gives each scale's canvas size,
+**anchor** (the pixel where the plant stands) and px per cm. To use an image in the game, draw it
+with its anchor on the plant's spot, scaled by `s / 384` from the 1x size (or `s / 768` from the
+2x size), where `s` is the box height the game already computes.
+
+A new stage (such as `dead`) needs only a schema entry. `grow.py` handles `dead: true` by
+browning leaves, dropping flowers, drying fruit and stiffening the stems less.
