@@ -26,6 +26,9 @@ When one is done, record it in README.md (or `art-process-plan.md`) and bring th
 2. Move `garden.js` onto `core.js` the same way.
 3. The owner picks the next art (candidates in `art-process-plan.md` section 6: plant decline and abandoned greenhouses, corridor floors, moving other game art over, a new subject).
 
+Art engine pilot (2 Dec 2026): `engine/` builds subjects as 3D models in Blender, grows them with physics and renders them through a style layer; the nasturtium runs end to end with all checks passing (see `engine/README.md`). Export step added (4 Dec 2026): `run.py` writes finished images per target; the nasturtium's Euclid set (ground, transparent, 384 px box, 3 mature variants, dead stage) is in `art/plants/nasturtium/euclid/` with `index.json`. Euclid does not load these images yet.
+New habits (4-5 Dec 2026): climbing (garden pea), colony (haircap moss), tree (weeping willow); images in `art/plants/<id>/{library,euclid}`. Roadmap in `engine/README.md`: scene layer (willow + nasturtium + moss together), bark moss (*Hypnum*), fungi.
+
 Done 2 Dec 2026: all 57 garden plants have full-schema infocards (`plant-art/garden-infocards.json`, dossiers 01 and 02), and the eight flower plates were redrawn from them (`tools/flower_plates.py`). Still open: the 10 trees are researched only to genus level; `plants.js` (the game's live drawings) has not yet been updated to the corrected morphology.
 
 ## Where the rest lives

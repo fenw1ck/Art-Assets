@@ -1,0 +1,698 @@
+"""Components 5, 6 and 7: geometry builder, materials, lighting and render passes (Blender).
+
+build_and_render(params, plant, out_exr) turns a grown plant graph into Blender geometry,
+lights it, and renders one multilayer EXR with the passes the style layer needs:
+Combined, Diffuse Color (albedo), Diffuse Direct (light), Ambient Occlusion, Normal,
+Depth, Object Index (one id per part, for edges) and Material Index (part type).
+
+Part types (material pass_index): 1 leaf, 2 stem/petiole, 3 petal, 4 calyx/spur/fruit,
+5 pot, 6 soil.
+"""
+import math
+import random
+
+import bpy
+import bmesh
+import numpy as np
+
+PART = {"leaf": 1, "stem": 2, "petal": 3, "calyx": 4, "pot": 5, "soil": 6, "support": 7, "fruit": 4}
+UP = np.array([0.0, 0.0, 1.0])
+
+
+def unit(v):
+    v = np.asarray(v, float)
+    n = np.linalg.norm(v)
+    return v / n if n > 1e-9 else v
+
+
+def frame_from(normal, hint):
+    z = unit(normal)
+    x = np.asarray(hint, float) - z * np.dot(hint, z)
+    if np.linalg.norm(x) < 1e-6:
+        x = np.cross(z, [0, 1, 0]) if abs(z[1]) < .9 else np.cross(z, [1, 0, 0])
+    x = unit(x)
+    y = np.cross(z, x)
+    return x, y, z
+
+
+# --------------------------------------------------------------------------- materials
+def _material(name, part, rough=0.55, sss=0.0, sheen=0.0, backface=None, veins=None):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    m.pass_index = PART[part]
+    nt = m.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    attr = nt.nodes.new("ShaderNodeAttribute")
+    attr.attribute_name = "col"
+    attr.attribute_type = "GEOMETRY"
+    col_out = attr.outputs["Color"]
+    if veins is not None:  # (texture path, vein colour sRGB, strength)
+        tex = nt.nodes.new("ShaderNodeTexImage")
+        tex.image = bpy.data.images.load(str(veins[0]))
+        tex.image.colorspace_settings.name = "Non-Color"
+        uvn = nt.nodes.new("ShaderNodeUVMap")
+        uvn.uv_map = "UVMap"
+        nt.links.new(uvn.outputs["UV"], tex.inputs["Vector"])
+        fac = nt.nodes.new("ShaderNodeMath")
+        fac.operation = "MULTIPLY"
+        fac.inputs[1].default_value = veins[2]
+        nt.links.new(tex.outputs["Color"], fac.inputs[0])
+        vm = nt.nodes.new("ShaderNodeMix")
+        vm.data_type = "RGBA"
+        nt.links.new(fac.outputs[0], vm.inputs["Factor"])
+        nt.links.new(col_out, vm.inputs[6])
+        vm.inputs[7].default_value = (*[c ** 2.2 for c in veins[1]], 1)
+        col_out = vm.outputs[2]
+    if backface is not None:  # leaf undersides are paler
+        geo = nt.nodes.new("ShaderNodeNewGeometry")
+        mix = nt.nodes.new("ShaderNodeMix")
+        mix.data_type = "RGBA"
+        fac = nt.nodes.new("ShaderNodeMath")
+        fac.operation = "MULTIPLY"
+        fac.inputs[1].default_value = 0.55  # underside: paler, but the veins still show
+        nt.links.new(geo.outputs["Backfacing"], fac.inputs[0])
+        nt.links.new(fac.outputs[0], mix.inputs["Factor"])
+        nt.links.new(col_out, mix.inputs[6])
+        mix.inputs[7].default_value = (*[c ** 2.2 for c in backface], 1)
+        col_out = mix.outputs[2]
+    nt.links.new(col_out, bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = rough
+    if sss:
+        bsdf.inputs["Subsurface Weight"].default_value = sss
+    if sheen:
+        bsdf.inputs["Sheen Weight"].default_value = sheen
+    return m
+
+
+def _mesh_object(name, verts, faces, colours, material, index, smooth=True, uvs=None):
+    me = bpy.data.meshes.new(name)
+    me.from_pydata([tuple(map(float, v)) for v in verts], [], faces)
+    me.update()
+    if uvs is not None:
+        layer = me.uv_layers.new(name="UVMap")
+        vi = np.empty(len(me.loops), dtype=np.int32)
+        me.loops.foreach_get("vertex_index", vi)
+        uv = np.asarray(uvs, np.float32)[vi]
+        layer.data.foreach_set("uv", uv.ravel())
+    attr = me.color_attributes.new("col", "FLOAT_COLOR", "POINT")
+    lin = np.clip(np.asarray(colours, float), 0, 1) ** 2.2  # schema colours are sRGB; shading is linear
+    flat = np.concatenate([lin, np.ones((len(lin), 1))], axis=1).ravel()
+    attr.data.foreach_set("color", flat)
+    if smooth:
+        for p in me.polygons:
+            p.use_smooth = True
+    ob = bpy.data.objects.new(name, me)
+    ob.data.materials.append(material)
+    ob.pass_index = index
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+# --------------------------------------------------------------------------- stems
+def _tube(name, pts, radii, colour_fn, material, index, sides=10):
+    pts = np.asarray(pts, float)
+    n = len(pts)
+    if n < 2:
+        return None
+    verts, cols, faces = [], [], []
+    prev_x = None
+    for i in range(n):
+        t = unit(pts[min(i + 1, n - 1)] - pts[max(i - 1, 0)])
+        if prev_x is None:
+            x = np.cross(t, UP)
+            if np.linalg.norm(x) < 1e-6:
+                x = np.array([1.0, 0, 0])
+        else:
+            x = prev_x - t * np.dot(prev_x, t)  # parallel transport, no twisting
+        x = unit(x)
+        y = np.cross(t, x)
+        prev_x = x
+        for s in range(sides):
+            a = 2 * math.pi * s / sides
+            verts.append(pts[i] + (x * math.cos(a) + y * math.sin(a)) * radii[i])
+            cols.append(colour_fn(i / (n - 1), a))
+    for i in range(n - 1):
+        for s in range(sides):
+            a, b = i * sides + s, i * sides + (s + 1) % sides
+            faces.append((a, b, b + sides, a + sides))
+    # close the tip
+    verts.append(pts[-1] + unit(pts[-1] - pts[-2]) * radii[-1] * 0.6)
+    cols.append(cols[-1])
+    tip = len(verts) - 1
+    for s in range(sides):
+        faces.append(((n - 1) * sides + s, (n - 1) * sides + (s + 1) % sides, tip))
+    return _mesh_object(name, verts, faces, cols, material, index)
+
+
+def _resample(pts, step):
+    pts = np.asarray(pts, float)
+    out = [pts[0]]
+    for a, b in zip(pts[:-1], pts[1:]):
+        L = np.linalg.norm(b - a)
+        k = max(1, int(L / step))
+        for j in range(1, k + 1):
+            out.append(a + (b - a) * j / k)
+    return np.array(out)
+
+
+def _catmull(pts, per=4):
+    pts = np.asarray(pts, float)
+    if len(pts) < 3:
+        return pts
+    P = np.vstack([pts[0] * 2 - pts[1], pts, pts[-1] * 2 - pts[-2]])
+    out = []
+    for i in range(1, len(P) - 2):
+        p0, p1, p2, p3 = P[i - 1], P[i], P[i + 1], P[i + 2]
+        for j in range(per):
+            t = j / per
+            out.append(0.5 * ((2 * p1) + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t * t + (-p0 + 3 * p1 - 3 * p2 + p3) * t ** 3))
+    out.append(pts[-1])
+    return np.array(out)
+
+
+def _bezier(p0, p1, p2, p3, n=12):
+    out = []
+    for i in range(n + 1):
+        t = i / n
+        u = 1 - t
+        out.append(u ** 3 * p0 + 3 * u * u * t * p1 + 3 * u * t * t * p2 + t ** 3 * p3)
+    return np.array(out)
+
+
+# --------------------------------------------------------------------------- leaves
+UV_SCALE = 2.3  # leaf local coords (cm) / (UV_SCALE * radius) + 0.5 -> texture space; hub at the centre
+
+
+def vein_texture(path, nveins, seed=11, size=2048):
+    """Palmate-radiate vein pattern of a peltate leaf, drawn once per subject: main veins
+    from the hub, forking twice toward the margin, tapering and fading."""
+    from PIL import Image, ImageDraw, ImageFilter
+    if path.exists():
+        return path
+    rng = random.Random(seed)
+    im = Image.new("L", (size, size), 0)
+    d = ImageDraw.Draw(im)
+    c = size / 2
+    R = size / UV_SCALE  # one leaf radius in pixels
+    reach = R * 1.0
+    def vein(x, y, ang, length, w0, w1, depth):
+        pts = [(x, y)]
+        n = 24
+        bend = rng.uniform(-.12, .12)
+        for i in range(1, n + 1):
+            t = i / n
+            a = ang + bend * t
+            pts.append((pts[-1][0] + math.cos(a) * length / n, pts[-1][1] + math.sin(a) * length / n))
+        for i in range(n):
+            w = w0 + (w1 - w0) * i / n
+            d.line([pts[i], pts[i + 1]], fill=int(255 * (1 - 0.35 * i / n) * (1 if depth == 0 else .8)), width=max(1, int(w)))
+        if depth < 2:
+            fx, fy = pts[int(n * .99)]
+            for s in (-1, 1):
+                vein(fx, fy, ang + bend + s * rng.uniform(.16, .26), length * rng.uniform(.42, .52), w1 * 1.0, max(1.0, w1 * .45), depth + 1)
+    for k in range(nveins):
+        ang = 2 * math.pi * k / nveins
+        vein(c, c, ang, reach * 0.52, size * 0.0075, size * 0.0038, 0)
+    im = im.filter(ImageFilter.GaussianBlur(size / 1400))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    im.save(path)
+    return path
+
+def pinnate_vein_texture(path, n_lateral=6, size=1024, seed=5):
+    """Pinnate venation for any blade built with blade(): u runs base->tip along the midrib
+    (image x), v across (image y, midrib at 0.5). Laterals leave the midrib at about 40
+    degrees, curve toward the tip and fade before the margin (brochidodromous)."""
+    from PIL import Image, ImageDraw, ImageFilter
+    if path.exists():
+        return path
+    rng = random.Random(seed)
+    im = Image.new("L", (size, size), 0)
+    d = ImageDraw.Draw(im)
+    c = size / 2
+    d.line([(0, c), (size * 0.97, c)], fill=255, width=max(2, size // 90))
+    for i in range(n_lateral):
+        t0 = 0.08 + 0.8 * i / max(1, n_lateral - 1) * 0.92 + rng.uniform(-.02, .02)
+        hw = math.sin(math.pi * min(.98, t0 + .1)) ** .8 * 0.42  # reach toward the margin
+        for side in (-1, 1):
+            pts = []
+            n = 20
+            for k in range(n + 1):
+                f = k / n
+                x = t0 + f * (0.10 + 0.18 * f)  # sweeps forward and curves toward the tip
+                y = 0.5 + side * hw * math.sin(f * math.pi / 2) * 0.92
+                pts.append((x * size, y * size))
+            for k in range(n):
+                d.line([pts[k], pts[k + 1]], fill=int(200 * (1 - 0.6 * k / n)), width=max(1, int(size / 260 * (1 - .5 * k / n))))
+    im = im.filter(ImageFilter.GaussianBlur(size / 900))
+    path.parent.mkdir(parents=True, exist_ok=True)
+    im.save(path)
+    return path
+
+
+def blade(base, direction, normal, length, width, half_width, colour_fn, n_t=16, n_s=8,
+          fold=0.0, arch=0.0, twist=0.0, curl=0.0):
+    """A generic flat organ (leaflet, stipule, petal, moss leaf) in world space.
+    half_width(t) -> half width as a fraction of width at t in [0,1] along the length (may
+    return (left, right) for an asymmetric blade). fold: V-fold along the midrib (fraction of
+    width risen at the margin); arch: midrib bends toward the normal (fraction of length, + up);
+    twist: radians of twist from base to tip; curl: margin rolls toward the normal.
+    Returns verts, faces, colours, uvs (u along the midrib, v across)."""
+    base = np.asarray(base, float)
+    x = unit(direction)
+    z = unit(np.asarray(normal, float) - x * np.dot(normal, x))
+    y = np.cross(z, x)
+    verts, cols, uvs = [], [], []
+    pos = np.zeros(3)
+    for i in range(n_t + 1):
+        t = i / n_t
+        hw = half_width(t)
+        hl, hr = (hw, hw) if not isinstance(hw, tuple) else hw
+        ang = arch * math.pi * t  # midrib curvature
+        if i:
+            pos = pos + np.array([math.cos(ang), 0.0, math.sin(ang)]) * length / n_t
+        tw = twist * t
+        for j in range(n_s + 1):
+            s_ = j / n_s * 2 - 1
+            w = (hl if s_ < 0 else hr) * width * abs(s_)
+            lift = fold * width * abs(s_) + curl * width * s_ * s_
+            off = np.array([0.0, math.copysign(w, s_), lift])
+            off = np.array([off[0], off[1] * math.cos(tw) - off[2] * math.sin(tw), off[1] * math.sin(tw) + off[2] * math.cos(tw)])
+            p = pos + np.array([-math.sin(ang) * off[2], off[1], math.cos(ang) * off[2]])
+            verts.append(base + x * p[0] + y * p[1] + z * p[2])
+            cols.append(colour_fn(t, s_))
+            uvs.append((t, 0.5 + math.copysign(w, s_) / max(width, 1e-6)))  # half_width peaks at 0.5
+    faces = [(i * (n_s + 1) + j, (i + 1) * (n_s + 1) + j, (i + 1) * (n_s + 1) + j + 1, i * (n_s + 1) + j + 1)
+             for i in range(n_t) for j in range(n_s)]
+    return verts, faces, cols, uvs
+
+
+def mesh_fast(name, V, F, C, material, index, smooth=True):
+    """Build a large mesh straight from numpy arrays (V: n x 3, F: m x 4 quads, C: n x 3 sRGB)."""
+    V = np.asarray(V, np.float32)
+    F = np.asarray(F, np.int32)
+    me = bpy.data.meshes.new(name)
+    me.vertices.add(len(V))
+    me.vertices.foreach_set("co", V.ravel())
+    me.loops.add(F.size)
+    me.loops.foreach_set("vertex_index", F.ravel())
+    me.polygons.add(len(F))
+    me.polygons.foreach_set("loop_start", np.arange(0, F.size, 4, dtype=np.int32))
+    me.polygons.foreach_set("loop_total", np.full(len(F), 4, dtype=np.int32))
+    me.update()
+    a = me.color_attributes.new("col", "FLOAT_COLOR", "POINT")
+    lin = np.clip(np.asarray(C, np.float32), 0, 1) ** 2.2
+    a.data.foreach_set("color", np.concatenate([lin, np.ones((len(lin), 1), np.float32)], 1).ravel())
+    if smooth:
+        me.polygons.foreach_set("use_smooth", np.ones(len(F), bool))
+    ob = bpy.data.objects.new(name, me)
+    ob.data.materials.append(material)
+    ob.pass_index = index
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+class MeshBatch:
+    """Collects many small parts into one Blender object (one object index), for speed."""
+
+    def __init__(self):
+        self.v, self.f, self.c, self.uv = [], [], [], []
+
+    def add(self, verts, faces, cols, uvs=None):
+        o = len(self.v)
+        self.v += list(verts)
+        self.f += [tuple(i + o for i in fc) for fc in faces]
+        self.c += list(cols)
+        self.uv += list(uvs) if uvs is not None else [(0.5, 0.5)] * len(verts)
+
+    def emit(self, name, material, index, smooth=True):
+        if not self.v:
+            return None
+        return _mesh_object(name, self.v, self.f, self.c, material, index, smooth=smooth, uvs=self.uv)
+
+
+def tube_geometry(pts, radii, colour_fn, sides=8, cap=True):
+    """Tube as raw geometry (for batching)."""
+    pts = np.asarray(pts, float)
+    n = len(pts)
+    verts, cols, faces = [], [], []
+    if n < 2:
+        return verts, faces, cols
+    prev_x = None
+    for i in range(n):
+        t = unit(pts[min(i + 1, n - 1)] - pts[max(i - 1, 0)])
+        x = np.cross(t, UP) if prev_x is None else prev_x - t * np.dot(prev_x, t)
+        if np.linalg.norm(x) < 1e-6:
+            x = np.cross(t, [1.0, 0, 0])
+        x = unit(x)
+        y = np.cross(t, x)
+        prev_x = x
+        r = radii[i] if hasattr(radii, "__len__") else radii
+        for s in range(sides):
+            a = 2 * math.pi * s / sides
+            verts.append(pts[i] + (x * math.cos(a) + y * math.sin(a)) * r)
+            cols.append(colour_fn(i / (n - 1), a))
+    for i in range(n - 1):
+        for s in range(sides):
+            a, b = i * sides + s, i * sides + (s + 1) % sides
+            faces.append((a, b, b + sides, a + sides))
+    if cap:
+        verts.append(pts[-1] + unit(pts[-1] - pts[-2]) * (radii[-1] if hasattr(radii, "__len__") else radii) * 0.6)
+        cols.append(cols[-1])
+        tip = len(verts) - 1
+        for s in range(sides):
+            faces.append(((n - 1) * sides + s, (n - 1) * sides + (s + 1) % sides, tip))
+    return verts, faces, cols
+
+
+def _leaf(P, leaf, idx, mat, rng):
+    L = P["leaf"]
+    D = leaf["diameter"]
+    r = D / 2
+    attach = np.array(leaf["attach"])
+    spin = math.radians(leaf["spin"])
+    x, y, z = frame_from(leaf["normal"], [math.cos(spin), math.sin(spin), 0])
+    off = L["attachment_offset"] * D
+    centre_local = np.array([-off, 0.0])  # the petiole joins off-centre: the blade's centre lies beside it
+    nveins = L["main_veins"]
+    vphase = 0.0  # the vein texture fixes the vein angles; the leaf's spin rotates the whole blade
+    per = 16  # mesh rays per vein sector; one ray lies exactly on each vein
+    NR, NS = 18, nveins * per
+    vein_angles = [vphase + 2 * math.pi * k / nveins for k in range(nveins)]
+    cup = L["cup"] * D
+    wav = rng.uniform(0, 6.28)
+    sen = leaf["senescence"]
+    dead = leaf.get("dead", False)
+    young = 1 - min(1, leaf["age"] / 10)
+    base = np.array(L["colour_top"]) * (1 - young) + np.array(L["colour_young"]) * young
+    base = base * (1 - sen) + np.array(L["colour_senescent"]) * sen
+    if dead:
+        base = np.array(L.get("colour_dead", [0.47, 0.33, 0.18]))
+    base = base * rng.uniform(.92, 1.06)
+    verts, cols, uvs = [], [], []
+
+    def outline(th):  # softly angled at the vein endings, sinuate between
+        bump = max(math.cos((th - a)) for a in vein_angles) ** 14
+        return r * (1 + 0.022 * bump - 0.01 + 0.02 * math.sin(3 * th + wav))
+
+    hub = np.zeros(2)
+    for i in range(NR + 1):
+        rho = i / NR
+        for j in range(NS):
+            th = vphase + 2 * math.pi * j / NS
+            R = outline(th)
+            edge = centre_local + np.array([math.cos(th), math.sin(th)]) * R
+            p2 = hub + (edge - hub) * rho  # rays run from the petiole join (hub) to the margin
+            pr = np.linalg.norm(p2 - hub) / r
+            h = cup * pr * pr - cup * 0.15 * pr ** 4 + 0.03 * D * pr ** 2 * math.sin(2 * th + wav) * (0.5 + sen)
+            if sen > 0:  # old leaves cup and curl at the edge
+                h += 0.06 * D * sen * pr ** 3
+            if dead:  # frost-killed: the shrivelled blade crinkles and rolls in at the margin
+                h += 0.16 * D * pr ** 3 + 0.05 * D * pr * math.sin(7 * th + wav)
+            verts.append(attach + x * p2[0] + y * p2[1] + z * h)
+            uvs.append((p2[0] / (UV_SCALE * r) + 0.5, p2[1] / (UV_SCALE * r) + 0.5))
+            # gentle tonal variation: slightly darker at the hub, lighter toward the margin
+            c = base * (0.9 + 0.12 * pr) * (1 + 0.04 * math.sin(5 * th + wav * 2))
+            if sen > .3 and not dead:  # scattered yellow-brown blotches on old leaves
+                if math.sin(th * 7 + wav) * math.cos(pr * 9 + wav) > .82:
+                    c = c * .5 + np.array([.62, .45, .2]) * .5
+            cols.append(np.clip(c, 0, 1))
+    faces = []
+    for i in range(NR):
+        for j in range(NS):
+            a = i * NS + j
+            b = i * NS + (j + 1) % NS
+            faces.append((a, a + NS, b + NS, b))  # wound so the normal points out of the upper surface
+    return _mesh_object(f"leaf{idx}", verts, faces, cols, mat, idx, uvs=uvs)
+
+
+def _petiole(leaf, idx, mat):
+    b = np.array(leaf["base"])
+    a = np.array(leaf["attach"])
+    sd = np.array(leaf["start_dir"])
+    L = np.linalg.norm(a - b)
+    pts = _bezier(b, b + sd * L * 0.45, a - np.array(leaf["normal"]) * L * 0.35, a - np.array(leaf["normal"]) * 0.15, 14)
+    rad = np.linspace(0.13, 0.09, len(pts)) * (0.7 + 0.3 * min(1, leaf["diameter"] / 7))
+    col = lambda t, a_: (np.array([0.42, 0.31, 0.18]) if leaf.get("dead") else
+                         np.array([0.50, 0.66, 0.35]) * (1 - leaf["senescence"] * .4) + np.array([.15, .02, .02]) * (1 - t) * .4)
+    return _tube(f"petiole{idx}", pts, rad, col, mat, idx, sides=8)
+
+
+def _apex(ap, idx, leaf_mat, stem_mat, dead=False):
+    at = np.array(ap["at"])
+    t = unit(ap["tangent"])
+    # upturned tip: the stem bends up into a short hook carrying the folded youngest leaf
+    up_dir = unit(t * 0.4 + UP * 0.9)
+    tip = at + up_dir * 1.4
+    pts = _bezier(at, at + t * 0.6, tip - up_dir * 0.5, tip, 10)
+    tipc = np.array([0.40, 0.30, 0.17]) if dead else np.array([0.55, 0.70, 0.38])
+    if dead:
+        up_dir = unit(t * 0.9 - UP * 0.3)  # a dead tip no longer turns up: it flops
+        tip = at + up_dir * 1.2
+        pts = _bezier(at, at + t * 0.5, tip - up_dir * 0.4, tip, 10)
+    _tube(f"apex{idx}", pts, np.linspace(0.13, 0.07, len(pts)), lambda s, a: tipc, stem_mat, idx, sides=8)
+    # folded leaf: a half-closed small blade
+    d = ap["leaf_diameter"]
+    verts, cols = [], []
+    x, y, z = frame_from(unit(UP + t * .3), t)
+    NR, NS = 6, 24
+    for i in range(NR + 1):
+        rho = i / NR
+        for j in range(NS):
+            th = 2 * math.pi * j / NS
+            px, py = math.cos(th) * rho * d / 2, math.sin(th) * rho * d / 2
+            fold = abs(py) * 0.9  # folded along the midline like a taco
+            verts.append(tip + x * px + y * py * 0.45 + z * fold)
+            cols.append((np.array([0.40, 0.29, 0.16]) if dead else np.array([0.58, 0.74, 0.40])) * (0.92 + .1 * rho))
+    faces = [(i * NS + j, i * NS + (j + 1) % NS, (i + 1) * NS + (j + 1) % NS, (i + 1) * NS + j) for i in range(NR) for j in range(NS)]
+    _mesh_object(f"apexleaf{idx}", verts, faces, cols, leaf_mat, idx + 1)
+
+
+# --------------------------------------------------------------------------- flowers
+def _petal_mesh(L, W, claw, tilt_in, tilt_out, fringe, colour_fn, n_t=18, n_s=10):
+    """Petal in its own frame: grows along +x from the centre and flares from tilt_in to
+    tilt_out degrees (measured from the flower's face plane toward the viewer)."""
+    verts, cols = [], []
+    x = z = 0.0
+    for i in range(n_t + 1):
+        t = i / n_t
+        if i:
+            ang = math.radians(tilt_in + (tilt_out - tilt_in) * min(1.0, (t / 0.6)))
+            x += math.cos(ang) * L / n_t
+            z += math.sin(ang) * L / n_t
+        if t < claw:
+            half = W * (0.09 + 0.05 * t / claw)
+            if fringe:
+                half += W * 0.07 * abs(math.sin(t * 48))  # fringe on the claw
+        else:
+            u = (t - claw) / (1 - claw)
+            half = W / 2 * (0.3 + 0.7 * math.sin(min(1.0, u * 1.25) * math.pi / 2)) * math.sqrt(max(0.0, 1 - max(0.0, u - .55) ** 2 / .2025))
+        for j in range(n_s + 1):
+            s_ = j / n_s * 2 - 1
+            verts.append(np.array([x, s_ * half, z - abs(s_) ** 2 * W * 0.07]))
+            cols.append(colour_fn(t, s_))
+    faces = [(i * (n_s + 1) + j, i * (n_s + 1) + j + 1, (i + 1) * (n_s + 1) + j + 1, (i + 1) * (n_s + 1) + j)
+             for i in range(n_t) for j in range(n_s)]
+    return verts, cols, faces
+
+
+def _flower(P, fl, idx, mats, rng):
+    F = P["flower"]
+    head = np.array(fl["head"])
+    face = unit(fl["facing"])
+    up_hint = UP - face * np.dot(UP, face)
+    ux, uy, uz = frame_from(face, up_hint)  # ux points 'up' in the flower's own plane
+    D = fl["diameter"]
+    base_col = np.array(F["colour"]) * rng.uniform(.92, 1.05)
+    guide = np.array(F["colour_guides"])
+    state = fl["state"]
+    # pedicel
+    b = np.array(fl["base"])
+    ped = _bezier(b, b + UP * np.linalg.norm(head - b) * 0.5, head - face * 2.0, head - face * 0.3, 16)
+    pc = np.array([0.42, 0.32, 0.19]) if state == "dry fruit" else np.array([0.52, 0.64, 0.34])
+    _tube(f"pedicel{idx}", ped, np.linspace(0.10, 0.07, len(ped)), lambda t, a: pc, mats["stem"], idx, sides=6)
+    if state in ("fruit", "dry fruit"):
+        fc = (0.45, 0.36, 0.22) if state == "dry fruit" else (0.55, 0.66, 0.32)
+        for k in range(3):
+            a = 2 * math.pi * k / 3
+            c = head + (ux * math.cos(a) + uy * math.sin(a)) * 0.45 - UP * 0.3
+            bpy.ops.mesh.primitive_uv_sphere_add(radius=0.5, location=tuple(c), segments=16, ring_count=10)
+            ob = bpy.context.active_object
+            ob.data.materials.append(mats["calyx"])
+            ob.pass_index = idx
+            ca = ob.data.color_attributes.new("col", "FLOAT_COLOR", "POINT")
+            for d in ca.data:
+                d.color = (fc[0] ** 2.2, fc[1] ** 2.2, fc[2] ** 2.2, 1)
+        return
+    openness = fl["open"] if state != "wilt" else max(.2, fl["open"])
+    scale = D / 5.0 * (0.45 + 0.55 * openness) if state != "bud" else D / 5.0 * 0.5
+    def place(verts, rot, lift=0.0):
+        out = []
+        ca, sa = math.cos(rot), math.sin(rot)
+        for v in verts:
+            px, py, pz = v[0] * ca - v[1] * sa, v[0] * sa + v[1] * ca, v[2] + lift
+            out.append(head + (ux * px + uy * py + uz * pz) * scale)
+        return out
+    # spur: from the back of the flower, sweeping back and curving
+    sp = _bezier(head - uz * 0.2 * scale, head - uz * 1.5 * scale + ux * 0.6 * scale, head - uz * 2.8 * scale + ux * 0.6 * scale,
+                 head - uz * 3.1 * scale - ux * 0.4 * scale - UP * 0.3, 14)
+    _tube(f"spur{idx}", sp, np.linspace(0.42, 0.05, len(sp)) * scale, lambda t, a: np.array(F["colour_spur"]) * (1 - .3 * t), mats["calyx"], idx, sides=10)
+    # sepals: five short pointed sepals tucked behind the petals (folded back, mostly hidden)
+    for k in range(5):
+        rot = 2 * math.pi * k / 5 + 0.3
+        v, c, f = _petal_mesh(1.1, 0.5, 0.0, -25, -45, False, lambda t, s: np.array(F["colour_spur"]) * (0.9 - .1 * t), 8, 4)
+        _mesh_object(f"sepal{idx}_{k}", place(v, rot, -0.35), f, c, mats["calyx"], idx)
+    if state == "bud":
+        bpy.ops.mesh.primitive_uv_sphere_add(radius=0.75 * scale, location=tuple(head + uz * 0.4 * scale), segments=16, ring_count=10)
+        ob = bpy.context.active_object
+        ob.scale = (1, 1, 1.4)
+        ob.data.materials.append(mats["calyx"])
+        ob.pass_index = idx
+        ca = ob.data.color_attributes.new("col", "FLOAT_COLOR", "POINT")
+        for d in ca.data:
+            d.color = (0.70 ** 2.2, 0.62 ** 2.2, 0.25 ** 2.2, 1)
+        return
+    wilt = state == "wilt"
+    out_tilt = (8 + 14 * (1 - openness)) if not wilt else -35  # open flowers flare almost flat; wilting ones droop
+    # two larger upper petals (entire), three lower with fringed claws; colour guides on the upper
+    specs = [(math.radians(90 + 34), 2.9, 2.5, False, True), (math.radians(90 - 34), 2.9, 2.5, False, True),
+             (math.radians(270), 2.4, 2.2, True, False), (math.radians(270 + 62), 2.4, 2.2, True, False),
+             (math.radians(270 - 62), 2.4, 2.2, True, False)]
+    for k, (rot, L_, W_, fringe, guides) in enumerate(specs):
+        def colf(t, s, guides=guides):
+            c = base_col * (0.88 + 0.14 * t)
+            if guides and 0.18 < t < 0.62 and min(abs(s - g) for g in (-.45, -.15, .15, .45)) < .05:
+                c = c * .35 + guide * .65  # dark nectar guide lines on the two upper petals
+            if t < .15:
+                c = c * .8 + np.array([.95, .75, .2]) * .2
+            if wilt:
+                c = c * .6 + np.array([.45, .2, .1]) * .4
+            return c
+        v, c, f = _petal_mesh(L_ * (0.85 if wilt else 1), W_, 0.22, 55, out_tilt, fringe, colf)
+        _mesh_object(f"petal{idx}_{k}", place(v, rot + rng.uniform(-.06, .06), 0.05 * k), f, c, mats["petal"], idx)
+
+
+# --------------------------------------------------------------------------- pot, scene
+def _pot(cfg, mats):
+    R, Ri, H, soil, Rb = cfg["rim_radius"], cfg["inner_radius"], cfg["height"], cfg["soil"], cfg["base_radius"]
+    prof = [(Rb, 0.0), (R - 0.4, H - 2.2), (R + 0.25, H - 2.1), (R + 0.25, H), (Ri, H), (Ri - 0.4, soil - 0.5)]
+    S = 72
+    verts, cols, faces = [], [], []
+    for (r, z) in prof:
+        for j in range(S):
+            a = 2 * math.pi * j / S
+            verts.append((r * math.cos(a), r * math.sin(a), z))
+            shade = 0.95 if z > H - 2.3 and r > R - 1 else 1.0
+            cols.append(np.array([0.84, 0.52, 0.34]) * shade)
+    for i in range(len(prof) - 1):
+        for j in range(S):
+            a, b = i * S + j, i * S + (j + 1) % S
+            faces.append((a, b, b + S, a + S))
+    _mesh_object("pot", verts, faces, cols, mats["pot"], 1)
+    sv = [(0, 0, soil)] + [((Ri - 0.4) * math.cos(2 * math.pi * j / S), (Ri - 0.4) * math.sin(2 * math.pi * j / S), soil) for j in range(S)]
+    sf = [(0, 1 + j, 1 + (j + 1) % S) for j in range(S)]
+    _mesh_object("soil", sv, sf, [np.array([0.28, 0.20, 0.13])] * len(sv), mats["soil"], 2, smooth=False)
+
+
+def build_and_render(P, plant, out_exr, res=1024, samples=48, seed=7):
+    rng = random.Random(seed * 101 + int(plant["day"]))
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    sc.cycles.device = "CPU"
+    sc.cycles.samples = samples
+    sc.cycles.use_denoising = True
+    sc.cycles.max_bounces = 4
+    sc.render.film_transparent = True
+    aspect = P["presentation"]["camera"].get("aspect", 1.0)
+    sc.render.resolution_x = int(round(res * aspect))
+    sc.render.resolution_y = res
+    sc.view_settings.view_transform = "Standard"
+
+    pres = P["presentation"]
+    kind = P["habit"]["type"]
+    if kind != "trailing":
+        import importlib
+        importlib.import_module(f"habits.{kind}").build(P, plant, rng)
+    else:
+        _build_trailing(P, plant, rng)
+    _camera_light_render(P, out_exr)
+    return {"objects": len(bpy.data.objects)}
+
+
+def _build_trailing(P, plant, rng):
+    from pathlib import Path
+    vtex = vein_texture(Path(__file__).parent / "cache" / f"{P['id']}_veins_{P['leaf']['main_veins']}.png", P["leaf"]["main_veins"])
+    mats = {"leaf": _material("leaf", "leaf", 0.45, backface=tuple(P["leaf"]["colour_under"]),
+                              veins=(vtex, tuple(P["leaf"]["colour_vein"]), 0.85)),
+            "stem": _material("stem", "stem", 0.5),
+            "petal": _material("petal", "petal", 0.6, sheen=0.4),
+            "calyx": _material("calyx", "calyx", 0.5),
+            "pot": _material("pot", "pot", 0.8),
+            "soil": _material("soil", "soil", 0.95)}
+    pres = P["presentation"]
+    if plant.get("setting", "pot") == "pot":
+        _pot(pres["pot"], {"pot": mats["pot"], "soil": mats["soil"]})
+    dead = plant.get("dead", False)
+    stem_col = ((lambda t, a: np.array([0.42, 0.31, 0.18]) * (1 - .1 * t)) if dead else
+                (lambda t, a: np.array([0.50, 0.64, 0.33]) * (1 - .1 * t) + np.array([.12, 0, .04]) * (1 - t) * .5))
+    idx = 10
+    for s in plant["shoots"]:
+        pts = _catmull(s["points"], 4)
+        rad = np.interp(np.linspace(0, 1, len(pts)), np.linspace(0, 1, len(s["radius"])), s["radius"])
+        _tube(f"stem{s['id']}", pts, rad, stem_col, mats["stem"], idx, sides=10)
+        idx += 1
+    for k, lf in enumerate(sorted(plant["leaves"], key=lambda l: l["attach"][2])):
+        _petiole(lf, idx, mats["stem"])
+        idx += 1
+        _leaf(P, lf, idx, mats["leaf"], rng)
+        idx += 1
+    for ap in plant["apexes"]:
+        _apex(ap, idx, mats["leaf"], mats["stem"], dead)
+        idx += 2
+    for fl in plant["flowers"]:
+        _flower(P, fl, idx, mats, rng)
+        idx += 1
+
+
+def _camera_light_render(P, out_exr):
+    sc = bpy.context.scene
+    pres = P["presentation"]
+    # ground: a shadow catcher so the plant sits on the paper with its own shadow
+    bpy.ops.mesh.primitive_plane_add(size=400, location=(0, 0, 0))
+    ground = bpy.context.active_object
+    ground.is_shadow_catcher = True
+
+    cam_cfg = pres["camera"]
+    cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
+    sc.collection.objects.link(cam)
+    cam.data.type = "ORTHO"
+    cam.data.ortho_scale = cam_cfg["frame_cm"]
+    el, az = math.radians(cam_cfg["elevation_degrees"]), math.radians(cam_cfg["azimuth_degrees"])
+    target = np.array(cam_cfg["target"]) if "target" in cam_cfg else np.array([0.0, 0.0, cam_cfg["frame_cm"] * cam_cfg.get("target_height", 0.3)])
+    dirv = np.array([math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el)])
+    cam.location = tuple(target + dirv * 300)
+    cam.rotation_euler = (math.pi / 2 - el, 0, az)
+    cam.data.clip_end = 1000
+    sc.camera = cam
+
+    L = pres["light"]
+    sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
+    sc.collection.objects.link(sun)
+    sun.data.energy = L.get("sun_energy", 3.2)
+    sun.data.angle = math.radians(12)
+    se, sa = math.radians(L["sun_elevation_degrees"]), math.radians(L["sun_azimuth_degrees"])
+    sun.rotation_euler = (math.pi / 2 - se, 0, sa + math.pi)
+    world = bpy.data.worlds.new("w")
+    world.use_nodes = True
+    world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.85, 0.86, 0.9, 1)
+    world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.55
+    sc.world = world
+
+    vl = sc.view_layers[0]
+    for p in ("normal", "ambient_occlusion", "z", "object_index", "material_index", "diffuse_color", "diffuse_direct"):
+        setattr(vl, f"use_pass_{p}", True)
+    vl.cycles.use_pass_shadow_catcher = True
+    sc.render.image_settings.media_type = "MULTI_LAYER_IMAGE"
+    sc.render.image_settings.file_format = "OPEN_EXR_MULTILAYER"
+    sc.render.filepath = str(out_exr)
+    bpy.ops.render.render(write_still=True)

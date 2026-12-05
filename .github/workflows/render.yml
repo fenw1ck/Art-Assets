@@ -1,0 +1,67 @@
+# Render a subject with the 3D art engine on GitHub's machines (no Claude, no API cost).
+# Actions tab -> "Render art" -> Run workflow -> pick a subject (a schema in engine/subjects/plants/)
+# and a target. The run installs Blender as a Python module, renders, runs every check, and opens a
+# pull request with the finished images and the contact sheet attached as a download.
+name: Render art
+
+on:
+  workflow_dispatch:
+    inputs:
+      subject:
+        description: "Subject id (file name in engine/subjects/plants/, e.g. nasturtium, pea, haircap_moss, weeping_willow)"
+        required: true
+      target:
+        description: "Export target"
+        type: choice
+        options: [all, library, euclid]
+        default: all
+      samples:
+        description: "Render samples (higher = smoother, slower)"
+        default: "40"
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  render:
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Install Blender (bpy) and libraries
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q libxrender1 libxi6 libxkbcommon0 libsm6 libgl1 libegl1
+          pip install bpy==5.0.1 OpenEXR numpy pillow
+      - name: Render
+        run: |
+          T="${{ inputs.target }}"
+          if [ "$T" = "all" ]; then ARGS=""; else ARGS="--target $T"; fi
+          python engine/run.py "${{ inputs.subject }}" $ARGS --samples "${{ inputs.samples }}"
+      - name: Contact sheets and checks
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ inputs.subject }}-review
+          path: |
+            engine/out/${{ inputs.subject }}/*/sheet.png
+            engine/out/${{ inputs.subject }}/*/checks.txt
+      - name: Open a pull request with the images
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          B="render/${{ inputs.subject }}-${{ github.run_number }}"
+          git config user.name "art-engine"
+          git config user.email "art-engine@users.noreply.github.com"
+          git checkout -b "$B"
+          git add art/plants/${{ inputs.subject }}
+          git diff --cached --quiet && { echo "No image changes."; exit 0; }
+          git commit -m "Render ${{ inputs.subject }} (${{ inputs.target }})"
+          git push origin "$B"
+          gh pr create --title "Render: ${{ inputs.subject }} (${{ inputs.target }})" \
+            --body "Rendered by the Render art workflow (run ${{ github.run_number }}). Contact sheets and checks are attached to the run as a download." \
+            --base "${{ github.ref_name }}" --head "$B"

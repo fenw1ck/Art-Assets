@@ -1,0 +1,99 @@
+{
+  "subject": "nasturtium",
+  "target": "library",
+  "schema": "engine/subjects/plants/nasturtium.json",
+  "engine": "029990ce82",
+  "blender": "5.0.1",
+  "setting": "pot",
+  "checks_passed": true,
+  "images": {
+    "seedling-plate": {
+      "stage": "seedling",
+      "variant": 1,
+      "style": "plate",
+      "day": 14,
+      "leaves": 4,
+      "flowers": 0,
+      "files": [
+        "seedling-plate.webp"
+      ]
+    },
+    "seedling-shadow": {
+      "stage": "seedling",
+      "variant": 1,
+      "style": "shadow",
+      "day": 14,
+      "leaves": 4,
+      "flowers": 0,
+      "files": [
+        "seedling-shadow.webp"
+      ]
+    },
+    "young-plate": {
+      "stage": "young",
+      "variant": 1,
+      "style": "plate",
+      "day": 30,
+      "leaves": 14,
+      "flowers": 0,
+      "files": [
+        "young-plate.webp"
+      ]
+    },
+    "young-shadow": {
+      "stage": "young",
+      "variant": 1,
+      "style": "shadow",
+      "day": 30,
+      "leaves": 14,
+      "flowers": 0,
+      "files": [
+        "young-shadow.webp"
+      ]
+    },
+    "mature-plate": {
+      "stage": "mature",
+      "variant": 1,
+      "style": "plate",
+      "day": 62,
+      "leaves": 71,
+      "flowers": 8,
+      "files": [
+        "mature-plate.webp"
+      ]
+    },
+    "mature-shadow": {
+      "stage": "mature",
+      "variant": 1,
+      "style": "shadow",
+      "day": 62,
+      "leaves": 71,
+      "flowers": 8,
+      "files": [
+        "mature-shadow.webp"
+      ]
+    },
+    "past-plate": {
+      "stage": "past",
+      "variant": 1,
+      "style": "plate",
+      "day": 96,
+      "leaves": 94,
+      "flowers": 9,
+      "files": [
+        "past-plate.webp"
+      ]
+    },
+    "past-shadow": {
+      "stage": "past",
+      "variant": 1,
+      "style": "shadow",
+      "day": 96,
+      "leaves": 94,
+      "flowers": 9,
+      "files": [
+        "past-shadow.webp"
+      ]
+    }
+  }
+}
