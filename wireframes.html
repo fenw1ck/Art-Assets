@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Art Assets: wireframes</title>
+<style>
+:root{--bg:#f7f8f7;--ink:#18211f;--sub:#5b6663;--line:#d9dfdd;--acc:#1d7380;--wf:#c08a2a;--wfbg:#2a2118;--lab:#7a5ad0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header{padding:20px 20px 8px;max-width:1200px;margin:0 auto}h1{margin:0 0 4px;font-size:26px}header p{margin:0;color:var(--sub)}
+nav.tabs{display:flex;gap:6px;margin:12px 0 0;flex-wrap:wrap}nav.tabs a{padding:6px 14px;border-radius:20px;border:1px solid var(--line);color:var(--ink);text-decoration:none;background:#fff}nav.tabs a[aria-current=page]{background:var(--acc);color:#fff;border-color:var(--acc)}
+main{max-width:1200px;margin:0 auto;padding:12px 20px 40px;display:flex;flex-direction:column;gap:16px}
+.part{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.part h2{margin:0;font-size:19px}.part p{margin:0}.part ul{margin:0;padding-left:20px}.part li{margin:2px 0}
+.stage{overflow-x:auto;padding:4px 0}
+/* a wireframe screen: dark, with gold outlines; sizes are the game's own CSS pixels (8 Dec 2026) */
+.scr{position:relative;background:var(--wfbg);border:8px solid #111;border-radius:30px;flex:none;overflow:hidden;color:#fff3d6;font:600 11px/1.15 system-ui,sans-serif}
+.scr .floor{position:absolute;left:0;right:0;bottom:0;height:45%;background:linear-gradient(#3a3024,#4a3e2e)}
+.w{position:absolute;box-sizing:border-box;border:2px solid var(--wf);border-radius:10px;background:rgba(20,14,8,.55);display:flex;align-items:center;justify-content:center;text-align:center}
+.c{border-radius:50%}.d{border-style:dashed}.blue{border-color:#8fb4f0}.red{background:rgba(120,40,20,.75)}
+.z{position:absolute;color:#cdb8ff;font:700 9.5px system-ui;letter-spacing:.02em;white-space:nowrap}
+.row{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
+.cap{font-size:13px;color:var(--sub);margin-top:4px;max-width:260px}
+.chip{display:inline-block;padding:0 6px;border-radius:8px;border:1px dashed;font:600 10px system-ui}
+.mini{position:relative;width:260px;height:200px;background:#1a140c;border:2px solid var(--wf);border-radius:10px;flex:none}
+.mini .cell{position:absolute;background:#b88a5a}.mini .door{position:absolute;background:#ffd27a}.mini .lab{position:absolute;font:900 15px system-ui;color:#120c06;text-shadow:0 0 3px #fff,0 0 3px #fff}
+</style></head><body>
+<header><h1>Art Assets</h1><p>Wireframes: the layout of the Euclid game's screens and controls, as built on 8 Dec 2026. Gold outlines are controls, dashed ones appear only when needed, purple labels name the zones. Sizes are the game's own (CSS pixels on an iPhone 14).</p>
+<nav class="tabs"><a href="index.html">Art library</a><a href="engine.html">Game engine</a><a href="wireframes.html" aria-current="page">Wireframes</a><a href="botanical-renderer.html">Botanical Renderer</a></nav></header>
+<main>
+
+<section class="part"><h2>Phone, sideways (844 × 390)</h2>
+<div class="stage"><div class="scr" style="width:844px;height:390px"><div class="floor"></div>
+ <div class="z" style="left:14px;top:2px">map (tap: big map)</div><div class="w" style="left:14px;top:12px;width:170px;height:133px">minimap<br>lock numbers on doors</div>
+ <div class="w c" style="left:20px;top:155px;width:48px;height:48px;font-size:9px">compass</div>
+ <div class="z" style="left:316px;top:2px">system</div><div class="w" style="left:316px;top:12px;width:36px;height:30px">⚙</div><div class="w" style="left:358px;top:12px;width:36px;height:30px">⟳</div><div class="w" style="left:400px;top:12px;width:60px;height:30px">‹ Back</div><div class="w" style="left:466px;top:12px;width:76px;height:30px">⟲ Turn</div>
+ <div class="z" style="left:300px;top:186px">messages</div><div class="w d" style="left:300px;top:200px;width:244px;height:26px">Acquired Health Potion!</div>
+ <div class="z" style="left:22px;top:244px">walk</div><div class="w c" style="left:22px;top:260px;width:118px;height:118px"><div class="w c" style="position:relative;width:50px;height:50px"></div></div>
+ <div class="w" style="left:466px;top:326px;width:84px;height:52px">Bag</div>
+ <div class="z" style="left:570px;top:280px">Attack</div><div class="w c red" style="left:574px;top:294px;width:72px;height:72px;font-size:13px">Attack</div>
+ <div class="w c" style="left:650px;top:270px;width:44px;height:44px">Jump</div><div class="w c" style="left:673px;top:229px;width:44px;height:44px">Use</div><div class="w c" style="left:709px;top:203px;width:44px;height:44px">Sprint</div><div class="w c" style="left:756px;top:195px;width:48px;height:48px">88<br><span style="font-size:8px">heal</span></div>
+ <div class="z" style="left:742px;top:160px"><span class="chip" style="color:#9be07a">poison</span></div>
+ <div class="z" style="left:716px;top:244px">view</div><div class="w c blue" style="left:712px;top:260px;width:118px;height:118px"><div class="w c blue" style="position:relative;width:50px;height:50px"></div></div>
+</div></div>
+<ul><li>Left thumb walks (stick). Right thumb looks (view stick); swiping the open view also looks, a tap walks there.</li><li>Jump, Use, Sprint (hold) and Health (its ring empties; tap to heal) ring the view stick; poison and burn chips sit above Health while they last.</li><li>The controls show only while walking a room; menus, the book and the dish puzzle hide them. The game pauses while the Bag is open.</li></ul></section>
+
+<section class="part"><h2>Phone, upright (390 × 844)</h2>
+<div class="row"><div class="scr" style="width:390px;height:844px"><div class="floor"></div>
+ <div class="w" style="left:14px;top:12px;width:180px;height:140px">minimap</div><div class="w c" style="left:20px;top:162px;width:48px;height:48px;font-size:9px">compass</div>
+ <div class="z" style="right:10px;top:2px">system (stacked, clear of the map)</div><div class="w" style="right:10px;top:12px;width:36px;height:30px">⚙</div><div class="w" style="right:10px;top:48px;width:36px;height:30px">⟳</div><div class="w" style="right:10px;top:84px;width:60px;height:30px">‹ Back</div><div class="w" style="right:10px;top:120px;width:76px;height:30px">⟲ Turn</div>
+ <div class="w d" style="left:40px;top:540px;width:310px;height:26px">messages</div>
+ <div class="z" style="left:22px;top:590px">walk (raised clear of Attack)</div><div class="w c" style="left:22px;top:606px;width:118px;height:118px"></div>
+ <div class="w" style="left:14px;top:768px;width:84px;height:52px">Bag</div>
+ <div class="w c red" style="left:120px;top:736px;width:72px;height:72px;font-size:13px">Attack</div>
+ <div class="w c" style="left:196px;top:712px;width:44px;height:44px">Jump</div><div class="w c" style="left:219px;top:671px;width:44px;height:44px">Use</div><div class="w c" style="left:255px;top:645px;width:44px;height:44px">Sprint</div><div class="w c" style="left:302px;top:637px;width:48px;height:48px">88</div>
+ <div class="w c blue" style="left:258px;top:702px;width:118px;height:118px">view</div>
+</div><div style="max-width:420px"><ul><li>The walking stick rises so Attack's reach never covers it.</li><li>The Bag sits below the walking stick, left of Attack.</li><li>The system buttons stack top-right; the map is larger upright (46% of the width).</li><li>The ax and in-hand buttons are gone on phones: Attack covers them, the Bag still shows them.</li></ul></div></div></section>
+
+<section class="part"><h2>Attack: three ways</h2>
+<div class="row">
+ <div><div class="scr" style="width:220px;height:200px;border-radius:16px"><div class="w c red" style="left:74px;top:64px;width:72px;height:72px">Attack</div><div class="z" style="left:80px;top:150px">tap</div></div><div class="cap">Tap: a strike.</div></div>
+ <div><div class="scr" style="width:220px;height:200px;border-radius:16px"><svg width="220" height="200" style="position:absolute;inset:0"><circle cx="110" cy="100" r="34" fill="none" stroke="rgba(55,40,25,.9)" stroke-width="14"/><circle cx="110" cy="100" r="34" fill="none" stroke="#a8821f" stroke-width="3"/><circle cx="110" cy="100" r="70" fill="none" stroke="rgba(255,213,74,.5)" stroke-width="12"/><circle cx="110" cy="100" r="70" fill="none" stroke="#ffd54a" stroke-width="3"/></svg><div class="z" style="left:6px;top:180px">hold: a hollow on the creature</div></div><div class="cap">Hold still: the creature gets a carved ring with a gold seam (like a proof's hollow); a gold band shrinks to meet it. Let go when they match for a critical hit (double).</div></div>
+ <div><div class="scr" style="width:220px;height:200px;border-radius:16px"><svg width="220" height="200" style="position:absolute;inset:0"><line x1="50" y1="150" x2="170" y2="50" stroke="#ffe6a0" stroke-width="6" stroke-linecap="round"/></svg><div class="z" style="left:6px;top:180px">swipe on Attack</div></div><div class="cap">Move the thumb: the targeting goes; each swipe is a blow, drawn as a gold slash across the creature in the swipe's direction.</div></div>
+ <div><div class="scr" style="width:260px;height:200px;border-radius:16px"><div class="w" style="left:10px;top:40px;width:240px;height:120px;flex-direction:column;gap:6px">Take up a weapon<div style="display:flex;gap:6px"><div class="w" style="position:relative;width:100px;height:60px">Bronze Sword<br>18 uses</div><div class="w" style="position:relative;width:100px;height:60px">Staff<br>55 uses</div></div></div></div><div class="cap">Bare-handed with weapons in the bag, holding Attack offers them. Fist crits only when there are no weapons.</div></div>
+</div></section>
+
+<section class="part"><h2>Bag: Inventory</h2>
+<div class="row"><div class="scr" style="width:390px;height:520px;border-radius:16px">
+ <div class="w" style="left:10px;top:10px;width:370px;height:36px;justify-content:space-between;padding:0 8px">Inventory · 3/16 · Day 1 <span class="w" style="position:relative;padding:2px 8px;background:#e3b04b;color:#1c1208">Autosort</span></div>
+ <div style="position:absolute;left:14px;top:54px;color:#ffd27a">coins · statue fragments · firewood · kindling (always shown)</div>
+ <div class="w" style="left:12px;top:84px;width:84px;height:84px;border-color:#f4f1ea">heal<span style="position:absolute;right:4px;top:2px">2</span></div>
+ <div class="w" style="left:102px;top:84px;width:84px;height:84px;border-color:#000">weapon</div>
+ <div class="w" style="left:192px;top:84px;width:84px;height:84px;border-color:#4a8fe0">scroll<span style="position:absolute;left:4px;top:2px;background:#ffd27a;color:#17110b;border-radius:5px;padding:0 3px;font-size:8px">NEW</span></div>
+ <div class="w" style="left:282px;top:84px;width:84px;height:84px;border-color:#5fb35f;background:rgba(70,170,80,.55);font-size:16px">Eat?</div>
+ <div class="w" style="left:12px;top:174px;width:84px;height:84px;border-color:#c9a87a">clothing</div><div class="w" style="left:102px;top:174px;width:84px;height:84px;border-color:#a56be0">potion</div><div class="w" style="left:192px;top:174px;width:84px;height:84px;border-color:#8a8a8a">other</div>
+ <div class="w d" style="left:316px;top:420px;width:52px;height:52px;font-size:22px">🗑</div>
+ <div class="w d" style="left:12px;top:300px;width:290px;height:110px;flex-direction:column">Discard Scroll of Circles?<br>Discard 1 · Discard stack · Keep</div>
+</div><div style="max-width:440px"><ul><li>Borders by type: healing white, weapons black, scrolls blue, potions purple, food green, clothing tan, other grey; currencies gold, in their own row.</li><li>Count top-right of a slot; NEW top-left until the bag has been opened.</li><li>A food: first tap raises a green "Eat?", a second tap eats one.</li><li>Drag an item onto the 🗑 (pinned bottom-right) and hold until it turns red: "Discard 1" or "Discard stack". Discarded things go on the floor.</li></ul></div></div></section>
+
+<section class="part"><h2>Minimap</h2>
+<div class="row"><div class="mini">
+ <div class="cell" style="left:110px;top:70px;width:96px;height:96px"></div><div class="cell" style="left:78px;top:90px;width:32px;height:32px;background:#8a7f70"></div>
+ <div class="door" style="left:106px;top:92px;width:8px;height:26px;background:#ff9a2a;box-shadow:0 0 12px 4px rgba(255,170,40,.6)"></div>
+ <svg style="position:absolute;left:112px;top:94px" width="26" height="22"><path d="M24 11 L4 2 L10 11 L4 20 Z" fill="#fff" stroke="#2a1c10" stroke-width="2"/></svg>
+ <div class="lab" style="left:88px;top:94px">4</div>
+ <div class="door" style="left:118px;top:162px;width:26px;height:8px"></div><div class="lab" style="left:124px;top:140px">★</div>
+ <div class="door" style="left:150px;top:162px;width:26px;height:8px"></div><div class="lab" style="left:157px;top:140px">1</div>
+ <div class="door" style="left:180px;top:162px;width:22px;height:8px"></div><div class="lab" style="left:186px;top:140px">6</div>
+ <div style="position:absolute;left:96px;top:112px;width:0;height:0;border:8px solid transparent;border-bottom:14px solid #4a8cff"></div>
+</div><div style="max-width:520px"><ul><li>No room numbers: each lock door carries its proposition number on its wall, a statue alcove's door a ★; the adjoining rooms' doors are labelled too.</li><li>The door toward the next proposition: an amber glow and a pulsing white arrow pointing through it.</li><li>Shop rooms carry a small blue fountain. On the big map, rooms you have been in that still hold loot carry a gold star.</li><li>Tap the minimap for the big map.</li></ul></div></div></section>
+
+<section class="part"><h2>Proof plate with its steps</h2>
+<div class="row"><div class="scr" style="width:640px;height:300px;border-radius:16px;background:#3a2a18">
+ <div class="w" style="left:20px;top:20px;width:390px;height:260px;background:#ecdcb8;color:#3b1f08;border-color:#8a5a24">the figure</div>
+ <div class="w" style="left:410px;top:20px;width:210px;height:260px;background:#c9944a;color:#3b1f08;border-color:#8a5a24;flex-direction:column;align-items:flex-start;justify-content:flex-start;padding:10px 10px 10px 30px;font-weight:400;text-align:left">
+  <b>Next: draw a circle at A</b><i style="color:#7a2a08">last correction</i><span class="w" style="position:relative;border-color:#8a5a24;color:#3b1f08;padding:2px 6px;margin:6px 0">Hold: show me the next step</span>☑ step 1<br>☐ step 2<br>☐ step 3
+  <span class="w" style="left:0;top:0;bottom:0;width:22px;border-radius:8px 0 0 8px;border-color:#8a5a24;color:#3b1f08">▶</span></div>
+</div><div style="max-width:420px"><ul><li>The steps stay beside the figure, inside the plate, in the plate's bronze: the instruction, the last correction, the checklist ticking itself.</li><li>The arrow on the left folds it to a slim tab.</li><li>Zooming out stops at 4× the finished figure, panning keeps it in view, and pinching at the smallest size puts it under the fingers.</li></ul></div></div></section>
+
+<section class="part"><h2>Bookshelf: the open book</h2>
+<div class="scr" style="width:560px;height:330px;border-radius:16px;background:#1a140c">
+ <svg width="560" height="330" style="position:absolute;inset:0"><path d="M30 40 Q155 22 280 40 Q405 22 530 40 L530 300 Q405 282 280 300 Q155 282 30 300 Z" fill="#f3e6c4" stroke="#3b2a14" stroke-width="2"/><path d="M280 40 L280 300" stroke="#3b2a14" stroke-width="2"/></svg>
+ <div style="position:absolute;left:60px;top:70px;color:#2a1c0c;width:190px;font-weight:400"><div style="color:#4a7a4c;font-weight:700;font-size:10px">EASY</div><div style="font-size:12px">Peg solitaire</div><div style="font:700 20px 'Josefin Sans',system-ui">One jump, one peg</div></div>
+ <div style="position:absolute;left:300px;top:70px;color:#2a1c0c;width:200px;font:400 13px/1.5 system-ui">The text runs on here at 17 px, a spread at a time…</div>
+ <div class="w" style="left:500px;top:8px;width:30px;height:30px;border-radius:50%">✕</div><div class="w" style="left:60px;top:268px;width:36px;height:26px;background:#f3e6c4;color:#3b2a14">‹</div><div class="w" style="left:464px;top:268px;width:36px;height:26px;background:#f3e6c4;color:#3b2a14">›</div>
+</div><div class="cap">A page turn sweeps a leaf across (‹ ›, a swipe, or the arrow keys). The game pauses while the book is open.</div></section>
+
+</main></body></html>
