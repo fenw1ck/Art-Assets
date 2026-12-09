@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Art Assets: wireframes, open-world RPG</title>
+<style>
+:root{--bg:#f7f8f7;--ink:#18211f;--sub:#5b6663;--line:#d9dfdd;--acc:#1d7380;--wf:#c08a2a;--wfbg:#2a2118;--lab:#7a5ad0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header{padding:20px 20px 8px;max-width:1200px;margin:0 auto}h1{margin:0 0 4px;font-size:26px}header p{margin:0;color:var(--sub)}
+nav.tabs{display:flex;gap:6px;margin:12px 0 0;flex-wrap:wrap}nav.tabs a{padding:6px 14px;border-radius:20px;border:1px solid var(--line);color:var(--ink);text-decoration:none;background:#fff}nav.tabs a[aria-current=page]{background:var(--acc);color:#fff;border-color:var(--acc)}
+nav.sub{display:flex;gap:4px;margin:10px 0 0}nav.sub a{padding:3px 12px;border-radius:14px;font-size:14px;color:var(--acc);text-decoration:none;border:1px solid transparent}nav.sub a[aria-current=page]{border-color:var(--acc);background:#e7f2f3}
+main{max-width:1200px;margin:0 auto;padding:12px 20px 40px;display:flex;flex-direction:column;gap:16px}
+.part{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.part h2{margin:0;font-size:19px}.part p{margin:0}.part ul{margin:0;padding-left:20px}.part li{margin:2px 0}
+.stage{overflow-x:auto;padding:4px 0}
+.scr{position:relative;background:var(--wfbg);border:8px solid #111;border-radius:30px;flex:none;overflow:hidden;color:#fff3d6;font:600 11px/1.15 system-ui,sans-serif}
+.w{position:absolute;box-sizing:border-box;border:2px solid var(--wf);border-radius:10px;background:rgba(20,14,8,.6);display:flex;align-items:center;justify-content:center;text-align:center}
+.c{border-radius:50%}.d{border-style:dashed}.red{background:rgba(120,40,20,.75)}
+.z{position:absolute;color:#cdb8ff;font:700 9.5px system-ui;letter-spacing:.02em;white-space:nowrap}
+.row{display:flex;gap:18px;flex-wrap:wrap;align-items:flex-start}
+.ctl{display:flex;gap:12px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--sub)}
+.ctl button{font:inherit;padding:3px 10px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}.ctl button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+canvas{display:block;max-width:100%}
+.note{font-size:13px;color:var(--sub)}
+code{background:#eef2f1;padding:0 4px;border-radius:4px;font-size:13px}
+  .chip{display:inline-block;padding:0 6px;border-radius:8px;border:1px dashed;font:600 10px system-ui}
+table{border-collapse:collapse;font-size:14px}td,th{border-top:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}th{color:var(--sub);font-weight:600}
+</style></head><body>
+<header><h1>Art Assets</h1><p>Wireframes for an open-world RPG, as general cases any game can reuse; the first user is the Balance RPG (8 Dec 2026). Isometric 2D first: 2:1 tiles, 1 tile = 1 m, a fixed camera (turning it is on the wishlist), three zoom steps, phones sideways only, built for Godot.</p>
+<nav class="tabs"><a href="index.html">Art library</a><a href="engine.html">Game engine</a><a href="wireframes.html" aria-current="page">Wireframes</a><a href="botanical-renderer.html">Botanical Renderer</a></nav>
+<nav class="sub"><a href="wireframes.html">Euclid</a><a href="wireframes-rpg.html" aria-current="page">Open-world RPG</a></nav></header>
+<main>
+
+<section class="part"><h2>1. The tile</h2>
+<div class="row"><canvas id="tile" width="520" height="250"></canvas>
+<div style="max-width:560px"><ul>
+<li><b>One tile is 1 m × 1 m.</b> On screen it is a diamond twice as wide as tall: 64 × 32 px at normal zoom (2:1 "pixel isometric").</li>
+<li><b>Tile to screen:</b> <code>x = (tx − ty) × 32</code>, <code>y = (tx + ty) × 16 − h × 32</code>, where <code>h</code> is height in metres. One metre up is 32 px.</li>
+<li><b>A person</b> (1.7 m) is about 55 px tall at normal zoom; a two-storey house about 6 tiles high on screen.</li>
+<li><b>Sprites stand on their anchor</b>, the centre of their base, as in the art engine's <code>index.json</code>. Every sprite in the world is drawn at the same pixels per metre, so a willow is truly bigger than a pea.</li>
+<li><b>Footprint</b> (from the art infocards): the tiles an object covers, whether it blocks walking and whether it can hide the player.</li></ul></div></div>
+</section>
+
+<section class="part"><h2>2. A sample chunk: the Good Road waterfront (32 × 32 tiles)</h2>
+<div class="ctl"><span>Zoom</span><button data-z="0.5">far</button><button data-z="1" class="on">normal</button><button data-z="2">close</button>
+<span>Show</span><button data-t="grid" class="on">tile grid</button><button data-t="foot">footprints</button><button data-t="order">draw order</button><button data-t="levels">height levels</button>
+<span class="note">Tap or click the ground to walk the player there; walk behind the spruce or a house to see it fade.</span></div>
+<div class="stage"><canvas id="chunk" width="1150" height="620" style="background:#2a2118;border-radius:12px;cursor:pointer"></canvas></div>
+<ul>
+<li><b>Ground level 0:</b> the beach and the lower town. <b>Level 1:</b> a raised lane, as in Stardew Valley: its front wall blocks walking up onto it, so the player must use the <b>stairs</b>.</li>
+<li><b>The pier</b> runs out over the water; <b>the sea</b> fills the far edge, where the town looks out at the glow.</li>
+<li>Two homes are damaged by the explosion (dashed outlines: repair quests). The crowd stands on the beach.</li></ul>
+</section>
+
+<section class="part"><h2>3. Draw order and fading</h2>
+<div class="row"><div style="max-width:640px"><ul>
+<li><b>Back to front:</b> everything is drawn in order of the front corner of its footprint (<code>x + w + y + d</code>, the sum of the tile coordinates of its nearest corner); ties go to the lower height first. That is the painter's algorithm, and Godot's tile maps do it with Y-sort.</li>
+<li><b>Big objects sort by their footprint, not their picture:</b> a tree's crown can hang over tiles in front of it, but it is sorted by its trunk.</li>
+<li><b>Fade, don't hide:</b> when the player walks behind something whose footprint says <i>hides the player</i> (trees, houses), it fades to about a third, so the player is never lost.</li>
+<li><b>Walls and stairs:</b> a raised tile draws its visible faces (the two that face the camera) before its top; the stairs tile changes the player's level as they walk it.</li></ul></div>
+<div style="max-width:420px"><table><tr><th>Layer</th><th>What lives there</th></tr>
+<tr><td>Ground</td><td>tiles: sea, sand, grass, paths, raised tops and their walls</td></tr>
+<tr><td>On the ground</td><td>flat things drawn under everything that stands: rugs, crops, shadows, dropped items</td></tr>
+<tr><td>Standing</td><td>sorted back to front: people, trees, houses, fences, the pier's posts</td></tr>
+<tr><td>Above</td><td>things over everyone: birds, falling leaves, rain, the Grime's haze</td></tr>
+<tr><td>Interface</td><td>the controls and menus (sections 5 and 6)</td></tr></table></div></div>
+</section>
+
+<section class="part"><h2>4. The camera and chunk loading</h2>
+<div class="ctl"><span>Zoom</span><button data-cz="0.5">far</button><button data-cz="1" class="on">normal</button><button data-cz="2">close</button></div>
+<div class="row"><canvas id="chunks" width="560" height="420" style="background:#2a2118;border-radius:12px"></canvas>
+<div style="max-width:560px"><ul>
+<li><b>The world is cut into chunks</b> of 32 × 32 tiles (32 m). Seen from above, the camera's screen covers a diamond of ground (gold).</li>
+<li><b>Loaded:</b> every chunk the view touches, plus one ring around it (green), so walking never shows an empty edge. That ring is the iso version of frustum culling and streaming: nothing outside it is drawn, and its art, sounds and people are unloaded.</li>
+<li><b>Coming in:</b> chunks in the direction the player walks are loaded early (dashed); chunks left behind wait a few seconds before unloading, so turning back is instant.</li>
+<li><b>Zoom changes the load:</b> far shows about four times as much ground as normal, so it loads more chunks and may use smaller, simpler sprites (level of detail). Close shows a quarter.</li>
+<li><b>The world keeps running off-screen</b> in numbers only: crops grow, allies work, Grime spreads, without drawing anything.</li></ul></div></div>
+</section>
+
+<section class="part"><h2>5. Phone, sideways (844 × 390)</h2>
+<div class="stage"><div class="scr" style="width:844px;height:390px"><canvas id="phonebg" width="844" height="390" style="position:absolute;inset:0"></canvas>
+ <div class="z" style="left:14px;top:2px">map (tap: world map)</div><div class="w" style="left:14px;top:12px;width:130px;height:100px">minimap</div>
+ <div class="z" style="left:680px;top:2px">clock and weather</div><div class="w" style="left:680px;top:12px;width:150px;height:62px;flex-direction:column;gap:2px"><span>Summer 13 · Y2</span><span>6:40 pm · rain</span><span>$ 1,240</span></div>
+ <div class="z" style="left:680px;top:80px">tracked quest</div><div class="w d" style="left:680px;top:92px;width:150px;height:32px">Closer Look: the pier</div>
+ <div class="z" style="left:300px;top:150px">messages</div><div class="w d" style="left:300px;top:164px;width:244px;height:26px">Bud Early likes this!</div>
+ <div class="z" style="left:22px;top:244px">walk (or tap the ground)</div><div class="w c" style="left:22px;top:260px;width:118px;height:118px"><div class="w c" style="position:relative;width:50px;height:50px"></div></div>
+ <div class="z" style="left:236px;top:316px">toolbar (swipe for more)</div><div class="w" style="left:236px;top:330px;width:372px;height:50px;justify-content:space-evenly"><span>stick</span><span>ax</span><span>rod</span><span>hoe</span><span>seeds</span><span>fish</span></div>
+ <div class="w" style="left:618px;top:330px;width:60px;height:50px">Bag</div>
+ <div class="z" style="left:712px;top:236px">act</div><div class="w c red" style="left:724px;top:250px;width:88px;height:88px;font-size:13px">Use</div>
+ <div class="w c" style="left:690px;top:206px;width:46px;height:46px">Tool</div><div class="w c" style="left:650px;top:256px;width:46px;height:46px">Run</div>
+ <div class="w" style="left:14px;top:120px;width:22px;height:90px;align-items:flex-end;padding-bottom:3px">♥</div><div class="w" style="left:40px;top:120px;width:22px;height:90px;align-items:flex-end;padding-bottom:3px">⚡</div>
+ <div class="z" style="left:560px;top:12px">pinch: zoom</div>
+</div></div>
+<ul><li><b>Left thumb walks</b> (stick); a tap on the ground also walks there. <b>Pinch</b> zooms in three steps. No view stick: the camera is fixed.</li>
+<li><b>Use</b> is the one big contextual button: talk, pick up, open, give, harvest. <b>Tool</b> swings what the toolbar has selected; Run toggles.</li>
+<li><b>Health and energy</b> sit as two bars under the minimap. The clock shows season, day, year, time, weather and money; the tracked quest sits under it.</li>
+<li><b>The toolbar</b> holds six slots on a phone (swipe for more); <b>Bag</b> opens the inventory (tabs within tabs, its own wireframe next).</li></ul>
+</section>
+
+<section class="part"><h2>6. Browser (1280 × 720, shown at half size)</h2>
+<div class="stage"><div class="scr" style="width:640px;height:360px;border-radius:12px;font-size:10px"><canvas id="webbg" width="640" height="360" style="position:absolute;inset:0"></canvas>
+ <div class="w" style="left:8px;top:8px;width:96px;height:72px">minimap (M)</div>
+ <div class="w" style="left:500px;top:8px;width:132px;height:46px;flex-direction:column">Summer 13 · Y2<br>6:40 pm · rain · $1,240</div>
+ <div class="w d" style="left:500px;top:58px;width:132px;height:22px">tracked quest (J: journal)</div>
+ <div class="w" style="left:150px;top:322px;width:340px;height:30px;justify-content:space-evenly"><span>1</span><span>2</span><span>3</span><span>4</span><span>5</span><span>6</span><span>7</span><span>8</span><span>9</span><span>0</span></div>
+ <div class="w" style="left:604px;top:250px;width:12px;height:100px">♥</div><div class="w" style="left:620px;top:250px;width:12px;height:100px">⚡</div>
+ <div class="w d" style="left:300px;top:150px;width:90px;height:34px">hover: name, use</div>
+</div></div>
+<table><tr><th>Key or mouse</th><th>Does</th></tr>
+<tr><td>W A S D, or click the ground</td><td>walk (click again to run there)</td></tr>
+<tr><td>Left click on a thing / E</td><td>use: talk, pick up, open, give, harvest</td></tr>
+<tr><td>Right click / F</td><td>swing the selected tool</td></tr>
+<tr><td>1–0, mouse wheel with Shift</td><td>choose a toolbar slot</td></tr>
+<tr><td>Mouse wheel / + −</td><td>zoom (three steps)</td></tr>
+<tr><td>I or Tab</td><td>the bag (inventory)</td></tr>
+<tr><td>K</td><td>skills (the 9 families)</td></tr>
+<tr><td>J</td><td>quest journal</td></tr>
+<tr><td>M</td><td>world map</td></tr>
+<tr><td>Esc</td><td>pause and settings</td></tr></table>
+<p class="note">Health and energy stand bottom-right as two thin bars (Stardew's place); the hover label names what the pointer is over and what Use would do.</p>
+</section>
+
+<section class="part"><h2>7. Decided (8 Dec 2026)</h2><ul>
+<li><b>Health and energy:</b> the player has a health bar and gets tired (an energy bar, as in Stardew Valley).</li>
+<li><b>Height levels:</b> two or more per chunk, probably no more than five.</li>
+<li><b>Interiors are separate views</b>, as in Stardew Valley: a door loads the inside of the house.</li></ul>
+</section>
+
+<section class="part"><h2>8. Title page</h2>
+<div class="row"><div class="scr" style="width:844px;height:390px;background:linear-gradient(#1d2a3a 0%,#3a3a4a 55%,#5a4632 56%,#2a2118 100%)">
+ <div class="z" style="left:300px;top:20px">art: Good Road at night, the glow over the sea</div>
+ <div class="w" style="left:262px;top:44px;width:320px;height:64px;font-size:26px;letter-spacing:.06em">BALANCE</div>
+ <div class="w" style="left:322px;top:134px;width:200px;height:38px;font-size:13px">Continue</div>
+ <div class="z" style="left:530px;top:146px">latest save: Good Road · Summer 13, Year 2</div>
+ <div class="w" style="left:322px;top:180px;width:200px;height:38px;font-size:13px">New game</div>
+ <div class="w" style="left:322px;top:226px;width:200px;height:38px;font-size:13px">Load game</div>
+ <div class="w" style="left:322px;top:272px;width:96px;height:34px">Settings</div><div class="w" style="left:426px;top:272px;width:96px;height:34px">Credits</div>
+ <div class="w d" style="left:14px;top:346px;width:120px;height:30px">v0.1 · cloud ✓</div>
+ <div class="w d" style="left:700px;top:346px;width:130px;height:30px">Quit (browser: none)</div>
+</div></div>
+<ul><li><b>Continue</b> shows only when a save exists, with where and when it was saved. <b>New game</b> leads to naming the character and choosing a cape colour, then the Start quest (the explosion).</li>
+<li>The browser shows the same page in landscape; on a phone it is always sideways.</li></ul>
+</section>
+
+<section class="part"><h2>9. Load game</h2>
+<div class="row"><div class="scr" style="width:844px;height:390px">
+ <div class="w" style="left:14px;top:12px;width:70px;height:30px">‹ Back</div><div class="z" style="left:360px;top:20px">saves, newest first</div>
+ <div class="w" style="left:620px;top:12px;width:210px;height:30px">sort: newest · play time</div>
+ <div class="w" style="left:14px;top:54px;width:816px;height:92px;justify-content:flex-start;gap:12px;padding:0 10px">
+  <div class="w" style="position:relative;width:120px;height:70px">picture: last place</div>
+  <div style="text-align:left;line-height:1.5"><b style="font-size:13px">Wren · Good Road</b><br>Summer 13, Year 2 · 6:40 pm · rain<br>play time 14 h 20 m · $ 1,240 · 6 allies</div>
+  <div class="w" style="position:relative;width:170px;height:56px;margin-left:auto;flex-direction:column">Grime ▮▮▮▯▯ 38%<br>reaches Good Road: Year 3, Winter 13</div>
+  <div class="w" style="position:relative;width:70px;height:56px">Load</div><div class="w d" style="position:relative;width:44px;height:56px">⋯</div></div>
+ <div class="w" style="left:14px;top:154px;width:816px;height:92px;justify-content:flex-start;gap:12px;padding:0 10px;opacity:.75">
+  <div class="w" style="position:relative;width:120px;height:70px">picture</div>
+  <div style="text-align:left;line-height:1.5"><b style="font-size:13px">Wren · Capital</b><br>Spring 2, Year 2 · autosave<br>play time 11 h 05 m · $ 860 · 4 allies</div>
+  <div class="w" style="position:relative;width:70px;height:56px;margin-left:auto">Load</div><div class="w d" style="position:relative;width:44px;height:56px">⋯</div></div>
+ <div class="w d" style="left:14px;top:254px;width:816px;height:60px">empty slot</div>
+ <div class="z" style="left:14px;top:330px">⋯ menu: rename · copy · delete (asks twice) · export</div>
+</div></div>
+<ul><li>Each save shows a <b>picture</b> of the last place, <b>who and where</b>, the <b>calendar date</b>, play time, money and allies, and how far the <b>Grime</b> has spread, with the date it reaches Good Road if left alone.</li>
+<li><b>Autosaves</b> are marked; deleting asks twice; saves sync to the cloud where the platform allows.</li></ul>
+</section>
+
+<section class="part"><h2>10. The bag: tabs within tabs, and the ledger</h2>
+<div class="ctl"><span>Top tab</span><button data-it="bag" class="on">Bag</button><button data-it="wear">Wear</button><button data-it="skills">Skills</button><button data-it="people">People</button><button data-it="quests">Quests</button><button data-it="codex">Codex</button><button data-it="towns">Towns</button><button data-it="map">Map</button></div>
+<div class="stage"><div class="scr" id="inv" style="width:844px;height:390px"></div></div>
+<ul><li><b>Top tabs</b> run down the left edge (thumb-reachable on a phone): Bag, Wear (cape, walking stick, clothes, patches), Skills, People (allies and bonds), Quests, Codex (species, recipes, lore), Towns (homes, town health), Map. Settings stays on the system button.</li>
+<li><b>The Bag has its own tabs</b> along the top: All, Tools, Food, Crops and forage, Fish, Materials, Treasures, Key items. The grid grows with the backpack (16, 24, 32 slots).</li>
+<li><b>The ledger</b> answers "where could this go?" for the selected item: its sell price here and the best market for it, whether an archive or museum still wants it, which allies love or like it, what it cooks or crafts into, and which quests or festival asks need it. Tap a line to go there (mark it on the map, open the recipe, track the quest).</li>
+<li>Tap an item to see its ledger; drag to move it; drag onto the toolbar to equip; hold for Use, Give, Drop.</li></ul>
+</section>
+
+<section class="part"><h2>11. Skills: 9 families, 24 professions</h2>
+<div class="stage"><div class="scr" style="width:844px;height:390px">
+ <div class="w" style="left:14px;top:12px;width:70px;height:30px">‹ Back</div>
+ <div class="z" style="left:100px;top:2px">families (top tabs)</div>
+ <div class="w" style="left:96px;top:12px;width:734px;height:30px;justify-content:space-evenly;font-size:10px"><b style="color:#ffd27a">Land</b><span>Forest</span><span>Water</span><span>Air</span><span>Earth</span><span>Making</span><span>Care</span><span>Knowledge</span><span>Guardians</span></div>
+ <div class="z" style="left:14px;top:50px">professions</div>
+ <div class="w" style="left:14px;top:62px;width:110px;height:36px;border-color:#ffd27a">Farmer · 7</div><div class="w" style="left:14px;top:104px;width:110px;height:36px">Rancher · 3</div><div class="w" style="left:14px;top:146px;width:110px;height:36px">Beekeeper · 2</div><div class="w" style="left:14px;top:188px;width:110px;height:36px">Forager · 4</div>
+ <div class="z" style="left:136px;top:50px">Farmer: the tree, tiers left to right (a readable spine), links to other trees</div>
+ <svg width="560" height="250" style="position:absolute;left:136px;top:64px">
+  <g stroke="#c08a2a" stroke-width="2" fill="none"><path d="M60 125 L170 70 M60 125 L170 180 M170 70 L290 50 M170 70 L290 110 M170 180 L290 180 M290 50 L410 50 M290 110 L410 120 M290 180 L410 200"/>
+  <path d="M290 110 L370 20" stroke="#8fb4f0" stroke-dasharray="4 3"/><path d="M290 180 L370 238" stroke="#8fb4f0" stroke-dasharray="4 3"/></g>
+  <g font-family="system-ui" font-size="10" font-weight="600" fill="#fff3d6" text-anchor="middle">
+  <circle cx="60" cy="125" r="22" fill="#5a4a2a" stroke="#ffd27a" stroke-width="2"/><text x="60" y="129">Hoe</text>
+  <circle cx="170" cy="70" r="22" fill="#5a4a2a" stroke="#ffd27a" stroke-width="2"/><text x="170" y="74">Rows</text>
+  <circle cx="170" cy="180" r="22" fill="#5a4a2a" stroke="#ffd27a" stroke-width="2"/><text x="170" y="184">Water</text>
+  <circle cx="290" cy="50" r="22" fill="#2a2118" stroke="#c08a2a" stroke-width="2"/><text x="290" y="54">Rotate</text>
+  <circle cx="290" cy="110" r="22" fill="#2a2118" stroke="#c08a2a" stroke-width="2"/><text x="290" y="107">Graft</text><text x="290" y="119" font-size="8">growing</text>
+  <circle cx="290" cy="180" r="22" fill="#2a2118" stroke="#c08a2a" stroke-width="2"/><text x="290" y="177">Irrigate</text><text x="290" y="189" font-size="8">joinery</text>
+  <circle cx="410" cy="50" r="22" fill="#2a2118" stroke="#6a5a3a" stroke-width="2"/><text x="410" y="54">Cover</text>
+  <circle cx="410" cy="120" r="22" fill="#2a2118" stroke="#6a5a3a" stroke-width="2"/><text x="410" y="124">Orchard</text>
+  <circle cx="410" cy="200" r="22" fill="#2a2118" stroke="#6a5a3a" stroke-width="2"/><text x="410" y="204">Pumps</text>
+  <text x="372" y="14" fill="#8fb4f0">→ Arborist</text><text x="372" y="248" fill="#8fb4f0">→ Tinker</text></g></svg>
+ <div class="z" style="left:700px;top:50px">abilities</div>
+ <div class="w" style="left:700px;top:62px;width:130px;height:186px;flex-direction:column;align-items:stretch;gap:3px;padding:6px;font-size:9.5px;text-align:left">
+  <span>Timing ▮▮▮▯▯</span><span>Steadiness ▮▮▯▯▯</span><span>Dexterity ▮▮▮▯▯</span><span>Precision ▮▮▯▯▯</span><span>Balance ▮▯▯▯▯</span><span>Endurance ▮▮▮▯▯</span><span>Perception ▮▮▮▮▯</span><span>Spatial ▮▮▯▯▯</span><span>Memory ▮▮▯▯▯</span><span>Reasoning ▮▮▮▯▯</span></div>
+ <div class="w" style="left:700px;top:256px;width:130px;height:66px;flex-direction:column">cape patches<br>🧵 Farmer III · Fisher I</div>
+ <div class="w d" style="left:136px;top:322px;width:540px;height:54px;text-align:left;justify-content:flex-start;padding:0 10px"><span>Graft (tier 2): fruit trees from cuttings. Needs the <b style="color:#8fb4f0">growing</b> technique (shared with Arborist, Beekeeper, Healer). Unlocks: grafting knife.</span></div>
+</div></div>
+<ul><li><b>Families</b> are the top tabs; <b>professions</b> sit down the left with their level; the selected profession's <b>tree</b> reads left to right in tiers (a readable spine, as Civilization's eras do).</li>
+<li><b>Shared techniques</b> (blue) link across trees: a node that needs "growing" also counts toward the Arborist's and Beekeeper's trees; tools unlock at these links.</li>
+<li><b>Abilities</b> (Timing, Steadiness and the rest) rise with use and are shown on the right; the <b>cape patches</b> show what others see.</li>
+<li>Filled gold nodes are learned, outlined are available, dim are locked; tapping a node shows its card at the bottom.</li></ul>
+</section>
+
+
+</main>
+<script>
+const TW=64,TH=32,LH=32;
+const $=id=>document.getElementById(id);
+/* ---------- the chunk: tiles and things ---------- */
+const N=32;
+function rnd(i){const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)}
+const tile=[],lvl=[];
+for(let ty=0;ty<N;ty++){tile.push([]);lvl.push([]);for(let tx=0;tx<N;tx++){
+ const shore=7+Math.sin(tx*.35)*1.2+Math.sin(tx*.9+1)*.6;
+ let t=ty<shore?'sea':ty<shore+3.5?'sand':'grass',l=0;
+ if(tx<=10&&ty>=14){l=1;t='lane'}
+ if(tx==11&&(ty==20||ty==21))t='stairs';
+ if(t=='grass'&&((ty==12&&tx>10)||(tx==22&&ty>12)))t='path';
+ tile[ty].push(t);lvl[ty].push(l)}}
+for(let ty=0;ty<10;ty++)for(const tx of [18,19])if(tile[ty][tx]=='sea'||tile[ty][tx]=='sand')tile[ty][tx]='pier';
+const things=[
+ {k:'house',x:3,y:16,w:4,d:4,h:3.6,l:1,name:'home (repaired)',hide:1},
+ {k:'house',x:14,y:14,w:5,d:4,h:3.2,l:0,name:'home (damaged)',hide:1,dmg:1},
+ {k:'house',x:24,y:16,w:4,d:4,h:3.4,l:0,name:'grocery (damaged)',hide:1,dmg:1},
+ {k:'tree',x:27,y:24,w:1,d:1,h:7,l:0,name:'spruce',hide:1},{k:'tree',x:29,y:12,w:1,d:1,h:6,l:0,name:'spruce',hide:1},
+ {k:'tree',x:6,y:26,w:1,d:1,h:6.5,l:1,name:'spruce',hide:1},{k:'tree',x:20,y:25,w:1,d:1,h:5.5,l:0,name:'spruce',hide:1},
+ {k:'fence',x:12,y:24,w:6,d:1,h:1,l:0,name:'fence'},
+ {k:'boat',x:23,y:3,w:3,d:1,h:.8,l:0,name:"Lee's boat"},
+ {k:'npc',x:13,y:9,w:1,d:1,h:1.7,l:0,name:'townsfolk'},{k:'npc',x:15,y:8,w:1,d:1,h:1.6,l:0,name:'townsfolk'},{k:'npc',x:16,y:10,w:1,d:1,h:1.7,l:0,name:'Bud Early'},
+ {k:'crate',x:21,y:10,w:1,d:1,h:.8,l:0,name:'crate'}];
+const player={k:'player',x:13,y:18,w:1,d:1,h:1.7,l:0,name:'player'};
+let Z=1,show={grid:1,foot:0,order:0,levels:0},labels=1;
+const cv=$('chunk'),g=cv.getContext('2d');
+let OX=0,OY=0;
+function iso(tx,ty,h){return[OX+(tx-ty)*TW/2*Z,OY+(tx+ty)*TH/2*Z-h*LH*Z]}
+const COL={sea:'#2f5d78',sand:'#b8a072',grass:'#5f7b46',lane:'#6f8a52',stairs:'#8a7556',path:'#8a7a5c',pier:'#7a5c3a'};
+function poly(p,fill,stroke,lw){g.beginPath();p.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.closePath();if(fill){g.fillStyle=fill;g.fill()}if(stroke){g.strokeStyle=stroke;g.lineWidth=lw||1;g.stroke()}}
+function drawTile(tx,ty){const t=tile[ty][tx],l=lvl[ty][tx],h=l+(t=='pier'?.3:0)+(t=='sea'?-.15:0);
+ const a=iso(tx,ty,h),b=iso(tx+1,ty,h),c=iso(tx+1,ty+1,h),d=iso(tx,ty+1,h);
+ if(l>0){// the two faces toward the camera, only where the neighbour is lower
+  if(tx+1>=N||lvl[ty][tx+1]<l)poly([b,c,iso(tx+1,ty+1,0),iso(tx+1,ty,0)],'#4a3c2a',show.grid?'rgba(192,138,42,.5)':null);
+  if(ty+1>=N||lvl[ty+1][tx]<l)poly([d,c,iso(tx+1,ty+1,0),iso(tx,ty+1,0)],'#3d3122',show.grid?'rgba(192,138,42,.5)':null)}
+ let f=COL[t];if(t=='stairs')f=COL.grass;if(show.levels)f=l?'#9a7fd0':t=='sea'?'#2f5d78':'#6a8f6a';
+ poly([a,b,c,d],f,show.grid?'rgba(255,230,180,.18)':null,1);
+ if(t=='stairs'){// four steps climbing the wall: the highest against the lane, each one a small block with its riser showing
+  for(let k=0;k<4;k++){const x0=tx+k/4,x1=tx+(k+1)/4,hh=(4-k)/4;
+   const T=[iso(x0,ty,hh),iso(x1,ty,hh),iso(x1,ty+1,hh),iso(x0,ty+1,hh)];
+   poly([iso(x1,ty,0),iso(x1,ty+1,0),iso(x1,ty+1,hh),iso(x1,ty,hh)],'#6a5a40','#e9d39a',1);// riser facing the camera
+   poly([iso(x0,ty+1,0),iso(x1,ty+1,0),iso(x1,ty+1,hh),iso(x0,ty+1,hh)],'#5a4a34','#c08a2a',1);// side
+   poly(T,'#a08a62','#e9d39a',1)}}}
+function box(o,alpha){const h0=o.l+(o.k=='boat'?-.1:0),h1=h0+o.h,x=o.x,y=o.y,w=o.w,d=o.d;
+ const P=(a,b,h)=>iso(a,b,h);g.globalAlpha=alpha;
+ const top=[P(x,y,h1),P(x+w,y,h1),P(x+w,y+d,h1),P(x,y+d,h1)];
+ const right=[P(x+w,y,h0),P(x+w,y+d,h0),P(x+w,y+d,h1),P(x+w,y,h1)],left=[P(x,y+d,h0),P(x+w,y+d,h0),P(x+w,y+d,h1),P(x,y+d,h1)];
+ const dash=o.dmg?[5*Z,4*Z]:[];g.setLineDash(dash);
+ if(o.k=='house'){poly(right,'#5a4030','#c08a2a',1.5);poly(left,'#4a3426','#c08a2a',1.5);
+  const r0=P(x+w/2,y,h1+1.6),r1=P(x+w/2,y+d,h1+1.6);
+  poly([top[0],top[3],r1,r0],'#6a2f22','#c08a2a',1.5);// back slope
+  poly([top[1],top[2],r1,r0],'#8a4636','#c08a2a',1.5);// slope facing the camera
+  poly([top[3],top[2],r1],'#5a4030','#c08a2a',1.5)}// gable end facing the camera
+ else if(o.k=='tree'){const b=P(x+.5,y+.5,h0),t=P(x+.5,y+.5,h1);g.fillStyle='#5a4030';g.fillRect(b[0]-2*Z,b[1]-18*Z,4*Z,18*Z);
+  for(let i=0;i<4;i++){const yy=b[1]-(14+i*(h1-h0)*LH*.21)*Z,r=(26-i*5)*Z;poly([[b[0]-r,yy],[b[0]+r,yy],[b[0],yy-(h1-h0)*LH*.34*Z]],'#2f5a3a','#c08a2a',1)}}
+ else if(o.k=='npc'||o.k=='player'){const b=P(x+.5,y+.5,h0);const hh=o.h*LH*Z;g.fillStyle=o.k=='player'?'#e6b54a':'#b9a98a';g.strokeStyle='#120c06';g.lineWidth=1;
+  g.beginPath();g.ellipse(b[0],b[1]-hh*.42,6*Z,hh*.38,0,0,7);g.fill();g.stroke();g.beginPath();g.arc(b[0],b[1]-hh*.88,5*Z,0,7);g.fill();g.stroke();
+  if(o.k=='player'){g.fillStyle='#ffe9b0';g.font=`700 ${10*Math.max(Z,1)}px system-ui`;g.textAlign='center';g.fillText('you',b[0],b[1]-hh-6*Z)}}
+ else if(o.k=='boat'){poly(left,'#6a4a2c','#c08a2a',1.5);poly(right,'#5a3c22','#c08a2a',1.5);poly(top,'#8a6a42','#c08a2a',1.5)}
+ else{poly(right,'#6a5034','#c08a2a',1);poly(left,'#5a4228','#c08a2a',1);poly(top,'#8a6a46','#c08a2a',1)}
+ g.setLineDash([]);g.globalAlpha=1}
+function key(o){return o.x+o.w+o.y+o.d+o.l*.01}
+function behind(o){// does o stand in front of the player and overlap them on screen?
+ if(!o.hide||key(o)<=key(player))return false;
+ const pb=iso(player.x+.5,player.y+.5,player.l),ob0=iso(o.x,o.y+o.d,o.l),ob1=iso(o.x+o.w,o.y,o.l),top=iso(o.x,o.y,o.l+o.h+(o.k=='house'?1.6:0))[1];
+ return pb[0]>ob0[0]-6&&pb[0]<ob1[0]+6&&pb[1]-1.7*LH*Z<iso(o.x+o.w,o.y+o.d,o.l)[1]&&pb[1]>top}
+function render(){
+ g.clearRect(0,0,cv.width,cv.height);
+ const c=iso(0,0,0);// centre on the player at close zoom, on the chunk otherwise
+ if(Z>=1){OX=0;OY=0;const p=iso(player.x,player.y,0);OX=cv.width/2-p[0];OY=cv.height/2-p[1]+60}
+ else{OX=cv.width/2;OY=60}
+ // ground tiles back to front
+ for(let s=0;s<2*N-1;s++)for(let tx=0;tx<N;tx++){const ty=s-tx;if(ty<0||ty>=N)continue;drawTile(tx,ty)}
+ // footprints
+ if(show.foot)for(const o of [...things,player]){g.setLineDash([3,3]);poly([iso(o.x,o.y,o.l),iso(o.x+o.w,o.y,o.l),iso(o.x+o.w,o.y+o.d,o.l),iso(o.x,o.y+o.d,o.l)],o.hide?'rgba(255,90,60,.25)':'rgba(120,200,255,.2)',o.hide?'#ff8a5a':'#8fd0ff',1.5);g.setLineDash([])}
+ // standing things back to front
+ const all=[...things,player].sort((a,b)=>key(a)-key(b));
+ all.forEach((o,i)=>{box(o,behind(o)?.32:1);if(show.order){const p=iso(o.x+o.w/2,o.y+o.d/2,o.l);g.fillStyle='#cdb8ff';g.font='700 12px system-ui';g.textAlign='center';g.fillText(i+1,p[0],p[1]+4)}});
+ if(!labels)return;
+ g.fillStyle='#cdb8ff';g.font='700 12px system-ui';g.textAlign='left';
+ g.fillText('sea',iso(26,1,0)[0],iso(26,1,0)[1]);g.fillText('pier',iso(19.5,5,0)[0]+14,iso(19.5,5,0)[1]);
+ g.fillText('raised lane (level 1)',iso(5,15,1)[0]-60,iso(5,15,1)[1]-8);g.fillText('stairs',iso(12,21,0)[0]+10,iso(12,21,0)[1]+4);
+ g.fillText('front wall: no walking up',iso(11,27,0)[0]+10,iso(11,27,0)[1]+18);
+ if(show.order){g.fillStyle='#fff3d6';g.fillText('numbers: drawing order, back to front',12,cv.height-12)}}
+cv.addEventListener('click',e=>{const r=cv.getBoundingClientRect(),sx=(e.clientX-r.left)*cv.width/r.width,sy=(e.clientY-r.top)*cv.height/r.height;
+ // screen back to tile on level 0, then on level 1 if that lands on the lane
+ for(const L of [1,0]){const X=(sx-OX)/Z,Y=(sy-OY)/Z+L*LH;const tx=Math.floor((X/(TW/2)+Y/(TH/2))/2),ty=Math.floor((Y/(TH/2)-X/(TW/2))/2);
+  if(tx<0||ty<0||tx>=N||ty>=N)continue;if(lvl[ty][tx]!=L)continue;const t=tile[ty][tx];if(t=='sea')return;
+  if(things.some(o=>tx>=o.x&&tx<o.x+o.w&&ty>=o.y&&ty<o.y+o.d&&o.k!='npc'))return;player.x=tx;player.y=ty;player.l=L;render();return}});
+document.querySelectorAll('[data-z]').forEach(b=>b.onclick=()=>{Z=+b.dataset.z;document.querySelectorAll('[data-z]').forEach(x=>x.classList.toggle('on',x==b));render()});
+document.querySelectorAll('[data-t]').forEach(b=>b.onclick=()=>{show[b.dataset.t]^=1;b.classList.toggle('on',!!show[b.dataset.t]);render()});
+render();
+/* ---------- section 1: one tile ---------- */
+{const c=$('tile'),t=c.getContext('2d');const ox=150,oy=70;const P=(x,y,h)=>[ox+(x-y)*64,oy+(x+y)*32-h*64];
+ const pl=(p,f,s)=>{t.beginPath();p.forEach(([x,y],i)=>i?t.lineTo(x,y):t.moveTo(x,y));t.closePath();if(f){t.fillStyle=f;t.fill()}t.strokeStyle=s;t.lineWidth=2;t.stroke()};
+ pl([P(0,0,0),P(1,0,0),P(1,1,0),P(0,1,0)],'#5f7b46','#c08a2a');pl([P(1,0,0),P(2,0,0),P(2,1,0),P(1,1,0)],'#5f7b46','#c08a2a');
+ pl([P(0,1,0),P(1,1,0),P(1,2,0),P(0,2,0)],'#5f7b46','#c08a2a');
+ const a=P(1,1,0);t.fillStyle='#e6b54a';t.beginPath();t.ellipse(a[0],a[1]-34,10,30,0,0,7);t.fill();t.beginPath();t.arc(a[0],a[1]-74,9,0,7);t.fill();
+ t.fillStyle='#18211f';t.font='600 13px system-ui';t.fillText('1 m',P(.5,0,0)[0]+8,P(.5,0,0)[1]-6);t.fillText('1 m',P(0,.5,0)[0]-34,P(0,.5,0)[1]-4);
+ t.fillText('128 × 64 px here (64 × 32 in game)',290,40);t.fillText('a 1.7 m person: ~55 px in game',290,64);t.fillText('anchor = base centre',290,88);
+ t.beginPath();t.arc(a[0],a[1],4,0,7);t.fillStyle='#b0302a';t.fill();
+ t.strokeStyle='#7a5ad0';t.setLineDash([4,3]);t.beginPath();t.moveTo(a[0]+12,a[1]);t.lineTo(285,84);t.stroke();t.setLineDash([])}
+/* ---------- section 4: chunks and the camera ---------- */
+let CZ=1;const cc=$('chunks'),q=cc.getContext('2d');
+function chunks(){q.clearRect(0,0,cc.width,cc.height);const S=54,cols=10,rows=6,ox=18,oy=14;
+ const pc=[4.4,3.3];// player position in chunk units
+ // the screen (844 x 390 px at normal zoom) seen as ground: x = (tx-ty)*32, y = (tx+ty)*16 -> tiles
+ const hw=844/2/Z0(CZ),hh=390/2/Z0(CZ);function Z0(z){return z}
+ const corners=[[-hw,-hh],[hw,-hh],[hw,hh],[-hw,hh]].map(([x,y])=>{const tx=(x/32+y/16)/2,ty=(y/16-x/32)/2;return[pc[0]+tx/32,pc[1]+ty/32]});
+ let minx=1e9,maxx=-1e9,miny=1e9,maxy=-1e9;corners.forEach(([x,y])=>{minx=Math.min(minx,x);maxx=Math.max(maxx,x);miny=Math.min(miny,y);maxy=Math.max(maxy,y)});
+ const hit=(i,j,m)=>i+1+m>minx&&i-m<maxx&&j+1+m>miny&&j-m<maxy;
+ let ringMax=0;for(let i=0;i<cols;i++)for(let j=0;j<rows;j++)if(hit(i,j,1))ringMax=Math.max(ringMax,i);
+ for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){const vis=hit(i,j,0),ring=hit(i,j,1),ahead=!ring&&i==ringMax+1&&hit(i-1,j,1);
+  q.fillStyle=vis?'rgba(120,200,120,.4)':ring?'rgba(120,200,120,.2)':'rgba(255,255,255,.04)';q.fillRect(ox+i*S,oy+j*S,S-2,S-2);
+  if(ahead){q.setLineDash([4,3]);q.strokeStyle='#9be07a';q.lineWidth=1.5;q.strokeRect(ox+i*S+3,oy+j*S+3,S-8,S-8);q.setLineDash([])}}
+ q.beginPath();corners.forEach(([x,y],k)=>{const X=ox+x*S,Y=oy+y*S;k?q.lineTo(X,Y):q.moveTo(X,Y)});q.closePath();q.strokeStyle='#e6b54a';q.lineWidth=2.5;q.stroke();
+ q.fillStyle='#e6b54a';q.beginPath();q.arc(ox+pc[0]*S,oy+pc[1]*S,5,0,7);q.fill();
+ q.fillStyle='#cdb8ff';q.font='700 12px system-ui';q.fillText('gold: what the screen shows · green: loaded · dashed: loading ahead (walking east)',ox,oy+rows*S+18);
+ q.fillText('each square: one 32 × 32-tile chunk',ox,oy+rows*S+34)}
+document.querySelectorAll('[data-cz]').forEach(b=>b.onclick=()=>{CZ=+b.dataset.cz;document.querySelectorAll('[data-cz]').forEach(x=>x.classList.toggle('on',x==b));chunks()});
+chunks();
+/* ---------- the phone and browser backgrounds: the chunk under the controls ---------- */
+function bg(id,scale){const c=$(id),t=c.getContext('2d');const z0=Z;Z=scale;const s=show;show={grid:0,foot:0,order:0,levels:0};labels=0;
+ const keep=[cv.width,cv.height];render();t.drawImage(cv,(cv.width-c.width/1)/2,(cv.height-c.height)/2-20,c.width,c.height,0,0,c.width,c.height);
+ t.fillStyle='rgba(0,0,0,.25)';t.fillRect(0,0,c.width,c.height);show=s;Z=z0;labels=1;render()}
+bg('phonebg',1);bg('webbg',.5);
+/* ---------- section 10: the bag ---------- */
+const ITEMS=[{n:'Rainbow trout',t:'Fish',q:'★★',ledger:[['Sell','$ 85 here · $ 120 in the Capital (fish are cheap in Good Road this season)'],['Archive','Good Road species archive: wanted (fish, 3 of 9 donated)'],['Gift','Lee Starbeard loves · Bud Early likes'],['Use','Eat: +25 energy · Cook: trout supper (needs a lemon) · Bait: cut into 4'],['Quests','Closer Look: "Bring Lee a fresh catch" · Summer festival: Bon Chance asks for 2']]},
+ {n:'Iron ore',t:'Materials',q:'',ledger:[['Sell','$ 30 · best in Ruby ($ 34)'],['Archive','not needed'],['Gift','Ida Knot likes'],['Use','Smelt: iron bar (5 ore) · Repair: ax'],['Quests','Repair the Wagon: 10 iron bars']]},
+ {n:'Wild blueberries',t:'Crops and forage',q:'★',ledger:[['Sell','$ 12 · prices fall after 20 sold this season'],['Archive','Codex: species recorded'],['Gift','Bud Early likes · Quinn Tuple dislikes'],['Use','Eat: +8 energy · Cook: blueberry pie · Dry: keeps a season'],['Quests','none']]}];
+let INVTAB='bag',SEL=0;
+function inv(){const el=$('inv');const tabs=['Bag','Wear','Skills','People','Quests','Codex','Towns','Map'];
+ let h=tabs.map((t,i)=>`<div class="w" style="left:10px;top:${10+i*46}px;width:62px;height:40px;font-size:10px;${t.toLowerCase()==INVTAB?'border-color:#ffd27a;color:#ffd27a':''}">${t}</div>`).join('');
+ if(INVTAB=='bag'){const sub=['All','Tools','Food','Crops and forage','Fish','Materials','Treasures','Key items'];
+  h+=`<div class="z" style="left:84px;top:0">bag tabs</div><div class="w" style="left:84px;top:10px;width:440px;height:30px;justify-content:space-evenly;font-size:9.5px">${sub.map((x,i)=>`<span style="${i==0?'color:#ffd27a':''}">${x}</span>`).join('')}</div>`;
+  h+=`<div class="z" style="left:84px;top:44px">24 slots (rucksack)</div>`;
+  for(let r=0;r<4;r++)for(let c=0;c<6;c++){const k=r*6+c,it=ITEMS[k];h+=`<div class="w${it?'':' d'}" data-item="${k}" style="left:${84+c*74}px;top:${56+r*74}px;width:66px;height:66px;font-size:9px;cursor:${it?'pointer':'default'};${k==SEL?'border-color:#ffd27a;box-shadow:0 0 0 2px #ffd27a':''}">${it?it.n+'<br>'+it.q:''}</div>`}
+  const it=ITEMS[SEL];h+=`<div class="z" style="left:534px;top:0">ledger: where could this go?</div><div class="w" style="left:534px;top:10px;width:296px;height:366px;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px;padding:8px;text-align:left;font-weight:500">
+   <b style="font-size:13px">${it.n} <span style="color:#ffd27a">${it.q}</span></b><span style="color:#cdb8ff">${it.t}</span>${it.ledger.map(([a,b])=>`<div style="border-top:1px solid rgba(192,138,42,.5);padding-top:4px"><b style="color:#ffd27a">${a}</b><br>${b}</div>`).join('')}
+   <div style="display:flex;gap:6px;margin-top:auto"><span class="chip" style="color:#fff3d6">Use</span><span class="chip" style="color:#fff3d6">Give</span><span class="chip" style="color:#fff3d6">Drop</span><span class="chip" style="color:#fff3d6">Track</span></div></div>`}
+ else{const T={wear:'cape (with patches) · walking stick (speed) · hat · coat · boots · rings',skills:'see section 11',people:'allies: bond level, likes and dislikes, what they are working on, where they are now',quests:'tracked quest · main story · side quests · festival asks · done',codex:'species (with archive status) · recipes · knots and techniques · lore and portals',towns:'each town: homes repaired, people, happiness, health, Grime, quiet or lively',map:'world map (its own wireframe)'};
+  h+=`<div class="w d" style="left:84px;top:10px;width:746px;height:366px;font-size:13px;padding:20px">${INVTAB[0].toUpperCase()+INVTAB.slice(1)}: ${T[INVTAB]}</div>`}
+ el.innerHTML=h;el.querySelectorAll('[data-item]').forEach(d=>d.onclick=()=>{if(ITEMS[+d.dataset.item]){SEL=+d.dataset.item;inv()}})}
+document.querySelectorAll('[data-it]').forEach(b=>b.onclick=()=>{INVTAB=b.dataset.it;document.querySelectorAll('[data-it]').forEach(x=>x.classList.toggle('on',x==b));inv()});
+inv();
+
+</script>
+</body></html>
