@@ -1,0 +1,121 @@
+{
+  "subject": "haircap_moss",
+  "target": "euclid",
+  "schema": "engine/subjects/plants/haircap_moss.json",
+  "engine": "6f68afec3e",
+  "blender": "5.0.1",
+  "setting": "ground",
+  "checks_passed": true,
+  "box_px": 384,
+  "scales": {
+    "2x": {
+      "size": [
+        1138,
+        966
+      ],
+      "anchor": [
+        587.5,
+        743.2
+      ],
+      "px_per_cm": 47.125
+    },
+    "1x": {
+      "size": [
+        569,
+        483
+      ],
+      "anchor": [
+        293.7,
+        371.6
+      ],
+      "px_per_cm": 23.563
+    }
+  },
+  "use": "Draw an image with its anchor on the plant's standing point. A plant shown with on-screen box height s is drawn at s/384 of the 1x image size.",
+  "images": {
+    "seedling": {
+      "stage": "seedling",
+      "variant": 1,
+      "style": "plate",
+      "day": 34,
+      "leaves": 5,
+      "flowers": 0,
+      "files": [
+        "seedling@2x.webp",
+        "seedling@1x.webp"
+      ]
+    },
+    "young": {
+      "stage": "young",
+      "variant": 1,
+      "style": "plate",
+      "day": 150,
+      "leaves": 700,
+      "flowers": 0,
+      "files": [
+        "young@2x.webp",
+        "young@1x.webp"
+      ]
+    },
+    "mature-v1": {
+      "stage": "mature",
+      "variant": 1,
+      "style": "plate",
+      "day": 330,
+      "leaves": 1022,
+      "flowers": 0,
+      "files": [
+        "mature-v1@2x.webp",
+        "mature-v1@1x.webp"
+      ]
+    },
+    "mature-v2": {
+      "stage": "mature",
+      "variant": 2,
+      "style": "plate",
+      "day": 330,
+      "leaves": 1022,
+      "flowers": 0,
+      "files": [
+        "mature-v2@2x.webp",
+        "mature-v2@1x.webp"
+      ]
+    },
+    "mature-v3": {
+      "stage": "mature",
+      "variant": 3,
+      "style": "plate",
+      "day": 330,
+      "leaves": 1014,
+      "flowers": 0,
+      "files": [
+        "mature-v3@2x.webp",
+        "mature-v3@1x.webp"
+      ]
+    },
+    "past": {
+      "stage": "past",
+      "variant": 1,
+      "style": "plate",
+      "day": 470,
+      "leaves": 1022,
+      "flowers": 0,
+      "files": [
+        "past@2x.webp",
+        "past@1x.webp"
+      ]
+    },
+    "dead": {
+      "stage": "dead",
+      "variant": 1,
+      "style": "plate",
+      "day": 470,
+      "leaves": 1022,
+      "flowers": 0,
+      "files": [
+        "dead@2x.webp",
+        "dead@1x.webp"
+      ]
+    }
+  }
+}
