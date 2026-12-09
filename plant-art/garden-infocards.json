@@ -31,7 +31,20 @@
     "corrections": [
       "Trusses are extra-axillary (on the internode), not between alternate nodes in leaf axils.",
       "Sources now recorded for the original tomato notes."
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.76,
+      "height_m": 1.83,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 1,
+      "blocks_movement": true,
+      "hides_player": true,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "tomato_indeterminate",
@@ -63,7 +76,20 @@
     ],
     "corrections": [
       "Trusses described as extra-axillary on the internode; sympodial three-leaf unit recorded."
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.61,
+      "height_m": 1.83,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 1,
+      "blocks_movement": true,
+      "hides_player": true,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "tomato_determinate",
@@ -94,7 +120,20 @@
     ],
     "corrections": [
       "Trusses are terminal on each shoot as well as lateral; the bush is the result of shoot termination, not of compact branching alone."
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.61,
+      "height_m": 1.22,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 1,
+      "blocks_movement": true,
+      "hides_player": true,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "pepper_bell",
@@ -123,7 +162,20 @@
     "research_gaps": [
       "hot pepper fruit shapes",
       "decline photographs per state"
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.46,
+      "height_m": 0.76,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 4,
+      "blocks_movement": true,
+      "hides_player": false,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "eggplant",
@@ -154,7 +206,20 @@
     ],
     "corrections": [
       "Eggplant sources were missing; now recorded. Leaves are stellate-felted and sinuate-lobed; calyx often prickly."
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.61,
+      "height_m": 0.91,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 1,
+      "blocks_movement": true,
+      "hides_player": false,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "potato",
@@ -183,7 +248,20 @@
     "research_gaps": [
       "tuber shapes by variety",
       "stolons in cut-away view"
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.46,
+      "height_m": 0.61,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 4,
+      "blocks_movement": true,
+      "hides_player": false,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "petunia",
@@ -215,7 +293,20 @@
     ],
     "corrections": [
       "The garden petunia is Petunia × atkinsiana (P. × hybrida), a hybrid of P. axillaris and P. integrifolia; P. axillaris alone is a white-flowered parent species."
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.61,
+      "height_m": 0.3,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 1,
+      "blocks_movement": false,
+      "hides_player": false,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "onion",
@@ -246,7 +337,20 @@
     ],
     "corrections": [
       "Allium is in Amaryllidaceae (subfam. Allioideae) under APG IV; Flora of China places it in Liliaceae."
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.1,
+      "height_m": 0.46,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 81,
+      "blocks_movement": false,
+      "hides_player": false,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "garlic",
@@ -273,7 +377,20 @@
     ],
     "research_gaps": [
       "softneck vs hardneck habit photographs"
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.15,
+      "height_m": 0.61,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 36,
+      "blocks_movement": true,
+      "hides_player": false,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "chives",
@@ -303,7 +420,20 @@
     ],
     "corrections": [
       "Chive sources were missing; now recorded."
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.2,
+      "height_m": 0.3,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 16,
+      "blocks_movement": false,
+      "hides_player": false,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "carrot",
@@ -334,7 +464,20 @@
     ],
     "corrections": [
       "Carrot had no species entry; pinnate bracts and the incurving fruiting umbel are now recorded."
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.1,
+      "height_m": 0.3,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 81,
+      "blocks_movement": false,
+      "hides_player": false,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "cilantro",
@@ -364,7 +507,20 @@
     ],
     "corrections": [
       "Umbels have only 2–8 rays; the marginal flowers are radiant (enlarged outer petals)."
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.15,
+      "height_m": 0.61,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 36,
+      "blocks_movement": true,
+      "hides_player": false,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "parsley",
@@ -395,7 +551,20 @@
     "corrections": [
       "Leaf teeth are blunt (obtuse, white-mucronate), not sharp.",
       "Parsley flowers are greenish-yellow, not white; renderer profile updated."
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.3,
+      "height_m": 0.3,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 9,
+      "blocks_movement": false,
+      "hides_player": false,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "dill",
@@ -425,7 +594,20 @@
     ],
     "corrections": [
       "Dill umbels have no bracts or bracteoles (unlike carrot)."
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.3,
+      "height_m": 0.91,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 9,
+      "blocks_movement": true,
+      "hides_player": false,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "basil",
@@ -452,7 +634,20 @@
     ],
     "research_gaps": [
       "leaf size by cultivar (Genovese, Thai, purple)"
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.3,
+      "height_m": 0.61,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 9,
+      "blocks_movement": true,
+      "hides_player": false,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "mint",
@@ -483,7 +678,20 @@
     ],
     "corrections": [
       "Spearmint flowers are in terminal spikes only; renderer profile no longer says 'terminal or axillary'."
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.61,
+      "height_m": 0.46,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 1,
+      "blocks_movement": false,
+      "hides_player": false,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "thyme",
@@ -511,7 +719,20 @@
     ],
     "research_gaps": [
       "seedling and young-plant photographs"
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.3,
+      "height_m": 0.25,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 9,
+      "blocks_movement": false,
+      "hides_player": false,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "lavender",
@@ -539,7 +760,20 @@
     ],
     "research_gaps": [
       "dedicated renderer (currently generic)"
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.61,
+      "height_m": 0.61,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 1,
+      "blocks_movement": true,
+      "hides_player": false,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "nasturtium",
@@ -570,7 +804,20 @@
     ],
     "corrections": [
       "Lower three petals have fringed claws and the two upper are larger; the spur comes from the upper sepal."
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.46,
+      "height_m": 0.3,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 4,
+      "blocks_movement": false,
+      "hides_player": false,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "calendula",
@@ -598,7 +845,20 @@
     ],
     "research_gaps": [
       "double cultivar ray counts"
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.38,
+      "height_m": 0.46,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 4,
+      "blocks_movement": false,
+      "hides_player": false,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "pansy",
@@ -630,7 +890,20 @@
     "corrections": [
       "Large pinnatifid leafy stipules were missing from the description and drawing.",
       "Peduncles hook at the top so the flower faces outward; lateral and lower petals are bearded."
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.3,
+      "height_m": 0.2,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 9,
+      "blocks_movement": false,
+      "hides_player": false,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "sweet_pea",
@@ -661,7 +934,20 @@
     ],
     "corrections": [
       "Semisagittate stipules and the hairy, 8-seeded pod recorded."
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.46,
+      "height_m": 1.83,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 4,
+      "blocks_movement": true,
+      "hides_player": true,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "cosmos",
@@ -692,7 +978,20 @@
     ],
     "corrections": [
       "Usually 8 rays with truncate, toothed tips, and a calyculus of spreading outer bracts."
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.76,
+      "height_m": 1.22,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 1,
+      "blocks_movement": true,
+      "hides_player": true,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "fuchsia",
@@ -723,7 +1022,20 @@
     ],
     "corrections": [
       "The tube is a hypanthium (floral tube), not a calyx tube; sepals spread, petals are not reflexed; 8 stamens."
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.76,
+      "height_m": 0.91,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 1,
+      "blocks_movement": true,
+      "hides_player": false,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "zinnia",
@@ -755,7 +1067,20 @@
     "corrections": [
       "Name: Zinnia elegans is conserved (POWO); Flora of North America treats it as Z. violacea.",
       "Leaves are 3–5-nerved from the base and clasp the stem."
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.3,
+      "height_m": 0.76,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 9,
+      "blocks_movement": true,
+      "hides_player": false,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "bean_bush",
@@ -784,7 +1109,20 @@
     "research_gaps": [
       "determinate vs indeterminate growth habit from a primary source",
       "pod colour variants (yellow wax, purple)"
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.3,
+      "height_m": 0.51,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 9,
+      "blocks_movement": false,
+      "hides_player": false,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "bean_pole",
@@ -815,7 +1153,20 @@
     ],
     "corrections": [
       "Pole beans have no tendrils; they climb by twining stems. Renderer profile corrected."
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.3,
+      "height_m": 2.44,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 9,
+      "blocks_movement": true,
+      "hides_player": true,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "pea",
@@ -846,7 +1197,20 @@
     ],
     "corrections": [
       "Large leaf-like stipules added; they were missing from the profile."
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.15,
+      "height_m": 1.22,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 36,
+      "blocks_movement": true,
+      "hides_player": true,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "squash_summer",
@@ -874,7 +1238,20 @@
     "research_gaps": [
       "bush vs vining habit from a primary source",
       "powdery mildew decline photographs"
-    ]
+    ],
+    "footprint": {
+      "spread_m": 1.22,
+      "height_m": 0.76,
+      "tiles": [
+        2,
+        2
+      ],
+      "per_tile": 1,
+      "blocks_movement": true,
+      "hides_player": false,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "squash_winter",
@@ -902,7 +1279,20 @@
     ],
     "research_gaps": [
       "butternut (C. moschata) and acorn (C. pepo) variants"
-    ]
+    ],
+    "footprint": {
+      "spread_m": 2.44,
+      "height_m": 0.61,
+      "tiles": [
+        3,
+        3
+      ],
+      "per_tile": 1,
+      "blocks_movement": true,
+      "hides_player": false,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "cucumber",
@@ -930,7 +1320,20 @@
     ],
     "research_gaps": [
       "gynoecious (all-female) cultivar flowering pattern"
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.61,
+      "height_m": 1.83,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 1,
+      "blocks_movement": true,
+      "hides_player": true,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "kale",
@@ -958,7 +1361,20 @@
     ],
     "research_gaps": [
       "lacinato (Tuscan) leaf texture photographs"
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.46,
+      "height_m": 0.61,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 4,
+      "blocks_movement": true,
+      "hides_player": false,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "cabbage",
@@ -985,7 +1401,20 @@
     ],
     "research_gaps": [
       "red and savoy cabbage textures"
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.61,
+      "height_m": 0.46,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 1,
+      "blocks_movement": false,
+      "hides_player": false,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "broccoli",
@@ -1012,7 +1441,20 @@
     ],
     "research_gaps": [
       "primary flora treatment for the Italica group specifically"
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.46,
+      "height_m": 0.76,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 4,
+      "blocks_movement": true,
+      "hides_player": false,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "radish",
@@ -1043,7 +1485,20 @@
     ],
     "corrections": [
       "Radish flowers are white to pale violet with dark veins, not yellow; renderer profile corrected."
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.08,
+      "height_m": 0.15,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 81,
+      "blocks_movement": false,
+      "hides_player": false,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "strawberry",
@@ -1071,7 +1526,20 @@
     ],
     "research_gaps": [
       "day-neutral vs June-bearing flowering"
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.46,
+      "height_m": 0.2,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 4,
+      "blocks_movement": false,
+      "hides_player": false,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "raspberry",
@@ -1102,7 +1570,20 @@
     ],
     "corrections": [
       "Leaves are compound with 3–7 leaflets; the primocane/floricane distinction recorded."
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.61,
+      "height_m": 1.52,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 1,
+      "blocks_movement": true,
+      "hides_player": true,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "apple",
@@ -1131,7 +1612,20 @@
     "research_gaps": [
       "rootstock-specific canopy dimensions",
       "species-keyed tree constructor (not yet implemented)"
-    ]
+    ],
+    "footprint": {
+      "spread_m": 4.57,
+      "height_m": 4.57,
+      "tiles": [
+        5,
+        5
+      ],
+      "per_tile": 1,
+      "blocks_movement": true,
+      "hides_player": true,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "pear",
@@ -1158,7 +1652,20 @@
     ],
     "research_gaps": [
       "species-keyed tree constructor (not yet implemented)"
-    ]
+    ],
+    "footprint": {
+      "spread_m": 3.96,
+      "height_m": 4.27,
+      "tiles": [
+        4,
+        4
+      ],
+      "per_tile": 1,
+      "blocks_movement": true,
+      "hides_player": true,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "peach",
@@ -1185,7 +1692,20 @@
     ],
     "research_gaps": [
       "species-keyed tree constructor (not yet implemented)"
-    ]
+    ],
+    "footprint": {
+      "spread_m": 3.66,
+      "height_m": 3.66,
+      "tiles": [
+        4,
+        4
+      ],
+      "per_tile": 1,
+      "blocks_movement": true,
+      "hides_player": true,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "pothos",
@@ -1213,7 +1733,20 @@
     ],
     "research_gaps": [
       "flora-level description (no regional flora treatment found)"
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.61,
+      "height_m": 3.05,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 1,
+      "blocks_movement": true,
+      "hides_player": true,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "snake_plant",
@@ -1244,7 +1777,20 @@
     ],
     "corrections": [
       "Name updated: Sansevieria is now included in Dracaena (Dracaena trifasciata)."
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.3,
+      "height_m": 0.91,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 9,
+      "blocks_movement": true,
+      "hides_player": false,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "monstera",
@@ -1272,7 +1818,20 @@
     ],
     "research_gaps": [
       "juvenile-to-adult leaf series with sizes"
-    ]
+    ],
+    "footprint": {
+      "spread_m": 1.22,
+      "height_m": 2.44,
+      "tiles": [
+        2,
+        2
+      ],
+      "per_tile": 1,
+      "blocks_movement": true,
+      "hides_player": true,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "peace_lily",
@@ -1300,7 +1859,20 @@
     ],
     "research_gaps": [
       "leaf and petiole measurements from a flora"
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.61,
+      "height_m": 0.61,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 1,
+      "blocks_movement": true,
+      "hides_player": false,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "spider_plant",
@@ -1331,7 +1903,20 @@
     ],
     "corrections": [
       "The 'runners' are inflorescence stems that carry flowers and plantlets, not stolons."
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.61,
+      "height_m": 0.3,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 1,
+      "blocks_movement": false,
+      "hides_player": false,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "corn_sweet",
@@ -1358,7 +1943,20 @@
     ],
     "research_gaps": [
       "sweet corn ear dimensions"
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.46,
+      "height_m": 2.13,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 4,
+      "blocks_movement": true,
+      "hides_player": true,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "lettuce",
@@ -1388,7 +1986,20 @@
     ],
     "corrections": [
       "Lettuce heads are small and all-ligulate (yellow), not daisy-like with a dark disc; renderer profile corrected."
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.25,
+      "height_m": 0.25,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 9,
+      "blocks_movement": false,
+      "hides_player": false,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "spinach",
@@ -1419,7 +2030,20 @@
     ],
     "corrections": [
       "Family: Chenopodiaceae is now included in Amaranthaceae (APG IV)."
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.2,
+      "height_m": 0.2,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 16,
+      "blocks_movement": false,
+      "hides_player": false,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "chard",
@@ -1446,7 +2070,20 @@
     ],
     "research_gaps": [
       "primary flora treatment for the Cicla group specifically"
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.3,
+      "height_m": 0.46,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 9,
+      "blocks_movement": false,
+      "hides_player": false,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "beet",
@@ -1473,7 +2110,20 @@
     ],
     "research_gaps": [
       "golden and Chioggia variants"
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.15,
+      "height_m": 0.3,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 36,
+      "blocks_movement": false,
+      "hides_player": false,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "asparagus",
@@ -1500,7 +2150,20 @@
     ],
     "research_gaps": [
       "spear diameter by crown age"
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.61,
+      "height_m": 1.52,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 1,
+      "blocks_movement": true,
+      "hides_player": true,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "rhubarb",
@@ -1528,7 +2191,20 @@
     ],
     "research_gaps": [
       "name usage: Rheum × hybridum vs R. × rhabarbarum differs between sources"
-    ]
+    ],
+    "footprint": {
+      "spread_m": 1.22,
+      "height_m": 0.91,
+      "tiles": [
+        2,
+        2
+      ],
+      "per_tile": 1,
+      "blocks_movement": true,
+      "hides_player": false,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "blueberry",
@@ -1555,7 +2231,20 @@
     ],
     "research_gaps": [
       "cultivar heights"
-    ]
+    ],
+    "footprint": {
+      "spread_m": 1.52,
+      "height_m": 1.83,
+      "tiles": [
+        2,
+        2
+      ],
+      "per_tile": 1,
+      "blocks_movement": true,
+      "hides_player": true,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "marigold_french",
@@ -1585,7 +2274,20 @@
     ],
     "corrections": [
       "Name: Flora of China includes French marigolds (T. patula) in Tagetes erecta."
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.25,
+      "height_m": 0.3,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 9,
+      "blocks_movement": false,
+      "hides_player": false,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "sunflower",
@@ -1613,7 +2315,20 @@
     ],
     "research_gaps": [
       "branching ornamental cultivars"
-    ]
+    ],
+    "footprint": {
+      "spread_m": 0.61,
+      "height_m": 2.44,
+      "tiles": [
+        1,
+        1
+      ],
+      "per_tile": 1,
+      "blocks_movement": true,
+      "hides_player": true,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "fig",
@@ -1641,7 +2356,20 @@
     ],
     "research_gaps": [
       "species-keyed tree constructor (not yet implemented)"
-    ]
+    ],
+    "footprint": {
+      "spread_m": 3.05,
+      "height_m": 3.05,
+      "tiles": [
+        3,
+        3
+      ],
+      "per_tile": 1,
+      "blocks_movement": true,
+      "hides_player": true,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   },
   {
     "id": "lemon_meyer",
@@ -1669,6 +2397,19 @@
     ],
     "research_gaps": [
       "leaf dimensions from a flora treatment of Meyer specifically"
-    ]
+    ],
+    "footprint": {
+      "spread_m": 1.22,
+      "height_m": 1.83,
+      "tiles": [
+        2,
+        2
+      ],
+      "per_tile": 1,
+      "blocks_movement": true,
+      "hides_player": true,
+      "anchor": "base centre",
+      "source": "derived from plants.js mature_height_in / mature_spread_in"
+    }
   }
 ]

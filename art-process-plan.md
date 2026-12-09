@@ -110,7 +110,9 @@ A robin entry will hold only what makes it a robin. Wings, feather tracts and bi
 
 ## 5. Info card (one per asset)
 
-Laid out like Euclid's blueprint title block: id and name; kind or family; states; sizes checked; palette ramps; assembly pattern; textures; variation controls; research entries used (with depth); sources; used by; version; last checked; known issues.
+Laid out like Euclid's blueprint title block: id and name; kind or family; states; sizes checked; **footprint**; palette ramps; assembly pattern; textures; variation controls; research entries used (with depth); sources; used by; version; last checked; known issues.
+
+**Footprint** (added 8 Dec 2026, for tile worlds such as the Balance RPG's isometric view; 1 tile = 1 m): mature spread and height in metres, the tiles its base covers, how many fit in one tile, whether it blocks movement, whether it can hide the player (so the game fades it), and the anchor (base centre). `tools/footprint.py` derives it from the recorded mature height and spread; the 3D engine will measure it from the grown model.
 
 ---
 
