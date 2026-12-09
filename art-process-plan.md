@@ -110,7 +110,9 @@ A robin entry will hold only what makes it a robin. Wings, feather tracts and bi
 
 ## 5. Info card (one per asset)
 
-Laid out like Euclid's blueprint title block: id and name; kind or family; states; sizes checked; palette ramps; assembly pattern; textures; variation controls; research entries used (with depth); sources; used by; version; last checked; known issues.
+Laid out like Euclid's blueprint title block: id and name; kind or family; states; sizes checked; **footprint**; palette ramps; assembly pattern; textures; variation controls; research entries used (with depth); sources; used by; version; last checked; known issues.
+
+**Footprint** (added 8 Dec 2026, for tile worlds such as the Balance RPG's isometric view; 1 tile = 1 m): mature spread and height in metres, the tiles its base covers, how many fit in one tile, whether it blocks movement, whether it can hide the player (so the game fades it), and the anchor (base centre). `tools/footprint.py` derives it from the recorded mature height and spread; the 3D engine will measure it from the grown model.
 
 ---
 
@@ -123,3 +125,5 @@ Laid out like Euclid's blueprint title block: id and name; kind or family; state
    - Euclid corridor floors;
    - moving the other game.html art into art-assets;
    - a new subject.
+4. **Wireframes for open-world RPGs** (8 Dec 2026, first user: the Balance RPG). General cases first, story later, in mobile and browser layouts: the isometric chunk (2:1 tiles, 1 tile = 1 m, fixed camera, Stardew-style height levels, draw order, footprints, camera view and chunk loading), title page (New game, Load game), inventory; then 3D diagrams (terrain, models, materials, lighting, atmosphere, camera, frustum and occlusion culling, LOD, chunks, streaming), then a live 3D demo.
+5. **Relationship map builder** (8 Dec 2026): a tool on the site for drawing how a game's systems connect, saved as data the game can read. First: how the **currencies** interact (what converts into what, what Magic costs in Grime), how the **quests** unlock one another (the Balance RPG's Quests tab and Miro quest flow are the first data), and the **skill trees**. Character friendships come later. Works for any project.
