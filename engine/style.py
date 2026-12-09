@@ -73,14 +73,14 @@ def edges(p, depth_jump=1.5, crease=0.45):
     return e
 
 
-def naturalist_plate(p, light_strength=0.5, ambient=0.62, ao_strength=0.55, edge_dark=0.58, background="paper"):
+def naturalist_plate(p, light_strength=0.5, ambient=0.62, ao_strength=0.55, edge_dark=0.58, background="paper", light_blur=1.2):
     """Soft upper-left light as a gentle gradient, a soft core shadow from occlusion, crisp
     closed shapes, and a thin edge in each part's own darker colour - never black."""
     alb = to_srgb(p["albedo"])
     # irradiance relative to albedo: how much light reaches the surface
     irr = lum(p["direct"]) / np.maximum(lum(p["albedo"]), 1e-4)
     irr = np.clip(irr / 2.2, 0, 1)
-    irr = blur(irr, 1.2)  # soften: a gradient, not hard cel shadow
+    irr = blur(irr, light_blur)  # soften: a gradient, not hard cel shadow (less when leaves are only a few pixels)
     ao = np.clip(p["ao"], 0, 1) ** ao_strength
     shade = (ambient + light_strength * irr) * (0.55 + 0.45 * ao)
     if p.get("mat") is not None:
@@ -135,8 +135,13 @@ def shadow_silhouette(p, rim_colour=(0.75, 0.85, 1.0)):
 STYLES = {"plate": naturalist_plate, "shadow": shadow_silhouette}
 
 
-def render_style(passes, style, background="paper"):
+def render_style(passes, style, background="paper", px_per_cm=None):
     if style == "plate":
+        if px_per_cm is not None and px_per_cm < 1.0:
+            # a big plant drawn small (a tree as a game sprite): each leaf is a pixel or two, so the
+            # usual softening would average the light away. Keep the light sharper and stronger, so
+            # the canopy still shows its sunlit and shaded masses.
+            return naturalist_plate(passes, background=background, light_blur=0.4, light_strength=0.7, ao_strength=0.8)
         return naturalist_plate(passes, background=background)
     return STYLES[style](passes)
 
