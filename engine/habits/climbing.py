@@ -134,7 +134,7 @@ def free_coil(base, d, length, young, rng):
 
 
 # --------------------------------------------------------------------------- growth
-def grow(P, day, seed=7, setting="ground", dead=False):
+def grow(P, day, seed=7, setting="ground", dead=False, env=None):
     rng = random.Random(seed)
     H, G, Lf, Fl = P["habit"], P["growth"], P["leaf"], P["flower"]
     net = Net(P["support"])

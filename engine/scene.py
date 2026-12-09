@@ -86,7 +86,7 @@ def _material(name, part, rough=0.55, sss=0.0, sheen=0.0, backface=None, veins=N
 
 def _mesh_object(name, verts, faces, colours, material, index, smooth=True, uvs=None):
     me = bpy.data.meshes.new(name)
-    me.from_pydata([tuple(map(float, v)) for v in verts], [], faces)
+    me.from_pydata(np.asarray(verts, np.float32).reshape(-1, 3), [], faces)
     me.update()
     if uvs is not None:
         layer = me.uv_layers.new(name="UVMap")
@@ -99,8 +99,7 @@ def _mesh_object(name, verts, faces, colours, material, index, smooth=True, uvs=
     flat = np.concatenate([lin, np.ones((len(lin), 1))], axis=1).ravel()
     attr.data.foreach_set("color", flat)
     if smooth:
-        for p in me.polygons:
-            p.use_smooth = True
+        me.polygons.foreach_set("use_smooth", np.ones(len(me.polygons), bool))
     ob = bpy.data.objects.new(name, me)
     ob.data.materials.append(material)
     ob.pass_index = index
@@ -312,22 +311,30 @@ def mesh_fast(name, V, F, C, material, index, smooth=True):
 
 
 class MeshBatch:
-    """Collects many small parts into one Blender object (one object index), for speed."""
+    """Collects many small parts into one Blender object (one object index), for speed.
+    Parts are kept as compact numpy chunks: a big scene holds millions of vertices."""
 
     def __init__(self):
-        self.v, self.f, self.c, self.uv = [], [], [], []
+        self.v, self.c, self.uv, self.f = [], [], [], []
+        self.n = 0
 
     def add(self, verts, faces, cols, uvs=None):
-        o = len(self.v)
-        self.v += list(verts)
-        self.f += [tuple(i + o for i in fc) for fc in faces]
-        self.c += list(cols)
-        self.uv += list(uvs) if uvs is not None else [(0.5, 0.5)] * len(verts)
+        if len(verts) == 0:
+            return
+        V = np.asarray(verts, np.float32).reshape(-1, 3)
+        self.v.append(V)
+        self.c.append(np.asarray(cols, np.float32).reshape(-1, 3))
+        self.uv.append(np.asarray(uvs, np.float32).reshape(-1, 2) if uvs is not None else np.full((len(V), 2), 0.5, np.float32))
+        o = self.n
+        self.f += [tuple(int(i) + o for i in fc) for fc in faces]
+        self.n += len(V)
 
     def emit(self, name, material, index, smooth=True):
-        if not self.v:
+        if not self.n:
             return None
-        return _mesh_object(name, self.v, self.f, self.c, material, index, smooth=smooth, uvs=self.uv)
+        V, C, UV = np.concatenate(self.v), np.concatenate(self.c), np.concatenate(self.uv)
+        self.v = self.c = self.uv = None
+        return _mesh_object(name, V, self.f, C, material, index, smooth=smooth, uvs=UV)
 
 
 def tube_geometry(pts, radii, colour_fn, sides=8, cap=True):
@@ -593,8 +600,7 @@ def _pot(cfg, mats):
     _mesh_object("soil", sv, sf, [np.array([0.28, 0.20, 0.13])] * len(sv), mats["soil"], 2, smooth=False)
 
 
-def build_and_render(P, plant, out_exr, res=1024, samples=48, seed=7):
-    rng = random.Random(seed * 101 + int(plant["day"]))
+def setup(res, aspect, samples):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
@@ -603,18 +609,31 @@ def build_and_render(P, plant, out_exr, res=1024, samples=48, seed=7):
     sc.cycles.use_denoising = True
     sc.cycles.max_bounces = 4
     sc.render.film_transparent = True
-    aspect = P["presentation"]["camera"].get("aspect", 1.0)
     sc.render.resolution_x = int(round(res * aspect))
     sc.render.resolution_y = res
     sc.view_settings.view_transform = "Standard"
 
-    pres = P["presentation"]
+
+def build_subject(P, plant, rng, offset=(0.0, 0.0, 0.0), index_offset=0):
+    """Build one subject's geometry; in a composed scene it is moved to its place and its part
+    ids are shifted so parts of different subjects never share an id."""
+    before = set(bpy.data.objects)
     kind = P["habit"]["type"]
     if kind != "trailing":
         import importlib
         importlib.import_module(f"habits.{kind}").build(P, plant, rng)
     else:
         _build_trailing(P, plant, rng)
+    for ob in bpy.data.objects:
+        if ob not in before:
+            ob.location = (ob.location[0] + offset[0], ob.location[1] + offset[1], ob.location[2] + offset[2])
+            ob.pass_index += index_offset
+
+
+def build_and_render(P, plant, out_exr, res=1024, samples=48, seed=7):
+    rng = random.Random(seed * 101 + int(plant["day"]))
+    setup(res, P["presentation"]["camera"].get("aspect", 1.0), samples)
+    build_subject(P, plant, rng)
     _camera_light_render(P, out_exr)
     return {"objects": len(bpy.data.objects)}
 

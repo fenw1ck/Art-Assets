@@ -133,21 +133,22 @@ def _nodes_for(P, shoot, day, rng_shoot):
     return out
 
 
-def grow(P, day, seed=7, setting="pot", dead=False):
-    """Grow a subject with the generator for its habit (habits/<type>.py); trailing is built in."""
+def grow(P, day, seed=7, setting="pot", dead=False, env=None):
+    """Grow a subject with the generator for its habit (habits/<type>.py); trailing is built in.
+    env: optional environment (compose.Env) whose obstacles the growth must respect."""
     kind = P["habit"]["type"]
     if kind != "trailing":
         import importlib
-        return importlib.import_module(f"habits.{kind}").grow(P, day, seed, setting, dead)
-    return grow_trailing(P, day, seed, setting, dead)
+        return importlib.import_module(f"habits.{kind}").grow(P, day, seed, setting, dead, env=env)
+    return grow_trailing(P, day, seed, setting, dead, env)
 
 
-def grow_trailing(P, day, seed=7, setting="pot", dead=False):
+def grow_trailing(P, day, seed=7, setting="pot", dead=False, env=None):
     """dead: the plant was killed (an annual's frost): it keeps its last shape but collapses,
     every leaf shrivels and browns, flowers are gone and only dry fruit remains."""
     rng = random.Random(seed)
     plan = _shoot_plan(P, rng)
-    pot = setting_for(P, setting)
+    pot = env if env is not None else setting_for(P, setting)
     H, G, Lf, Fl = P["habit"], P["growth"], P["leaf"], P["flower"]
     plant = {"subject": P["id"], "day": day, "seed": seed, "setting": setting, "dead": dead,
              "shoots": [], "leaves": [], "flowers": [], "apexes": []}

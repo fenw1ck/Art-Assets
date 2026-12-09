@@ -53,7 +53,7 @@ def sites(R, spacing, seed):
     return out
 
 
-def grow(P, day, seed=7, setting="ground", dead=False):
+def grow(P, day, seed=7, setting="ground", dead=False, env=None):
     Hb, Lf, M, S = P["habit"], P["leaf"], P["male"], P["sporophyte"]
     R = Hb["colony_radius"]
     plant = {"subject": P["id"], "day": day, "seed": seed, "setting": setting, "dead": dead, "habit": "colony",
@@ -62,6 +62,8 @@ def grow(P, day, seed=7, setting="ground", dead=False):
                            "felt": day < 120}}
     ph = math.radians(Lf["phyllotaxis_degrees"])
     for sid, (x, y, rr, a, b, c, e) in enumerate(sites(R, Hb["shoot_spacing"], seed)):
+        if env is not None and env.inside(np.array([x, y, 1.0]), 0.3):
+            continue
         birth = 18 + Hb["shoot_birth_spread_days"] * rr ** 1.4 + 28 * a
         age = day - birth
         hmax = lerp(Hb["shoot_height"][1], Hb["shoot_height"][0] * 0.75, rr ** 2) * (0.85 + 0.25 * b)
@@ -183,40 +185,58 @@ def build(P, plant, rng):
     # protonema felt / colony base mat
     pr = plant["protonema"]
     R = pr["radius"]
-    S_ = 90
-    verts, cols = [(0, 0, 0.03)], [np.array(Lf["colour_protonema"])]
-    faces = []
-    base_c = np.array(Lf["colour_protonema"]) * 0.8 if pr["felt"] else np.array(Lf["colour_old"]) * 0.75
-    if dead:
-        base_c = np.array(Lf["colour_dry"]) * 0.85
-    for ring in range(1, 7):
-        for j in range(S_):
-            th = 2 * math.pi * j / S_
-            rag = 0.08 * (math.sin(7 * th + plant["seed"]) + math.sin(11 * th + 2 * plant["seed"])) * ring / 6
-            rr = R * ring / 6 * (1 + 0.1 * math.sin(4 * th + plant["seed"]) + 0.06 * math.sin(9 * th)) * (1 - rag)
-            verts.append((rr * math.cos(th), rr * math.sin(th), 0.02 + 0.015 * rng.random()))
-            cols.append(base_c * (0.7 + 0.4 * rng.random()))  # a felt of threads: blotchy, not a solid sheet
-    for j in range(S_):
-        faces.append((0, 1 + j, 1 + (j + 1) % S_))
-    for ring in range(1, 6):
-        for j in range(S_):
-            a = 1 + (ring - 1) * S_ + j
-            b = 1 + (ring - 1) * S_ + (j + 1) % S_
-            faces.append((a, a + S_, b + S_, b))
-    scene._mesh_object("felt", verts, faces, cols, mats["soil"], 3, smooth=False)
-    if pr["felt"]:  # protonema: branched green threads creeping out over the soil from the felt's edge
-        th_b = scene.MeshBatch()
-        for k in range(420):
+
+    def disc(cx, cy, r, z, col_fn, n=40, wob=0.12, seed=0):
+        V, C, F = [(cx, cy, z)], [col_fn(0)], []
+        for j in range(n):
+            th = 2 * math.pi * j / n
+            rr = r * (1 + wob * (math.sin(5 * th + seed) + 0.6 * math.sin(9 * th + 2 * seed)))
+            V.append((cx + rr * math.cos(th), cy + rr * math.sin(th), z))
+            C.append(col_fn(1))
+            F.append((0, 1 + j, 1 + (j + 1) % n))
+        return V, F, C
+
+    if pr["felt"]:
+        # bare damp soil first: the protonema is a thin haze of threads lying on it
+        soil_c = np.array([0.33, 0.24, 0.16])
+        sb = scene.MeshBatch()
+        sb.add(*disc(0, 0, R * 1.35, 0.01, lambda e: soil_c * (1.0 - 0.12 * e), 64, 0.08, plant["seed"]))
+        for k in range(26):  # crumbs and darker damp patches
+            a, r_ = rng.uniform(0, 6.283), R * 1.25 * math.sqrt(rng.random())
+            sb.add(*disc(r_ * math.cos(a), r_ * math.sin(a), rng.uniform(.15, .5), 0.015,
+                         lambda e, s=rng.uniform(.75, 1.15): soil_c * s, 12, 0.2, k))
+        sb.emit("soil", mats["soil"], 2, smooth=False)
+        # the felt: overlapping translucent-looking green blotches, densest at the centre, broken at the edge
+        fb = scene.MeshBatch()
+        green = np.array(Lf["colour_protonema"])
+        for k in range(70):
             a = rng.uniform(0, 6.283)
-            r0 = R * rng.uniform(0.55, 1.0)
-            p = np.array([r0 * math.cos(a), r0 * math.sin(a), 0.03])
-            d = np.array([math.cos(a + rng.uniform(-.7, .7)), math.sin(a + rng.uniform(-.7, .7)), 0.0])
+            r_ = R * 0.95 * rng.random() ** 0.8
+            size = rng.uniform(.25, .75) * (1.2 - 0.6 * r_ / max(R, 1e-6))
+            mix = r_ / max(R, 1e-6)
+            fb.add(*disc(r_ * math.cos(a), r_ * math.sin(a), size, 0.02 + 0.004 * (k % 5),
+                         lambda e, g=green * rng.uniform(.75, 1.1), m=mix: g * (1 - 0.25 * e) * (1 - 0.15 * m) + soil_c * 0.15 * e,
+                         16, 0.1, k))
+        fb.emit("felt", mats["soil"], 3, smooth=False)
+        th_b = scene.MeshBatch()  # branched threads creeping over the soil beyond the felt
+        for k in range(1400):
+            a = rng.uniform(0, 6.283)
+            r0 = R * rng.uniform(0.1, 1.05)
+            p = np.array([r0 * math.cos(a), r0 * math.sin(a), 0.035])
+            d = np.array([math.cos(a + rng.uniform(-.9, .9)), math.sin(a + rng.uniform(-.9, .9)), 0.0])
             pts = [p]
-            for j in range(5):
-                d = unit(d + np.array([rng.uniform(-.5, .5), rng.uniform(-.5, .5), 0]))
-                pts.append(pts[-1] + d * rng.uniform(.08, .16))
-            th_b.add(*scene.tube_geometry(np.array(pts), np.full(len(pts), 0.012), lambda t, a_: base_c * (1.1 - .2 * t), 3))
+            for j in range(4):
+                d = unit(d + np.array([rng.uniform(-.6, .6), rng.uniform(-.6, .6), 0]))
+                pts.append(pts[-1] + d * rng.uniform(.05, .12))
+            g = green * rng.uniform(.8, 1.25)
+            th_b.add(*scene.tube_geometry(np.array(pts), np.full(len(pts), 0.01), lambda t, a_, g=g: g * (1.05 - .25 * t), 3))
         th_b.emit("protonema", mats["soil"], 4)
+    else:
+        # under an established colony: a dark mat of rhizoids and old stems
+        base_c = np.array(Lf["colour_dry"]) * 0.7 if dead else np.array(Lf["colour_old"]) * 0.75
+        mb = scene.MeshBatch()
+        mb.add(*disc(0, 0, R, 0.03, lambda e: base_c * (1 - 0.15 * e), 90, 0.08, plant["seed"]))
+        mb.emit("felt", mats["soil"], 3, smooth=False)
     ph = math.radians(Lf["phyllotaxis_degrees"])
     sheath, awn = np.array(Lf["colour_sheath"]), np.array(Lf["colour_awn"])
     sheath = sheath * 0.45 + np.array(Lf["colour_top"]) * 0.55  # the sheath clasps the stem: mostly hidden, only a golden tinge shows
@@ -225,7 +245,7 @@ def build(P, plant, rng):
         h = s["height"]
         L = next(l for l in plant["leaves"] if l["shoot"] == s["id"])["leaf"]
         b = scene.MeshBatch()
-        sc = np.array(Lf["colour_old"]) * 0.8
+        sc = np.array(Lf["colour_old"]) * 0.8 if h > 1.2 else np.array(Lf["colour_young"]) * 0.85  # a new bud is green to the base
         b.add(*scene.tube_geometry(pts, np.full(len(pts), Hb["stem_radius"]), lambda t, a: sc, 5))
         # leaf insertions from the base to the tip
         cum = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(pts, axis=0), axis=1))])

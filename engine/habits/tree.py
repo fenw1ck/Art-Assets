@@ -74,7 +74,7 @@ def _at(pts, t):
     return pts[i] + (pts[i + 1] - pts[i]) * f, unit(pts[i + 1] - pts[i])
 
 
-def grow(P, day, seed=7, setting="ground", dead=False):
+def grow(P, day, seed=7, setting="ground", dead=False, env=None):
     T, Lf = P["tree"], P["leaf"]
     Y = day / 365.0
     H = T["start_height"] + (T["height_max"] - T["start_height"]) * (1 - math.exp(-Y / T["height_tau_years"]))
@@ -432,3 +432,16 @@ def build(P, plant, rng):
             C = np.repeat(lc[None] * np.array([rng.uniform(.8, 1.1) for _ in range(n)])[:, None], 5, 0) if False else \
                 np.repeat((lc[None, :] * np.array([[rng.uniform(.75, 1.1)] for _ in range(n)])), 5, axis=0)
             scene.mesh_fast("litter", V.reshape(-1, 3), F, C, mats["litter"], 4, smooth=False)
+
+
+def obstacles(plant):
+    """The trunk as a solid for other subjects' growth: radius(z) with the root flare."""
+    tr = next(s for s in plant["shoots"] if s["order"] == 0)
+    pts = np.array(tr["points"])
+    r0 = tr["radius"][0]
+    zs, rs = pts[:, 2], np.array(tr["radius"])
+
+    def radius(z):
+        r = float(np.interp(z, zs, rs)) if z <= zs[-1] else 0.0
+        return r * (1 + 0.55 * math.exp(-max(z, 0) / (r0 * 1.4))) if r > 0 else 0.0
+    return [{"x": float(pts[0][0]), "y": float(pts[0][1]), "top": float(zs[-1]), "radius": radius}]

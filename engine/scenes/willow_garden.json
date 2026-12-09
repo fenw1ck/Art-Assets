@@ -1,0 +1,83 @@
+{
+  "id": "willow_garden",
+  "title": "Weeping willow with nasturtiums and haircap moss at its foot",
+  "notes": "First composed scene. The willow's trunk and root flare are an obstacle for everything planted around it: nasturtium stems trail over and around it, moss does not grow inside it. Haircap patches break up the line between the roots and the nasturtiums. Bark moss (Hypnum cupressiforme) on the trunk comes next, with its own habit.",
+  "camera": {
+    "elevation_degrees": 9,
+    "azimuth_degrees": -18,
+    "aspect": 1.45
+  },
+  "light": {
+    "sun_elevation_degrees": 50,
+    "sun_azimuth_degrees": -45
+  },
+  "res": 1500,
+  "samples": 32,
+  "subjects": [
+    {
+      "subject": "weeping_willow",
+      "stage": "mature",
+      "seed": 7,
+      "at": [
+        0,
+        0
+      ]
+    },
+    {
+      "ring": {
+        "subject": "haircap_moss",
+        "stage": "mature",
+        "count": 6,
+        "radius": [
+          38,
+          62
+        ],
+        "seed": 21,
+        "overrides": {
+          "habit": {
+            "colony_radius": 16,
+            "shoot_spacing": 0.85
+          },
+          "leaf": {
+            "spacing_green": 0.26,
+            "spacing_old": 0.6
+          }
+        }
+      }
+    },
+    {
+      "ring": {
+        "subject": "nasturtium",
+        "stage": "mature",
+        "count": 8,
+        "radius": [
+          82,
+          112
+        ],
+        "seed": 11
+      }
+    },
+    {
+      "ring": {
+        "subject": "haircap_moss",
+        "stage": "mature",
+        "count": 4,
+        "radius": [
+          125,
+          160
+        ],
+        "seed": 41,
+        "overrides": {
+          "habit": {
+            "colony_radius": 13,
+            "shoot_spacing": 0.85
+          },
+          "leaf": {
+            "spacing_green": 0.26,
+            "spacing_old": 0.6
+          }
+        }
+      }
+    }
+  ]
+}
