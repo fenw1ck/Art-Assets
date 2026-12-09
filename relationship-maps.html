@@ -87,8 +87,8 @@ const ECONOMY={
   {id:'Socialising',label:'Gifts and visits',kind:'control',x:880,y:600,init:1,max:10},
   {id:'Repairs',label:'Home repairs',kind:'control',x:900,y:410,init:1,max:10},
   {id:'Ecosystem',label:'Ecosystem',kind:'stock',x:330,y:60,init:80,min:0,max:100,growth:0.03,threshold:20,decay:0},
-  {id:'Items',label:'Items',kind:'stock',x:330,y:250,init:20,min:0,max:999,decay:0.02},
-  {id:'Money',label:'Money',kind:'stock',x:330,y:430,init:50,min:0,max:1e9,inflow:'-2'},
+  {id:'Items',label:'Items',kind:'stock',x:330,y:250,init:20,min:0,max:999,decay:0.02,inflow:'-Math.max(0, Items-120)*0.06'},
+  {id:'Money',label:'Money',kind:'stock',x:330,y:430,init:50,min:0,max:1e9,inflow:'-2 - Money*0.004'},
   {id:'Tools',label:'Tool quality',kind:'stock',x:120,y:560,init:1,min:0.5,max:6,decay:0},
   {id:'Knowledge',label:'Knowledge',kind:'stock',x:600,y:60,init:0,min:0,max:100},
   {id:'Grime',label:'Grime',kind:'stock',x:620,y:250,init:2,min:0,max:400,inflow:'t<322 ? 0.25 : 0.8'},
@@ -117,12 +117,17 @@ const ECONOMY={
   {from:'Grime',to:'Ecosystem',type:'effect',sign:'-',name:'Grime harms land and animals',amount:'Grime*0.0015*Ecosystem/100*3'},
   {from:'Grime',to:'Happiness',type:'effect',sign:'-',name:'Grime nearby',amount:'Grime*0.0025'},
   {from:'Grime',to:'Ally',type:'effect',sign:'-',name:'Grime contact costs Ally',amount:'Grime*0.0015'},
-  {from:'Remediation',to:'Grime',type:'effect',sign:'-',name:'remediation (allies help)',amount:'Remediation*2*(1+Ally/100)',mods:'Ally:-'}]};
+  {from:'Remediation',to:'Grime',type:'effect',sign:'-',name:'remediation (allies help)',amount:'Remediation*2*(1+Ally/100)',mods:'Ally:-'},
+  {from:'Ally',to:'TownHealth',type:'move',sign:'+',name:'favours: allies help the town',amount:'Ally > 50 ? (Ally-50)*0.05 : 0',cost:'1',gain:'0.15'}]};
+/* (9 Dec 2026) tuned from the strategy check: Ally has somewhere to go (favours above 50 become town health), items
+   beyond what storage holds (about 120) spoil at 6% a day, and upkeep grows with wealth (0.4% of money a day on top of
+   the flat 2). Result: the balanced player scores best (20.7; mostly gifts 19.2, was 24.6 over 22.6), Ally no longer
+   caps, items settle near 210 instead of 500, money settles. */
 
 let M=load()||clone(ECONOMY),sel=null,linking=null;
 function clone(o){return JSON.parse(JSON.stringify(o))}
-function load(){try{const s=localStorage.getItem('relmap-economy');return s?JSON.parse(s):null}catch(e){return null}}
-function save(){try{localStorage.setItem('relmap-economy',JSON.stringify(M))}catch(e){}}
+function load(){try{const s=localStorage.getItem('relmap-economy-v2');return s?JSON.parse(s):null}catch(e){return null}}
+function save(){try{localStorage.setItem('relmap-economy-v2',JSON.stringify(M))}catch(e){}}
 const node=id=>M.nodes.find(n=>n.id==id);
 
 /* ---------- drawing the map ---------- */
