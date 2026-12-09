@@ -68,9 +68,11 @@ Every new piece of art follows the style for its category. Read the rules before
 | Architecture (rooms, halls, doors, the temple) | **9 · The sublime: monumental halls**: vast colonnades in golden mist, soaring arches, great steps, light shafts, grandeur | `drafts/manticore-crafted.html` #9 |
 | Objects (furniture, items, chests, tools) | **2 · Tree of Life, carved and inlaid**: warm wood relief, grain, carved bevel light, organic branching ornament | the tree-of-life bed; drafts #2 |
 | Plants | **1 · Naturalist's plate**: exact botany, crisp shapes, soft light, a thin same-colour edge, fine true detail | the mint (`drawMint`); drafts #1 |
-| Mythical creatures | **The shadow style** (black and white): back-lit silhouettes on `ENGINE.skeleton` (below). Leave them alone. | `creatures.js` |
+| Mythical creatures | **The shadow style** (black and white): back-lit silhouettes on `ENGINE.skeleton` (below). Leave the drawing alone; since 8 Dec 2026 they can be drawn as parallax layers (`o.par`, owner's request). | `creatures.js` |
 
 Existing art moves over when it is next worked on: the plants mostly match already; the rooms and objects don't yet.
+
+**Colour: the 60-30-10 rule for scenes (owner, 8 Dec 2026).** Every scene (a room, a screen, a card) is planned in three parts by area: about **60% a dominant colour** (walls, floor, the room's base: calm, low contrast), **30% a secondary colour** (furniture, large fixtures, panels), and **10% an accent** (what the eye should go to: a door to open, an item, a glow, the gold of a lock). Accents are kept for things that matter; if everything is bright nothing stands out. The creatures' black and the game's colour-for-equal-things in proofs (`PAL`) sit outside the rule. A scene is checked by eye, or by counting its colours from a screenshot.
 
 ## The shadow style for mythical creatures (decided 25 Nov 2026; called the "house style" in the code)
 

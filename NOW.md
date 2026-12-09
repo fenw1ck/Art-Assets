@@ -2,7 +2,7 @@
 
 The quick read. Read this first; open the longer notes only for the part your work touches.
 
-Updated: 2 Dec 2026 (plant infocards)
+Updated: 8 Dec 2026 (creature layers, 60-30-10)
 
 ## Goal
 
@@ -13,18 +13,21 @@ All the art for fenw1ck's projects (the Euclid game, the Planting Guide and any 
 - All art lives here. Projects copy it; a change is made here and copied back, never made in a project's copy. After changing `engine.js` or an art file the Euclid game uses, copy it there and change its build stamp.
 - Research comes first: look the subject up (`python3 tools/research.py lookup <name>`) and only research what is missing or listed as a gap. Add what you learn to `research/`.
 - Styles by category: architecture "the sublime", objects "Tree of Life, carved and inlaid", plants "naturalist's plate", mythical creatures the shadow (house) style. Read `research/rendering/crafted-style.md` or `house-style.md` before drawing. Old art moves over when it is next worked on.
-- Creatures: bodies from `ENGINE.skeleton`, painted by `ART_CORE.house`. Leave the finished creatures alone.
+- Creatures: bodies from `ENGINE.skeleton`, painted by `ART_CORE.house`. Leave the finished drawing alone; parallax layers (`o.par`) are allowed (8 Dec 2026).
+- Scenes follow the 60-30-10 colour rule: about 60% dominant, 30% secondary, 10% accent, the accent kept for what matters (README, style guide).
 - `engine.js` is behaviour only: no drawing, numbers as named fields.
 - Decline is realistic: no cartoon rot or flies.
 - Every new piece gets a research entry (its branch), a card with `add(...)` in `index.html`, and tags from the fixed list in README.md. Check changes with `python3 tools/contact-sheet.py` (`--compare` for pixel changes).
 
-## Next up (at most three)
+## Next up (at most five)
 
 When one is done, record it in README.md (or `art-process-plan.md`) and bring the next one up here.
 
 1. Move `plants.js` onto `core.js`'s shared helpers, checked pixel for pixel with `contact-sheet.py --compare`.
 2. Move `garden.js` onto `core.js` the same way.
 3. The owner picks the next art (candidates in `art-process-plan.md` section 6: plant decline and abandoned greenhouses, corridor floors, moving other game art over, a new subject).
+
+Done 8 Dec 2026: creatures can be drawn as three parallax layers (`CREATURES.draw(..., {par})`: shadow, far-side limbs, near body); `par` 0 or missing is pixel for pixel the old drawing (checked on all 5 creatures × 4 states). The 60-30-10 colour rule for scenes is in the style guide.
 
 Done 2 Dec 2026: all 57 garden plants have full-schema infocards (`plant-art/garden-infocards.json`, dossiers 01 and 02), and the eight flower plates were redrawn from them (`tools/flower_plates.py`). Still open: the 10 trees are researched only to genus level; `plants.js` (the game's live drawings) has not yet been updated to the corrected morphology.
 
