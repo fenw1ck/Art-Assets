@@ -31,17 +31,18 @@ table{border-collapse:collapse;font-size:14px}td,th{border-top:1px solid var(--l
 .warn{color:var(--neg)}.ok{color:var(--pos)}.note{font-size:13px;color:var(--sub)}
 .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px}.legend span{cursor:pointer;user-select:none}.legend i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:4px;vertical-align:middle}
 code{background:#eef2f1;padding:0 4px;border-radius:4px;font-size:13px}
+[hidden]{display:none!important}
 </style></head><body>
 <header><h1>Art Assets</h1><p>Relationship maps: draw how a game's resources, quests or skills feed each other, find the loops, and run a stock-and-flow simulation to catch runaway loops and dominant strategies before players do. A general tool; the first map is the Balance RPG economy (9 Dec 2026).</p>
 <nav class="tabs"><a href="index.html">Art library</a><a href="engine.html">Game engine</a><a href="wireframes.html">Wireframes</a><a href="relationship-maps.html" aria-current="page">Relationship maps</a><a href="botanical-renderer.html">Botanical Renderer</a></nav>
-<nav class="sub"><button class="on" data-map="economy">Economy</button><button disabled title="next">Quests (next)</button><button disabled title="after quests">Skill trees (after)</button><button disabled title="later">Friendships (later)</button></nav></header>
+<nav class="sub"><button class="on" data-map="economy">Economy</button><button data-map="quests">Quests</button><button disabled title="after quests">Skill trees (next)</button><button disabled title="later">Friendships (later)</button></nav></header>
 <main>
 
-<section class="part"><h2>1. The map</h2>
-<p class="note">Boxes are <b>stocks</b> (things that pile up or run out); gold boxes are the <b>player's choices</b> (hours a day). Solid arrows move or change a stock; dashed arrows are modifiers (they scale another arrow). <span class="R">+</span> means more leads to more, <span class="B">−</span> more leads to less. Drag boxes; click a box or arrow to edit it.</p>
+<section class="part eco"><h2>1. The map</h2>
+<p class="note">Boxes are <b>stocks</b> (things that pile up or run out); gold boxes are the <b>player's choices</b> (hours a day); dashed purple boxes are <b>scores</b>, worked out each day from a formula (the town score). Solid arrows move or change a stock; dashed arrows are modifiers (they scale another arrow). <span class="R">+</span> means more leads to more, <span class="B">−</span> more leads to less. Drag boxes; click a box or arrow to edit it.</p>
 <div class="grid">
 <div><svg id="map" viewBox="0 0 1000 640"></svg>
-<div class="ctl" style="margin-top:6px"><button id="addNode">add stock</button><button id="addCtl">add choice</button><button id="addLink">add arrow</button><span id="linkHint" class="note"></span><button id="del">delete selected</button>
+<div class="ctl" style="margin-top:6px"><button id="addNode">add stock</button><button id="addCtl">add choice</button><button id="addFormula">add score</button><button id="addLink">add arrow</button><span id="linkHint" class="note"></span><button id="del">delete selected</button>
 <button id="reset">reset to the Balance economy</button><button id="exp">export JSON</button><button id="imp">import JSON</button></div></div>
 <div class="insp"><div id="insp"><p class="note">Select a box or an arrow.</p></div>
 <div><b>Loops</b> <span class="note">(R reinforcing: more leads to more; B balancing: more leads to less). Hover to highlight.</span><div class="loops" id="loops"></div></div></div>
@@ -49,7 +50,7 @@ code{background:#eef2f1;padding:0 4px;border-radius:4px;font-size:13px}
 <textarea id="json" style="display:none;width:100%;height:200px;font:12px ui-monospace,monospace"></textarea>
 </section>
 
-<section class="part"><h2>2. Simulate</h2>
+<section class="part eco"><h2>2. Simulate</h2>
 <p class="note">One step is one in-game day; 448 days are four years (4 seasons of 28 days). Each day every arrow's amount is worked out from yesterday's stocks, then applied. The sliders are the player's day.</p>
 <div class="sliders" id="sliders"></div>
 <div class="ctl"><span>Days</span><input id="days" type="number" value="448" min="28" max="2240" step="28" style="width:70px"><button class="pri" id="run">run</button><span id="verdict"></span></div>
@@ -58,46 +59,71 @@ code{background:#eef2f1;padding:0 4px;border-radius:4px;font-size:13px}
 <p class="note">Each line is drawn on its own scale (0 to the stock's cap, or to its highest value): the shapes matter, not the heights. Dotted lines mark the year ends; the red line is the day the Grime reaches Good Road.</p>
 </section>
 
-<section class="part"><h2>3. Strategy check</h2>
+<section class="part eco"><h2>3. Strategy check</h2>
 <p class="note">Runs the same years once per strategy and scores the end state with the model's score formula. A healthy economy rewards mixing: if a one-note strategy beats the balanced one, that is a dominant strategy to fix (more sink, a brake, or a cost).</p>
 <div class="ctl"><button class="pri" id="check">run the check</button><span class="note">Score: <code id="scoreExpr"></code></span></div>
 <table><thead><tr><th>Strategy</th><th>Hours</th><th>Score</th><th>End state</th><th>Warnings</th></tr></thead><tbody id="strat"></tbody></table>
 </section>
 
-<section class="part"><h2>4. How to use it for another game</h2>
+<section class="part eco"><h2>4. How to use it for another game</h2>
 <ul style="margin:0;padding-left:20px">
 <li>Add stocks and choices, then arrows. An arrow's <b>amount</b> is a formula using any stock's name and <code>t</code> (the day); <b>move</b> arrows take the amount from the source and give amount × <b>gain</b> to the target; <b>effect</b> arrows only change the target (by + or − the amount).</li>
 <li>List the <b>modifiers</b> an arrow's formula depends on (for example <code>Tools:+, Ecosystem:+</code>), so the loop finder sees them.</li>
 <li>Stocks have a start, a minimum and a cap, a daily <b>decay</b> (spoilage, fading), a daily <b>inflow</b> formula (upkeep is a negative inflow), and an optional <b>regrowth</b> rate with a collapse threshold (a population that cannot recover below it).</li>
 <li>Export the JSON to keep a map in the repository; maps are also kept in this browser.</li></ul>
 </section>
+<section class="part qst" hidden><h2>Quests: add one in a line</h2>
+<p class="note">Type a quest and press Enter. Only the name is needed; add the rest with <code>|</code> as you know it, in any order:
+<code>Mend the Nets | town: Good Road | giver: Lee Starbeard | needs: Closer Look | next: Deep Water | reward: Money 50; Ally Lee Starbeard 10 | mechanic: Trace and tie | season: Spring</code>.
+A quest named in <i>needs</i> or <i>next</i> that does not exist yet is added as a stub (dashed) to fill in later.</p>
+<div class="ctl"><input id="qAdd" style="flex:1;min-width:300px;font:14px system-ui;padding:6px;border:1px solid var(--line);border-radius:8px" placeholder="Quest name | town: … | giver: … | needs: … | reward: …"><button class="pri" id="qAddBtn">add</button></div>
+<div class="ctl"><span>Colour by</span><button data-qc="town" class="on">town</button><button data-qc="type">type</button><button data-qc="mechanic">mechanic</button>
+<span>Show</span><input id="qFilter" placeholder="filter: a town, a giver, a word" style="width:220px;font:13px system-ui;padding:3px 6px;border:1px solid var(--line);border-radius:6px"></div>
+<div class="grid"><div><svg id="qmap" viewBox="0 0 1000 600"></svg><div class="legend" id="qlegend"></div></div>
+<div class="insp"><div id="qinsp"><p class="note">Click a quest to edit it.</p></div></div></div>
+</section>
+<section class="part qst" hidden><h2>Checks</h2><div id="qchecks" class="note"></div>
+<table><thead><tr><th>Rewards in total</th><th>Amount</th><th>From quests</th></tr></thead><tbody id="qrewards"></tbody></table></section>
+<section class="part qst" hidden><h2>To and from the Sheet</h2>
+<p class="note">Copy rows from the Balance RPG Sheet's Quests tab (with the header row) and paste them here to add or update quests by name. "Copy for the Sheet" gives rows in the Sheet's own columns, plus the new ones (Town, Giver, Type, Mechanic, Season), ready to paste back.</p>
+<div class="ctl"><button id="qPaste">paste rows from the Sheet</button><button id="qCopy">copy for the Sheet</button><button id="qJson">export JSON</button><button id="qReset">reset to the Sheet and Miro quests</button></div>
+<textarea id="qText" style="display:none;width:100%;height:180px;font:12px ui-monospace,monospace"></textarea></section>
+
 </main>
 <script>
 const $=id=>document.getElementById(id);
 /* ---------- the Balance RPG economy (docs/economy.md in Balance-RPG) ---------- */
 const ECONOMY={
  title:'Balance RPG economy',
- score:'Money/200 + Ally/10 + TownHealth/10 + Happiness/20 + Ecosystem/10 - Grime/25',
+ version:2,
+ score:'Money/200 + Ally/10 + TownScore/8 + Ecosystem/10 - Grime/25',
  goodRoadDay:322,
  nodes:[
-  {id:'HandWork',label:'Hand work',kind:'control',x:90,y:80,init:4,max:10},
-  {id:'MagicWork',label:'Magic work',kind:'control',x:90,y:250,init:1.5,max:10},
-  {id:'Selling',label:'Selling',kind:'control',x:90,y:410,init:1,max:10},
-  {id:'Remediation',label:'Remediation',kind:'control',x:470,y:600,init:1.5,max:10},
-  {id:'Socialising',label:'Gifts and visits',kind:'control',x:880,y:600,init:1,max:10},
-  {id:'Repairs',label:'Home repairs',kind:'control',x:900,y:410,init:1,max:10},
-  {id:'Ecosystem',label:'Ecosystem',kind:'stock',x:330,y:60,init:80,min:0,max:100,growth:0.03,threshold:20,decay:0},
-  {id:'Items',label:'Items',kind:'stock',x:330,y:250,init:20,min:0,max:999,decay:0.02},
-  {id:'Money',label:'Money',kind:'stock',x:330,y:430,init:50,min:0,max:1e9,inflow:'-2'},
-  {id:'Tools',label:'Tool quality',kind:'stock',x:120,y:560,init:1,min:0.5,max:6,decay:0},
-  {id:'Knowledge',label:'Knowledge',kind:'stock',x:600,y:60,init:0,min:0,max:100},
-  {id:'Grime',label:'Grime',kind:'stock',x:620,y:250,init:2,min:0,max:400,inflow:'t<322 ? 0.25 : 0.8'},
-  {id:'Research',label:'Grime research',kind:'stock',x:620,y:450,init:0,min:0,max:90},
-  {id:'Ally',label:'Ally',kind:'stock',x:880,y:250,init:20,min:0,max:100,decay:0.01},
-  {id:'Happiness',label:'Happiness',kind:'stock',x:880,y:80,init:30,min:0,max:100,decay:0.004},
-  {id:'TownHealth',label:'Town health',kind:'stock',x:640,y:150,init:30,min:0,max:100}],
+  {id:'HandWork',label:'Hand work',kind:'control',x:70,y:70,init:3.5,max:10},
+  {id:'MagicWork',label:'Magic work',kind:'control',x:70,y:200,init:1.5,max:10},
+  {id:'Selling',label:'Selling',kind:'control',x:70,y:330,init:1,max:10},
+  {id:'Remediation',label:'Remediation',kind:'control',x:470,y:610,init:1.5,max:10},
+  {id:'Socialising',label:'Gifts and visits',kind:'control',x:930,y:610,init:1,max:10},
+  {id:'Repairs',label:'Home repairs',kind:'control',x:930,y:470,init:1,max:10},
+  {id:'Questing',label:'Town quests',kind:'control',x:700,y:610,init:0.5,max:10},
+  {id:'TasteMatch',label:'Levelling to their tastes',kind:'control',x:930,y:120,init:5,max:10,unit:'of 10',notHours:true},
+  {id:'Ecosystem',label:'Ecosystem',kind:'stock',x:300,y:50,init:80,min:0,max:100,growth:0.03,threshold:20},
+  {id:'Items',label:'Items',kind:'stock',x:300,y:220,init:20,min:0,max:999,decay:0.02},
+  {id:'Money',label:'Money',kind:'stock',x:300,y:400,init:50,min:0,max:1e9,inflow:'-2'},
+  {id:'Tools',label:'Tool quality',kind:'stock',x:90,y:470,init:1,min:0.5,max:6},
+  {id:'ToolWait',label:'Tool requests waiting',kind:'stock',x:220,y:560,init:0,min:0,max:120,inflow:'1'},
+  {id:'Knowledge',label:'Knowledge',kind:'stock',x:520,y:50,init:0,min:0,max:100},
+  {id:'Grime',label:'Grime',kind:'stock',x:520,y:240,init:2,min:0,max:400,inflow:'t<322 ? 0.25 : 0.8'},
+  {id:'Research',label:'Grime research',kind:'stock',x:520,y:440,init:0,min:0,max:90},
+  {id:'Ally',label:'Ally',kind:'stock',x:760,y:240,init:20,min:0,max:100},
+  {id:'Gregarious',label:'Gregarious people %',kind:'stock',x:930,y:250,init:50,min:0,max:100},
+  {id:'Happiness',label:'Happiness',kind:'stock',x:760,y:50,init:30,min:0,max:100,decay:0.004},
+  {id:'Upgrades',label:'Town upgrades',kind:'stock',x:700,y:470,init:0,min:0,max:100},
+  {id:'Questline',label:'Town questline',kind:'stock',x:700,y:540,init:0,min:0,max:100},
+  {id:'Optimal',label:'People in their best town %',kind:'stock',x:930,y:370,init:20,min:0,max:100},
+  {id:'TownScore',label:'Town score',kind:'formula',x:600,y:140,expr:'0.35*Happiness + 0.15*Upgrades + 0.15*Questline + 0.15*Math.max(0, 100 - Grime/2) + 0.2*Optimal',mods:'Happiness:+,Upgrades:+,Questline:+,Grime:-,Optimal:+'}],
  links:[
-  {from:'Ecosystem',to:'Items',type:'move',sign:'+',name:'gather by hand',amount:'HandWork*1.6*Tools*(Ecosystem/100)*(1+Knowledge/200)*(0.7+TownHealth/333)',cost:'0.04',gain:'1',mods:'HandWork:+,Tools:+,Knowledge:+,TownHealth:+'},
+  {from:'Ecosystem',to:'Items',type:'move',sign:'+',name:'gather by hand',amount:'HandWork*1.6*Tools*(Ecosystem/100)*(1+Knowledge/200)*(0.7+TownScore/333)',cost:'0.04',gain:'1',mods:'HandWork:+,Tools:+,Knowledge:+,TownScore:+'},
   {from:'MagicWork',to:'Items',type:'effect',sign:'+',name:'Magic makes things',amount:'MagicWork*3*Tools',mods:'Tools:+'},
   {from:'MagicWork',to:'Grime',type:'effect',sign:'+',name:'Magic always makes Grime (0.75 a unit)',amount:'MagicWork*3*0.75*(1-Research/100)',mods:'Research:-'},
   {from:'MagicWork',to:'Tools',type:'effect',sign:'-',name:'Magic tools wear fast',amount:'MagicWork*0.004*Tools'},
@@ -105,21 +131,28 @@ const ECONOMY={
   {from:'HandWork',to:'Knowledge',type:'effect',sign:'+',name:'discovery',amount:'HandWork*0.06*(1-Knowledge/100)'},
   {from:'Items',to:'Money',type:'move',sign:'+',name:'sell (prices fall with volume)',amount:'Math.min(Items, Selling*8)',gain:'4/(1+Math.min(Items, Selling*8)/20)',mods:'Selling:+'},
   {from:'Money',to:'Tools',type:'move',sign:'+',name:'buy better tools',amount:'Money > 150*Tools*Tools && Tools < 6 ? 120*Tools*Tools : 0',gain:'0.5/(120*Tools*Tools)'},
+  {from:'Money',to:'ToolWait',type:'move',sign:'-',name:'make the tools people asked for',amount:'Money > 80 && ToolWait > 3 ? 40 : 0',gain:'-0.1'},
   {from:'Money',to:'Research',type:'move',sign:'+',name:'fund Grime research',amount:'Money > 400 && Research < 90 ? 60 : 0',gain:'0.05'},
   {from:'Money',to:'Happiness',type:'move',sign:'+',name:'repair homes',amount:'Money > 30 ? Repairs*6 : 0',gain:'0.025',mods:'Repairs:+'},
-  {from:'Items',to:'Ally',type:'move',sign:'+',name:'gifts',amount:'Math.min(Items, Socialising*2)',gain:'0.35',mods:'Socialising:+'},
-  {from:'Socialising',to:'Ally',type:'effect',sign:'+',name:'time together',amount:'Socialising*0.15*(1-Ally/100)'},
-  {from:'Items',to:'TownHealth',type:'move',sign:'+',name:'towns eat',amount:'Math.min(Items, 3)',gain:'0.0',mods:''},
-  {from:'Items',to:'TownHealth',type:'effect',sign:'+',name:'hunger when food runs out',amount:'Items < 3 ? -0.6 : 0.05'},
-  {from:'Happiness',to:'TownHealth',type:'effect',sign:'+',name:'happy towns are healthy',amount:'(Happiness - TownHealth)*0.04'},
-  {from:'TownHealth',to:'Items',type:'effect',sign:'+',name:'town production',amount:'TownHealth*0.04'},
+  {from:'Money',to:'Upgrades',type:'move',sign:'+',name:'town upgrades',amount:'Money > 60 ? Repairs*3 : 0',gain:'0.01*(1-Upgrades/100)',mods:'Repairs:+'},
+  {from:'Questing',to:'Questline',type:'effect',sign:'+',name:'town questline',amount:'Questing*0.12*(1-Questline/100)'},
+  {from:'Items',to:'Ally',type:'move',sign:'+',name:'gifts they like',amount:'Math.min(Items, Socialising*2)',gain:'0.35',mods:'Socialising:+'},
+  {from:'Socialising',to:'Ally',type:'effect',sign:'+',name:'recent visits',amount:'Socialising*0.15*(1-Ally/100)'},
+  {from:'TasteMatch',to:'Ally',type:'effect',sign:'+',name:'levelling matches their tastes',amount:'TasteMatch*0.02*(1-Ally/100)'},
+  {from:'TownScore',to:'Ally',type:'effect',sign:'+',name:'a good town to live in',amount:'(TownScore-50)*0.004'},
+  {from:'ToolWait',to:'Ally',type:'effect',sign:'-',name:'waiting for the tool they asked for',amount:'ToolWait*0.004'},
+  {from:'Gregarious',to:'Ally',type:'effect',sign:'-',name:'bonds fade (curmudgeons faster)',amount:'Ally*(0.005*Gregarious/100 + 0.02*(1-Gregarious/100))'},
+  {from:'Ally',to:'Optimal',type:'effect',sign:'+',name:'friends move to their best town',amount:'(Ally-Optimal)*0.01'},
+  {from:'Items',to:'Happiness',type:'move',sign:'+',name:'towns eat',amount:'Math.min(Items, 3)',gain:'0'},
+  {from:'Items',to:'Happiness',type:'effect',sign:'+',name:'hunger when food runs out',amount:'Items < 3 ? -0.6 : 0.02'},
+  {from:'TownScore',to:'Items',type:'effect',sign:'+',name:'town production',amount:'TownScore*0.04'},
   {from:'Ally',to:'Items',type:'effect',sign:'+',name:'allies work while you are away',amount:'Ally*0.04'},
-  {from:'Grime',to:'Ecosystem',type:'effect',sign:'-',name:'Grime harms land and animals',amount:'Grime*0.0015*Ecosystem/100*3'},
+  {from:'Grime',to:'Ecosystem',type:'effect',sign:'-',name:'Grime harms land and animals',amount:'Grime*0.0045*Ecosystem/100'},
   {from:'Grime',to:'Happiness',type:'effect',sign:'-',name:'Grime nearby',amount:'Grime*0.0025'},
   {from:'Grime',to:'Ally',type:'effect',sign:'-',name:'Grime contact costs Ally',amount:'Grime*0.0015'},
   {from:'Remediation',to:'Grime',type:'effect',sign:'-',name:'remediation (allies help)',amount:'Remediation*2*(1+Ally/100)',mods:'Ally:-'}]};
 
-let M=load()||clone(ECONOMY),sel=null,linking=null;
+let M=load();if(!M||(M.title==ECONOMY.title&&(M.version||1)<ECONOMY.version))M=clone(ECONOMY),sel=null,linking=null;
 function clone(o){return JSON.parse(JSON.stringify(o))}
 function load(){try{const s=localStorage.getItem('relmap-economy');return s?JSON.parse(s):null}catch(e){return null}}
 function save(){try{localStorage.setItem('relmap-economy',JSON.stringify(M))}catch(e){}}
@@ -128,7 +161,7 @@ const node=id=>M.nodes.find(n=>n.id==id);
 /* ---------- drawing the map ---------- */
 const NS='http://www.w3.org/2000/svg';
 function el(t,a,p){const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);if(p)p.appendChild(e);return e}
-function modEdges(){const out=[];M.links.forEach((l,i)=>(l.mods||'').split(',').map(s=>s.trim()).filter(Boolean).forEach(m=>{const[id,s]=m.split(':');if(node(id)&&id!=l.from)out.push({from:id,to:l.to,sign:(s||'+').trim(),mod:1,of:i})}));return out}
+function modEdges(){const out=[];M.nodes.filter(n=>n.kind=='formula').forEach(n=>(n.mods||'').split(',').map(x=>x.trim()).filter(Boolean).forEach(m=>{const[id,sg]=m.split(':');if(node(id))out.push({from:id,to:n.id,sign:(sg||'+').trim(),mod:1,of:-1,formula:n.id})}));M.links.forEach((l,i)=>(l.mods||'').split(',').map(s=>s.trim()).filter(Boolean).forEach(m=>{const[id,s]=m.split(':');if(node(id)&&id!=l.from)out.push({from:id,to:l.to,sign:(s||'+').trim(),mod:1,of:i})}));return out}
 function draw(hl){const svg=$('map');svg.innerHTML='';
  const defs=el('defs',{},svg);[['pos','#2f8a4a'],['neg','#c0453a']].forEach(([k,c])=>{const m=el('marker',{id:'a'+k,viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:7,markerHeight:7,orient:'auto-start-reverse'},defs);el('path',{d:'M0,0L10,5L0,10z',fill:c},m)});
  const W=118,H=40,pairs={};
@@ -140,12 +173,12 @@ function draw(hl){const svg=$('map');svg.innerHTML='';
   const[x1,y1]=cut(a.x,a.y,ux,uy),[x2,y2]=cut(b.x,b.y,-ux,-uy),mx=(x1+x2)/2-uy*bend,my=(y1+y2)/2+ux*bend;
   const col=e.sign=='-'?'#c0453a':'#2f8a4a',isSel=sel&&sel.t=='link'&&!e.mod&&sel.i==e.i,isHl=hl&&hl.has(e.from+'>'+e.to);
   const p=el('path',{d:`M${x1},${y1} Q${mx},${my} ${x2},${y2}`,class:'edge'+(e.mod?' mod':'')+(isSel?' sel':'')+(isHl?' hl':''),stroke:col,'marker-end':`url(#a${e.sign=='-'?'neg':'pos'})`,opacity:hl&&!isHl?.18:1},svg);
-  const tl=el('title',{},p);tl.textContent=e.mod?`modifier of: ${M.links[e.of].name}`:`${e.name} (${e.type})`;
-  p.onclick=ev=>{ev.stopPropagation();sel={t:'link',i:e.mod?e.of:e.i};draw();insp()};
+  const tl=el('title',{},p);tl.textContent=e.formula?`part of the formula for ${node(e.formula).label}`:e.mod?`modifier of: ${M.links[e.of].name}`:`${e.name} (${e.type})`;
+  p.onclick=ev=>{ev.stopPropagation();sel=e.formula?{t:'node',id:e.formula}:{t:'link',i:e.mod?e.of:e.i};draw();insp()};
   const t=el('text',{x:(x1+x2)/2/2+mx/2+4,y:(y1+y2)/2/2+my/2-4,class:'sign',fill:col,opacity:hl&&!isHl?.2:1},svg);t.textContent=e.sign=='-'?'−':'+'});
  M.nodes.forEach(n=>{const g=el('g',{class:'node'+(sel&&sel.t=='node'&&sel.id==n.id?' sel':''),transform:`translate(${n.x-W/2},${n.y-H/2})`},svg);
-  const c=n.kind=='control';el('rect',{width:W,height:H,fill:c?'#fbefd6':'#e7f2f3',stroke:c?'#c08a2a':'#1d7380',rx:c?20:8},g);
-  const t=el('text',{x:W/2,y:H/2+5,'text-anchor':'middle',fill:'#18211f'},g);t.textContent=n.label;
+  const c=n.kind=='control',f=n.kind=='formula';el('rect',{width:W,height:H,fill:c?'#fbefd6':f?'#efe9fb':'#e7f2f3',stroke:c?'#c08a2a':f?'#7a5ad0':'#1d7380',rx:c?20:8,'stroke-dasharray':f?'5 3':''},g);
+  const t=el('text',{x:W/2,y:H/2+5,'text-anchor':'middle',fill:'#18211f'},g);t.textContent=n.label.length>17?n.label.slice(0,16)+'…':n.label;const tt=el('title',{},g);tt.textContent=n.label;
   g.onpointerdown=ev=>{ev.stopPropagation();if(linking){linkClick(n.id);return}sel={t:'node',id:n.id};const pt=svgPt(ev),ox=n.x-pt.x,oy=n.y-pt.y;g.setPointerCapture(ev.pointerId);
    g.onpointermove=e2=>{const q=svgPt(e2);n.x=Math.round(q.x+ox);n.y=Math.round(q.y+oy);draw()};g.onpointerup=()=>{g.onpointermove=null;save();draw();insp()};draw();insp()}});
  svg.onpointerdown=()=>{sel=null;linking=null;$('linkHint').textContent='';draw();insp()}}
@@ -168,9 +201,10 @@ function showLoops(){const L=loops(),box=$('loops');box.innerHTML=L.length?'':'<
 function field(lab,val,on,wide){const w=document.createElement('label');w.textContent=lab;const i=document.createElement(wide?'textarea':'input');i.value=val??'';if(wide)i.rows=2;i.onchange=()=>{on(i.value);save();refresh()};w.appendChild(i);return w}
 function insp(){const b=$('insp');b.innerHTML='';
  if(!sel){b.innerHTML='<p class="note">Select a box or an arrow.</p>';return}
- if(sel.t=='node'){const n=node(sel.id);if(!n)return;b.innerHTML=`<b>${n.kind=='control'?'Choice':'Stock'}: ${n.label}</b>`;
+ if(sel.t=='node'){const n=node(sel.id);if(!n)return;b.innerHTML=`<b>${n.kind=='control'?'Choice':n.kind=='formula'?'Score (formula)':'Stock'}: ${n.label}</b>`;
   b.append(field('label',n.label,v=>n.label=v),field('name in formulas (letters only)',n.id,v=>{v=v.replace(/[^A-Za-z_]/g,'');if(!v||node(v))return;M.links.forEach(l=>{if(l.from==n.id)l.from=v;if(l.to==n.id)l.to=v;['amount','gain','cost'].forEach(k=>{if(l[k])l[k]=l[k].replace(new RegExp('\\b'+n.id+'\\b','g'),v)});if(l.mods)l.mods=l.mods.replace(new RegExp('\\b'+n.id+'\\b','g'),v)});sel.id=v;n.id=v}));
   if(n.kind=='control')b.append(field('hours a day (default)',n.init,v=>n.init=+v),field('most hours',n.max,v=>n.max=+v));
+  else if(n.kind=='formula')b.append(field('formula (worked out every day from the stocks)',n.expr,v=>n.expr=v,1),field('what it depends on (Name:+ or Name:-)',n.mods,v=>n.mods=v));
   else b.append(field('start',n.init,v=>n.init=+v),field('minimum',n.min,v=>n.min=+v),field('cap',n.max,v=>n.max=+v),field('decay a day (0.02 = 2%)',n.decay,v=>n.decay=+v),field('inflow a day (formula; negative for upkeep)',n.inflow,v=>n.inflow=v),field('regrowth rate (populations)',n.growth,v=>n.growth=+v),field('collapse threshold',n.threshold,v=>n.threshold=+v))}
  else{const l=M.links[sel.i];if(!l)return;b.innerHTML=`<b>Arrow: ${node(l.from)?.label} → ${node(l.to)?.label}</b>`;
   const s=document.createElement('label');s.textContent='kind';const se=document.createElement('select');['move','effect'].forEach(k=>{const o=document.createElement('option');o.value=k;o.textContent=k=='move'?'move (take from source, give to target)':'effect (change the target only)';o.selected=l.type==k;se.appendChild(o)});se.onchange=()=>{l.type=se.value;save();refresh()};s.appendChild(se);
@@ -183,6 +217,7 @@ function refresh(){draw();insp();showLoops();sliders();$('scoreExpr').textConten
 /* ---------- editing ---------- */
 let nid=1;
 $('addNode').onclick=()=>{let id;do id='Stock'+nid++;while(node(id));M.nodes.push({id,label:'New stock',kind:'stock',x:500,y:330,init:10,min:0,max:100});sel={t:'node',id};save();refresh()};
+$('addFormula')&&($('addFormula').onclick=()=>{let id;do id='Score'+nid++;while(node(id));M.nodes.push({id,label:'New score',kind:'formula',x:500,y:330,expr:'0',mods:''});sel={t:'node',id};save();refresh()});
 $('addCtl').onclick=()=>{let id;do id='Choice'+nid++;while(node(id));M.nodes.push({id,label:'New choice',kind:'control',x:500,y:330,init:1,max:10});sel={t:'node',id};save();refresh()};
 $('addLink').onclick=()=>{linking={from:null};$('linkHint').textContent='Click the source box, then the target box.'};
 function linkClick(id){if(!linking.from){linking.from=id;$('linkHint').textContent='Now click the target box.';return}
@@ -197,14 +232,14 @@ $('imp').onclick=()=>{const t=$('json');if(t.style.display=='none'||!t.value.tri
 function compile(expr,ids){try{return new Function(...ids,'t','"use strict";return ('+(expr===undefined||expr===''?'0':expr)+')')}catch(e){return()=>NaN}}
 function simulate(days,hours){const ids=M.nodes.map(n=>n.id);const v={};M.nodes.forEach(n=>v[n.id]=n.kind=='control'?(hours&&hours[n.id]!==undefined?hours[n.id]:n.init):n.init);
  const L=M.links.map(l=>({l,a:compile(l.amount,ids),g:compile(l.type=='move'?(l.gain??'1'):'1',ids),c:compile(l.type=='move'?(l.cost??'1'):'1',ids)}));
- const inflow=M.nodes.map(n=>compile(n.inflow||'0',ids)),hist={};ids.forEach(id=>hist[id]=[v[id]]);const errs=new Set();
+ const inflow=M.nodes.map(n=>compile(n.inflow||'0',ids)),F=M.nodes.map(n=>n.kind=='formula'?compile(n.expr,ids):null),hist={};const doF=t=>M.nodes.forEach((n,i)=>{if(F[i]){const x=F[i](...ids.map(id=>v[id]),t);v[n.id]=isFinite(x)?x:0}});doF(0);ids.forEach(id=>hist[id]=[v[id]]);const errs=new Set();
  for(let t=0;t<days;t++){const args=ids.map(id=>v[id]),d={};ids.forEach(id=>d[id]=0);
   L.forEach(({l,a,g,c})=>{let x=a(...args,t);if(!isFinite(x)){errs.add(l.name);x=0}
    if(l.type=='move'){d[l.from]-=x*(+c(...args,t)||0);d[l.to]+=x*(+g(...args,t)||0)}else d[l.to]+=(l.sign=='-'?-1:1)*x});
-  M.nodes.forEach((n,i)=>{if(n.kind=='control')return;let x=v[n.id]+d[n.id]+(+inflow[i](...args,t)||0)-v[n.id]*(n.decay||0);
+  M.nodes.forEach((n,i)=>{if(n.kind=='control'||n.kind=='formula')return;let x=v[n.id]+d[n.id]+(+inflow[i](...args,t)||0)-v[n.id]*(n.decay||0);
    if(n.growth){const th=n.threshold||0;x+=n.growth*v[n.id]*(1-v[n.id]/n.max)*(v[n.id]<th?-1:1)}
    v[n.id]=Math.min(n.max??1e12,Math.max(n.min??0,x))});
-  ids.forEach(id=>hist[id].push(v[id]))}
+  doF(t+1);ids.forEach(id=>hist[id].push(v[id]))}
  return{hist,v,errs}}
 function warnings(r,days){const w=[];M.nodes.forEach(n=>{if(n.kind=='control')return;const h=r.hist[n.id],e=h[days],y=Math.max(0,days-112),m=h[y];
   if(n.threshold&&e<n.threshold)w.push(`${n.label} collapsed below ${n.threshold}`);
@@ -215,10 +250,10 @@ function score(v){return compile(M.score,M.nodes.map(n=>n.id))(...M.nodes.map(n=
 
 const COLS=['#1d7380','#c0453a','#2f8a4a','#c08a2a','#7a5ad0','#d07ab0','#3a6fd0','#6a6a6a','#a0522d','#00a0a0','#8a8a00','#e07020'];
 let hidden=new Set(),last=null;
-function sliders(){const box=$('sliders');box.innerHTML='';M.nodes.filter(n=>n.kind=='control').forEach(n=>{const w=document.createElement('label');w.innerHTML=`<span>${n.label}</span>`;const i=document.createElement('input');i.type='range';i.min=0;i.max=n.max||10;i.step=.5;i.value=n.init;const o=document.createElement('b');o.textContent=n.init+' h';
- i.oninput=()=>{n.init=+i.value;o.textContent=n.init+' h';save();run()};w.append(i,o);box.appendChild(w)})}
-function run(){const days=Math.max(28,+$('days').value||448);const r=simulate(days);last={r,days};chart();const w=warnings(r,days),tot=M.nodes.filter(n=>n.kind=='control').reduce((s,n)=>s+n.init,0);
- $('verdict').innerHTML=(tot>14?`<span class="warn">${tot} hours a day is more than a day allows. </span>`:`${tot} hours a day. `)+(w.length?`<span class="warn">${w.join('; ')}</span>`:'<span class="ok">no runaway loop or collapse</span>')+` · score ${score(r.v).toFixed(1)}`}
+function sliders(){const box=$('sliders');box.innerHTML='';M.nodes.filter(n=>n.kind=='control').forEach(n=>{const w=document.createElement('label');w.innerHTML=`<span>${n.label}</span>`;const i=document.createElement('input');i.type='range';i.min=0;i.max=n.max||10;i.step=.5;i.value=n.init;const U=n.notHours?' '+(n.unit||''):' h',o=document.createElement('b');o.textContent=n.init+U;
+ i.oninput=()=>{n.init=+i.value;o.textContent=n.init+U;save();run()};w.append(i,o);box.appendChild(w)})}
+function run(){const days=Math.max(28,+$('days').value||448);const r=simulate(days);last={r,days};chart();const w=warnings(r,days),tot=M.nodes.filter(n=>n.kind=='control'&&!n.notHours).reduce((s,n)=>s+n.init,0);
+ $('verdict').innerHTML=(tot>16?`<span class="warn">${tot} hours a day is more than a day allows. </span>`:`${tot} hours a day. `)+(w.length?`<span class="warn">${w.join('; ')}</span>`:'<span class="ok">no runaway loop or collapse</span>')+` · score ${score(r.v).toFixed(1)}`}
 function chart(){if(!last)return;const{r,days}=last,c=$('chart'),g=c.getContext('2d'),W=c.width,H=c.height,P=34;g.clearRect(0,0,W,H);
  g.strokeStyle='#ccd';g.setLineDash([3,4]);for(let y=112;y<days;y+=112){const x=P+(W-2*P)*y/days;g.beginPath();g.moveTo(x,10);g.lineTo(x,H-P);g.stroke();g.fillStyle='#889';g.font='12px system-ui';g.fillText('Year '+(y/112+1),x+4,H-P+16)}
  g.setLineDash([]);if(M.goodRoadDay&&M.goodRoadDay<days){const x=P+(W-2*P)*M.goodRoadDay/days;g.strokeStyle='#c0453a';g.beginPath();g.moveTo(x,10);g.lineTo(x,H-P);g.stroke();g.fillStyle='#c0453a';g.fillText('Grime reaches Good Road',x+4,22)}
@@ -229,10 +264,86 @@ function chart(){if(!last)return;const{r,days}=last,c=$('chart'),g=c.getContext(
 $('run').onclick=run;$('days').onchange=run;
 
 /* ---------- strategy check ---------- */
-$('check').onclick=()=>{const ctl=M.nodes.filter(n=>n.kind=='control'),base={};ctl.forEach(n=>base[n.id]=n.init);const total=ctl.reduce((s,n)=>s+n.init,0)||8;
- const strats=[['Your sliders (balanced)',base]];ctl.forEach(n=>{const h={};ctl.forEach(m=>h[m.id]=0);h[n.id]=Math.min(n.max||10,total*0.7);const rest=total-h[n.id],others=ctl.filter(m=>m!=n);others.forEach(m=>h[m.id]=+(rest/others.length).toFixed(1));strats.push(['Mostly '+n.label.toLowerCase(),h])});
+$('check').onclick=()=>{const ctl=M.nodes.filter(n=>n.kind=='control'),hrs=ctl.filter(n=>!n.notHours),base={};ctl.forEach(n=>base[n.id]=n.init);const total=hrs.reduce((s,n)=>s+n.init,0)||8;
+ const strats=[['Your sliders (balanced)',base]];hrs.forEach(n=>{const h={...base};hrs.forEach(m=>h[m.id]=0);h[n.id]=Math.min(n.max||10,total*0.7);const rest=total-h[n.id],others=hrs.filter(m=>m!=n);others.forEach(m=>h[m.id]=+(rest/others.length).toFixed(1));strats.push(['Mostly '+n.label.toLowerCase(),h])});
  const days=Math.max(28,+$('days').value||448),rows=strats.map(([name,h])=>{const r=simulate(days,h);return{name,h,s:score(r.v),v:r.v,w:warnings(r,days)}});const b=rows[0].s;
  $('strat').innerHTML=rows.map((x,i)=>`<tr><td>${x.name}${i&&x.s>b*1.1+0.5?' <span class="warn">dominant?</span>':''}</td><td>${ctl.map(n=>x.h[n.id]).join(' / ')}</td><td><b>${x.s.toFixed(1)}</b></td><td class="note">${M.nodes.filter(n=>n.kind!='control').map(n=>n.label+' '+(x.v[n.id]<10?x.v[n.id].toFixed(1):Math.round(x.v[n.id]))).join(', ')}</td><td class="${x.w.length?'warn':'ok'}">${x.w.join('; ')||'none'}</td></tr>`).join('')+`<tr><td colspan="5" class="note">Hours are in the order: ${ctl.map(n=>n.label).join(' / ')}. "Mostly" puts 70% of the same hours on one choice and shares the rest.</td></tr>`};
 refresh();run();
+
+/* ---------- quests map ---------- */
+const QCOLS=['Quest Name','Assigned through','Why user cares','Prerequisites','Description','Task Complete when','Reward','Next Quest','Town','Giver','Type','Mechanic','Season'];
+const QKEYS=['name','assigned','why','needs','desc','done','reward','next','town','giver','type','mechanic','season'];
+const MECH=['Timing bar','Trace and tie','Sequence','Balance and carry','Search and deduce','Navigate','Build and place','React and fight'];
+const QSEED=[
+ {name:'Start',assigned:'Selecting new game on main menu',why:'Introduces main story thread, game mechanics and starter characters',needs:'',next:'Closer Look; Repair the Wagon; Budding Friendships',town:'Good Road',giver:'Bud Early',type:'main',reward:'First cape; first boots; Ally everyone talked to 10'},
+ {name:'Closer Look',assigned:'Talk to Lee Starbeard and select "Leave now"',why:'Investigating an explosion, learning about boats and fishing.',needs:'Start',next:'Earning our reputation; Capital Idea',town:'Good Road',giver:'Lee Starbeard',type:'main',mechanic:'Navigate',reward:'Fishing unlocked'},
+ {name:'Earning our reputation',assigned:'Lee Starbeard during Closer Look',needs:'Closer Look',town:'Good Road',giver:'Lee Starbeard',type:'side',reward:'Money 500; Money 500'},
+ {name:'Budding Friendships',assigned:'Talk to Bud Early',needs:'Start',next:'Consistency; New Bed; Seedlings',town:'Good Road',giver:'Bud Early',type:'ally',reward:'Starter tools'},
+ {name:'Repair the Wagon',assigned:"During Start while talking to Bud Early he suggests seeing Dale Ease about the repairs user can't handle",needs:'Start',next:'Capital Idea',town:'Good Road',giver:'Dale Ease',type:'town',mechanic:'Build and place'},
+ {name:'Consistency',assigned:'During Budding Friends, Bud asks you to check in on the crops, harvest, and ship.',needs:'Budding Friendships',next:'Automation',town:'Good Road',giver:'Bud Early',type:'ally',mechanic:'Timing bar',reward:'Basic Irrigation'},
+ {name:'New Bed',assigned:'During Budding Friends, Bud tells',needs:'Budding Friendships',next:"Don't go South",town:'Good Road',giver:'Bud Early',type:'ally',mechanic:'Build and place'},
+ {name:'Seedlings',assigned:'Bud needs summer seed stock',needs:'Budding Friendships',town:'Cotyledon',giver:'Bud Early',type:'ally',season:'Spring'},
+ {name:'Automation',needs:'Consistency',town:'Good Road',giver:'Bud Early',type:'ally',stub:true},
+ {name:"Don't go South",needs:'New Bed',town:'Good Road',type:'side',stub:true},
+ {name:'Capital Idea',assigned:'Lee asks you to go to Capital for news of the explosion during closer look- the quest Capital Idea is unlocked once the road and wagon are repaired.',needs:'Closer Look; Repair the Wagon',next:'Crystal Clarity',town:'Capital',giver:'Lee Starbeard',type:'main',mechanic:'Navigate'},
+ {name:'Crystal Clarity',assigned:'Talking to Carrie Drop in Capital- cont of Closer Look quest line',needs:'Capital Idea',next:'Summer Passage',town:'Crystal',giver:'Carrie Drop',type:'main'},
+ {name:'Summer Passage',assigned:'Talk to Chance Encounter in Crystal- cont of Closer Look quest line',needs:'Crystal Clarity',next:'Research Grime',town:'Crystal',giver:'Chance Encounter',type:'main',season:'Summer',mechanic:'Navigate'},
+ {name:'Research Grime',assigned:'Enter the Research Station',needs:'Summer Passage',town:'Research Station',type:'main',mechanic:'React and fight'}];
+let Q=(()=>{try{return JSON.parse(localStorage.getItem('relmap-quests'))}catch(e){return null}})()||JSON.parse(JSON.stringify(QSEED)),qsel=null,qcolor='town';
+const qsave=()=>{try{localStorage.setItem('relmap-quests',JSON.stringify(Q))}catch(e){}};
+const qby=n=>Q.find(q=>q.name.toLowerCase()==String(n).trim().toLowerCase());
+const qlist=s=>String(s||'').split(/[;,]/).map(x=>x.trim()).filter(x=>x&&x.toLowerCase()!='none');
+function qlinks(){const L=[];Q.forEach(q=>{qlist(q.needs).forEach(n=>L.push([n,q.name]));qlist(q.next).forEach(n=>L.push([q.name,n]))});const seen=new Set();return L.filter(([a,b])=>{const k=a.toLowerCase()+'>'+b.toLowerCase();if(seen.has(k))return false;seen.add(k);return true})}
+function qstubs(){qlinks().forEach(([a,b])=>[a,b].forEach(n=>{if(!qby(n))Q.push({name:n,stub:true})}))}
+function qparse(line){const parts=line.split('|').map(x=>x.trim()).filter(Boolean);if(!parts.length)return;const q=qby(parts[0])||{name:parts[0]};if(!Q.includes(q))Q.push(q);delete q.stub;
+ parts.slice(1).forEach(p=>{const m=p.match(/^(\w+)\s*:\s*(.*)$/);if(!m)return;const k={town:'town',giver:'giver',needs:'needs',requires:'needs',next:'next',unlocks:'next',reward:'reward',rewards:'reward',mechanic:'mechanic',type:'type',season:'season',why:'why',done:'done',desc:'desc',assigned:'assigned'}[m[1].toLowerCase()];if(k)q[k]=m[2]});
+ qstubs();qsel=q.name;qsave();qdraw()}
+$('qAdd').onkeydown=e=>{if(e.key=='Enter'){qparse(e.target.value);e.target.value=''}};$('qAddBtn').onclick=()=>{qparse($('qAdd').value);$('qAdd').value=''};
+document.querySelectorAll('[data-qc]').forEach(b=>b.onclick=()=>{qcolor=b.dataset.qc;document.querySelectorAll('[data-qc]').forEach(x=>x.classList.toggle('on',x==b));qdraw()});
+$('qFilter').oninput=()=>qdraw();
+function qdepth(){const d={},L=qlinks(),preds={};L.forEach(([a,b])=>{(preds[b.toLowerCase()]=preds[b.toLowerCase()]||[]).push(a.toLowerCase())});
+ const go=(n,stack)=>{const k=n.toLowerCase();if(d[k]!==undefined)return d[k];if(stack.has(k))return 0;stack.add(k);const p=preds[k]||[];d[k]=p.length?1+Math.max(...p.map(x=>go(x,stack))):0;stack.delete(k);return d[k]};Q.forEach(q=>go(q.name,new Set()));return d}
+function qcycles(){const L=qlinks(),adj={};L.forEach(([a,b])=>(adj[a.toLowerCase()]=adj[a.toLowerCase()]||[]).push(b.toLowerCase()));const out=[],state={};
+ const dfs=(n,path)=>{state[n]=1;(adj[n]||[]).forEach(m=>{if(state[m]==1)out.push(path.slice(path.indexOf(m)).concat(m));else if(!state[m])dfs(m,path.concat(m))});state[n]=2};Object.keys(adj).forEach(n=>{if(!state[n])dfs(n,[n])});return out}
+const PAL=['#1d7380','#c0453a','#2f8a4a','#c08a2a','#7a5ad0','#d07ab0','#3a6fd0','#6a6a6a','#a0522d','#00a0a0','#8a8a00','#e07020','#555'];
+function qdraw(){const svg=$('qmap');svg.innerHTML='';const d=qdepth(),f=$('qFilter').value.trim().toLowerCase();
+ const cols={};Q.forEach(q=>{const k=d[q.name.toLowerCase()]||0;(cols[k]=cols[k]||[]).push(q)});const nc=Math.max(...Object.keys(cols).map(Number),0)+1;
+ const maxRows=Math.max(...Object.values(cols).map(c=>c.length),1),W=150,H=34,gx=Math.max(W+40,(1000-40)/nc),gy=Math.max(H+16,560/maxRows);svg.setAttribute('viewBox',`0 0 ${Math.max(1000,nc*gx+40)} ${Math.max(600,maxRows*gy+40)}`);
+ const pos={};Object.entries(cols).forEach(([k,list])=>{list.sort((a,b)=>String(a.town||'~').localeCompare(String(b.town||'~'))||a.name.localeCompare(b.name));list.forEach((q,i)=>pos[q.name.toLowerCase()]=[20+k*gx,20+i*gy])});
+ const keys=[...new Set(Q.map(q=>q[qcolor]||'(none)'))].sort(),col=k=>PAL[keys.indexOf(k)%PAL.length];
+ const defs=el('defs',{},svg),m=el('marker',{id:'qa',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:7,markerHeight:7,orient:'auto'},defs);el('path',{d:'M0,0L10,5L0,10z',fill:'#889'},m);
+ qlinks().forEach(([a,b])=>{const p=pos[a.toLowerCase()],q=pos[b.toLowerCase()];if(!p||!q)return;const x1=p[0]+W,y1=p[1]+H/2,x2=q[0],y2=q[1]+H/2,back=x2<=x1;
+  el('path',{d:back?`M${x1},${y1} C${x1+60},${y1-60} ${x2-60},${y2-60} ${x2},${y2}`:`M${x1},${y1} C${(x1+x2)/2},${y1} ${(x1+x2)/2},${y2} ${x2},${y2}`,fill:'none',stroke:back?'#c0453a':'#99a',"stroke-width":1.4,'marker-end':'url(#qa)'},svg)});
+ Q.forEach(q=>{const p=pos[q.name.toLowerCase()],hit=!f||JSON.stringify(q).toLowerCase().includes(f);const g=el('g',{transform:`translate(${p[0]},${p[1]})`,style:'cursor:pointer',opacity:hit?1:.2},svg);
+  el('rect',{width:W,height:H,rx:8,fill:'#fff',stroke:col(q[qcolor]||'(none)'),'stroke-width':qsel==q.name?3.5:2,'stroke-dasharray':q.stub?'5 3':''},g);
+  el('rect',{width:6,height:H,rx:3,fill:col(q[qcolor]||'(none)')},g);
+  const t=el('text',{x:12,y:14,style:'font:600 12px system-ui'},g);t.textContent=q.name.length>21?q.name.slice(0,20)+'…':q.name;
+  const t2=el('text',{x:12,y:28,style:'font:11px system-ui',fill:'#5b6663'},g);t2.textContent=[q.town,q.giver].filter(Boolean).join(' · ')||(q.stub?'to fill in':'');
+  const tt=el('title',{},g);tt.textContent=q.name+(q.reward?'\nReward: '+q.reward:'');g.onclick=()=>{qsel=q.name;qdraw()}});
+ $('qlegend').innerHTML=keys.map(k=>`<span><i style="background:${col(k)}"></i>${k}</span>`).join('');qinsp();qcheck()}
+function qinsp(){const b=$('qinsp'),q=Q.find(x=>x.name==qsel);if(!q){b.innerHTML='<p class="note">Click a quest to edit it.</p>';return}b.innerHTML=`<b>${q.stub?'Stub: ':''}${q.name}</b>`;
+ const F=(lab,k,wide)=>{const w=document.createElement('label');w.textContent=lab;const i=document.createElement(wide?'textarea':'input');i.value=q[k]||'';if(wide)i.rows=3;i.onchange=()=>{if(k=='name'){const old=q.name;Q.forEach(o=>['needs','next'].forEach(f=>{if(o[f])o[f]=qlist(o[f]).map(x=>x.toLowerCase()==old.toLowerCase()?i.value:x).join('; ')}));qsel=i.value}q[k]=i.value;if(k!='name')delete q.stub;qstubs();qsave();qdraw()};w.appendChild(i);return w};
+ b.append(F('name','name'),F('town','town'),F('giver','giver'),F('type (main, side, town, ally, festival…)','type'),F('mechanic ('+MECH.join(', ')+')','mechanic'),F('season or date','season'),F('needs (quests, separated by ;)','needs'),F('next (quests it unlocks)','next'),F('reward (e.g. Money 500; Ally Lee Starbeard 10; Basic Irrigation)','reward',1),F('assigned through','assigned',1),F('why the player cares','why',1),F('description','desc',1),F('complete when','done',1));
+ const del=document.createElement('button');del.textContent='delete this quest';del.onclick=()=>{Q=Q.filter(x=>x!=q);qsel=null;qsave();qdraw()};b.append(del)}
+function qrewards(){const tot={};Q.forEach(q=>String(q.reward||'').split(';').map(x=>x.trim()).filter(Boolean).forEach(r=>{const m=r.match(/^(.*?)\s+(-?\d+(?:\.\d+)?)$/);const k=m?m[1]:r,v=m?+m[2]:1;const e=tot[k]=tot[k]||{v:0,q:[]};e.v+=v;e.q.push(q.name)}));return tot}
+function qcheck(){const out=[],stubs=Q.filter(q=>q.stub),cyc=qcycles(),noWay=Q.filter(q=>!qlist(q.needs).length&&!qlinks().some(([a,b])=>b.toLowerCase()==q.name.toLowerCase())&&!/new game|main menu/i.test(q.assigned||'')),noTown=Q.filter(q=>!q.stub&&!q.town);
+ const towns={};Q.forEach(q=>{if(q.town)towns[q.town]=(towns[q.town]||0)+1});const mech={};Q.forEach(q=>{if(q.mechanic)mech[q.mechanic]=(mech[q.mechanic]||0)+1});
+ out.push(`<b>${Q.length}</b> quests, <b>${stubs.length}</b> stubs to fill in${stubs.length?': '+stubs.map(q=>q.name).join(', '):''}.`);
+ out.push(cyc.length?`<span class="warn">Loops in the order (a quest needs itself): ${cyc.map(c=>c.join(' → ')).join('; ')}</span>`:'<span class="ok">No quest needs itself.</span>');
+ out.push(noWay.length?`<span class="warn">No way in (nothing leads to these): ${noWay.map(q=>q.name).join(', ')}</span>`:'<span class="ok">Every quest has a way in.</span>');
+ if(noTown.length)out.push(`No town yet: ${noTown.map(q=>q.name).join(', ')}.`);
+ out.push('Quests per town: '+Object.entries(towns).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`${k} ${v}`).join(', ')+'.');
+ out.push('Mechanics used: '+MECH.map(m=>`${m} ${mech[m]||0}`).join(', ')+(MECH.some(m=>!mech[m])?' <span class="warn">(some families have no quest yet)</span>':'')+'.');
+ $('qchecks').innerHTML=out.map(x=>`<p style="margin:2px 0">${x}</p>`).join('');
+ $('qrewards').innerHTML=Object.entries(qrewards()).map(([k,e])=>`<tr><td>${k}</td><td>${e.v}</td><td class="note">${e.q.join(', ')}</td></tr>`).join('')}
+$('qPaste').onclick=()=>{const t=$('qText');if(t.style.display=='none'||!t.value.trim()){t.style.display='block';t.value='';t.placeholder='Paste rows from the Sheet (with the header row), then press the button again.';return}
+ const rows=t.value.trim().split(/\r?\n/).map(r=>r.split('\t'));const head=rows[0].map(h=>h.trim().toLowerCase());let n=0;
+ rows.slice(1).forEach(r=>{const o={};QCOLS.forEach((c,i)=>{const j=head.indexOf(c.toLowerCase());if(j>=0&&r[j]&&r[j].trim())o[QKEYS[i]]=r[j].trim()});if(!o.name)return;const q=qby(o.name)||(Q.push({name:o.name}),Q[Q.length-1]);Object.assign(q,o);delete q.stub;n++});
+ qstubs();qsave();qdraw();t.style.display='none';alert(n+' quests added or updated.')};
+$('qCopy').onclick=()=>{const t=$('qText');t.style.display='block';t.value=[QCOLS.join('\t')].concat(Q.filter(q=>!q.stub).map(q=>QKEYS.map(k=>String(q[k]||'').replace(/[\t\n]/g,' ')).join('\t'))).join('\n');t.select();try{navigator.clipboard.writeText(t.value)}catch(e){}};
+$('qJson').onclick=()=>{const t=$('qText');t.style.display='block';t.value=JSON.stringify(Q,null,1);t.select()};
+$('qReset').onclick=()=>{if(confirm('Replace your quests with the ones from the Sheet and Miro?')){Q=JSON.parse(JSON.stringify(QSEED));qsel=null;qsave();qdraw()}};
+document.querySelectorAll('nav.sub [data-map]').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav.sub [data-map]').forEach(x=>x.classList.toggle('on',x==b));const q=b.dataset.map=='quests';document.querySelectorAll('.eco').forEach(s=>s.hidden=q);document.querySelectorAll('.qst').forEach(s=>s.hidden=!q);if(q)qdraw();try{history.replaceState(null,'',q?'#quests':'#economy')}catch(e){}});
+if(location.hash=='#quests')document.querySelector('nav.sub [data-map=quests]').click();
 </script>
 </body></html>
