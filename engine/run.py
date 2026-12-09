@@ -15,6 +15,9 @@ background, and the sizes. For each target the runner:
   4. applies the styles, runs the checks, and
   5. saves the finished images to the target's committed folder, with index.json.
 
+Each stage's first variant is also saved as a 3D model, art/plants/<id>/gltf/<stage>.glb (glTF binary,
+metres, y up), for game engines such as Godot (set "gltf": false on a target to skip it).
+
 Working files (EXR passes, graphs, sheets, cards) go to engine/out/ (git-ignored).
 The committed folder holds only finished images and their index.
 
@@ -152,9 +155,15 @@ def run(subject, targets=None, samples=40, seed=7, card=256):
             key = hashlib.sha256(json.dumps([P, st, v, res_x, res_y, samples, seed, ch, exp["setting"]], sort_keys=True).encode()).hexdigest()[:12]
             exr, meta = out / "passes" / f"{name}.exr", out / "passes" / f"{name}.key"
             t = time.time()
+            glb = None
+            if v == 0 and exp.get("gltf", True):  # one 3D model per stage, for Godot's 3D view
+                (REPO / "art" / "plants" / subject / "gltf").mkdir(parents=True, exist_ok=True)
+                glb = REPO / "art" / "plants" / subject / "gltf" / f"{st}.glb"
             if not (exr.exists() and meta.exists() and meta.read_text() == key):
-                scene.build_and_render(P, pl, exr, res=res_y, samples=samples, seed=seed + v)
+                scene.build_and_render(P, pl, exr, res=res_y, samples=samples, seed=seed + v, glb=glb)
                 meta.write_text(key)
+            elif glb and not glb.exists():
+                scene.build_and_export(P, pl, glb, seed=seed + v)
             secs = round(time.time() - t, 1)
             passes = style.read_passes(exr)
             for sty in exp["styles"]:
