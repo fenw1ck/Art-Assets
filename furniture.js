@@ -3,7 +3,10 @@
    bookshelf about 2 m tall with shelves every 0.28 m; armchair about 0.85 m wide and 0.95 m tall, seat at 0.45 m;
    side table about 0.63 m tall and 0.5 m wide.
 
-   FURNITURE.bookshelf(w, h, seed)               a canvas w x h px: a built-in bookcase seen from the front, full of books
+   FURNITURE.bookshelf(w, h, seed, flat, o)      a canvas w x h px: a built-in bookcase seen from the front, full of books
+                                                 o.pal: colours (hex) the books lean toward, e.g. the room's rug (8 Dec 2026);
+                                                 o.bright: 0..1, lifts the books and the case (default 0: as before);
+                                                 flat: the middle shelf's books lie in a stack at one side (an unread shelf)
    FURNITURE.armchair(ctx, x, y, size, seed, o)  an upholstered armchair standing on (x, y), size = its width in px
                                                   o.view 'front' | 'side' (profile, facing right; o.mirror faces left)
    FURNITURE.sideTable(ctx, x, y, size, seed, o) a round side table on (x, y), size = its width in px; o.lamp: a lit lamp on it,
@@ -18,12 +21,19 @@ const COLOURS={cloth:['#7a2a2a','#2f4a3a','#3a3f6a','#7a5a2a','#5a2f4f'],wood:['
 const pick=(R,a)=>a[Math.floor(R()*a.length)];
 
 /* ---- bookshelf: a wooden case, shelves every ~0.28 of 2 m, books of many heights and colours, some leaning, a few gaps ---- */
-function bookshelf(w,h,seed){const c=document.createElement('canvas');c.width=Math.max(8,Math.round(w));c.height=Math.max(8,Math.round(h));const g=c.getContext('2d'),R=rngMulberry(seed*131+7),wood=pick(R,COLOURS.wood),W=c.width,H=c.height;
+function bookCol(R,PAL,BR){let c=mix(pick(R,COLOURS.books),'#2a2018',R()*.3);if(PAL)c=mix(c,pick(R,PAL),.6);return BR?lighten(c,BR):c}
+function bookshelf(w,h,seed,flat,o){o=o||{};const BR=Math.max(0,Math.min(1,o.bright||0)),PAL=o.pal&&o.pal.length?o.pal:null;const c=document.createElement('canvas');c.width=Math.max(8,Math.round(w));c.height=Math.max(8,Math.round(h));const g=c.getContext('2d'),R=rngMulberry(seed*131+7),wood=pick(R,COLOURS.wood),W=c.width,H=c.height;
   const side=Math.max(2,W*.04),top=Math.max(3,H*.04),base=Math.max(4,H*.06),n=Math.max(3,Math.round(H/(W*.4))),sh=(H-top-base)/n,board=Math.max(1.5,sh*.07);
-  g.fillStyle=darken(wood,.55);g.fillRect(0,0,W,H); /* the dark back of the case */
+  g.fillStyle=darken(wood,.55-BR*.25);g.fillRect(0,0,W,H); /* the dark back of the case */
+  const mid=Math.floor(n/2),left=R()<.5;
   for(let i=0;i<n;i++){const y0=top+i*sh,yb=y0+sh-board;let x=side+1;
+    if(flat&&i===mid){let y=yb;const xs=left?side+2:W-side-2; /* books lying flat, stacked at one side of the shelf */
+      while(y>y0+sh*.22){const th=Math.max(2,sh*(.07+R()*.06)),len=W*(.22+R()*.12),col=bookCol(R,PAL,BR),x0=left?xs+R()*W*.03:xs-len-R()*W*.03;
+        const gr=g.createLinearGradient(0,y-th,0,y);gr.addColorStop(0,lighten(col,.18));gr.addColorStop(1,darken(col,.3));g.fillStyle=gr;g.fillRect(x0,y-th,len,th);
+        g.fillStyle='rgba(230,200,120,.55)';g.fillRect(left?x0+len-3:x0+1,y-th,2,th);y-=th}
+      g.fillStyle='rgba(0,0,0,.35)';g.fillRect(side,y0,W-2*side,sh*.12);g.fillStyle=wood;g.fillRect(0,yb,W,board);g.fillStyle=lighten(wood,.25);g.fillRect(0,yb,W,Math.max(1,board*.35));continue}
     while(x<W-side-2){const bw=Math.max(1.5,W*(.025+R()*.035)),bh=sh*(.62+R()*.3);if(R()<.06){x+=bw*2.2;continue} /* a gap */
-      const col=mix(pick(R,COLOURS.books),'#2a2018',R()*.3),lean=R()<.05&&x>side+bw*3;
+      const col=bookCol(R,PAL,BR),lean=R()<.05&&x>side+bw*3;
       g.save();if(lean){g.translate(x,yb);g.rotate(-.25);g.translate(-x,-yb)}
       const gr=g.createLinearGradient(x,0,x+bw,0);gr.addColorStop(0,lighten(col,.18));gr.addColorStop(1,darken(col,.3));g.fillStyle=gr;g.fillRect(x,yb-bh,bw,bh);
       if(bw>3){g.fillStyle='rgba(230,200,120,.55)';g.fillRect(x+bw*.15,yb-bh*.85,bw*.7,Math.max(1,bh*.03));g.fillRect(x+bw*.15,yb-bh*.25,bw*.7,Math.max(1,bh*.03))} /* gilt bands */
