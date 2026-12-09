@@ -1,0 +1,269 @@
+{
+  "id": "weeping_willow",
+  "class": "plant",
+  "name": "Weeping willow",
+  "scientific_name": "Salix babylonica",
+  "units": "cm, days, degrees",
+  "sources": [
+    "https://floranorthamerica.org/Salix%20babylonica",
+    "https://vicflora.rbg.vic.gov.au/flora/taxon/1142574f-4f29-4f7b-9021-cbd4d1ed6009",
+    "https://floraseries.landcareresearch.co.nz/taxa/610007ec-7829-439c-953d-5fe2d2126f28",
+    "https://apps.worldagroforestry.org/treedb2/speciesprofile.php/docs/policydocument.pdf?Spid=18057",
+    "https://biokic4.rc.asu.edu/sandbox/dev/taxa/index.php?taxon=1391"
+  ],
+  "notes": "[fna] Flora of North America; [vic] VicFlora; [nz] Flora of New Zealand; [icraf] ICRAF Agroforestree; [est] rendering estimates to confirm against reference photos. Many garden 'weeping willows' are the hybrid S. x sepulcralis 'Chrysocoma' (brighter golden twigs); this model follows S. babylonica. Catkins (spring, with the leaves, 1.5-3 cm) are not shown: no stage falls in spring.",
+  "habit": {
+    "type": "tree",
+    "form": "deciduous tree to 12-20 m, trunk usually dividing low; crown as wide as tall; branchlets hang vertically almost to the ground [fna][icraf]",
+    "start": "grown from a cutting (willows root readily from broken twigs): year 1 is a single whip with a few arching shoots"
+  },
+  "tree": {
+    "height_max": 1250,
+    "height_tau_years": 9,
+    "start_height": 110,
+    "trunk_diameter_max": 75,
+    "trunk_tau_years": 15,
+    "fork_height_fraction": 0.17,
+    "fork_height_range": [
+      70,
+      230
+    ],
+    "limbs": {
+      "count": [
+        4,
+        6
+      ],
+      "length_fraction": [
+        0.82,
+        0.95
+      ],
+      "elevation_start": [
+        66,
+        80
+      ],
+      "elevation_end": [
+        -15,
+        10
+      ],
+      "power": 2.6,
+      "births": [
+        0.3,
+        2.5
+      ]
+    },
+    "secondary": {
+      "spacing_fraction": 0.06,
+      "from": 0.22,
+      "length_fraction": [
+        0.22,
+        0.34
+      ],
+      "elevation_start": [
+        20,
+        45
+      ],
+      "elevation_end": [
+        -45,
+        -25
+      ],
+      "max": 12
+    },
+    "tertiary": {
+      "spacing_fraction": 0.045,
+      "from": 0.2,
+      "length_fraction": [
+        0.09,
+        0.15
+      ],
+      "elevation_start": [
+        -5,
+        15
+      ],
+      "elevation_end": [
+        -70,
+        -50
+      ],
+      "max": 9
+    },
+    "branchlet": {
+      "spacing": 12,
+      "from": 0.25,
+      "length_max": 640,
+      "clearance": [
+        10,
+        130
+      ],
+      "diameter": 0.4,
+      "max_per_parent": 26
+    },
+    "lean_degrees": 4,
+    "wood_step": 18
+  },
+  "leaf": {
+    "type": "narrow-lanceolate, finely serrulate, long-acuminate, on a 5-10 mm petiole; glossy green above, glaucous below [nz][vic][icraf]",
+    "leaf_length": [
+      6,
+      16
+    ],
+    "typical_length": 11,
+    "width_ratio": 0.12,
+    "petiole_length": [
+      0.5,
+      1.0
+    ],
+    "spacing": 2.2,
+    "angle_to_shoot": [
+      28,
+      50
+    ],
+    "phyllotaxis_degrees": 144,
+    "leaf_out_days": 35,
+    "autumn_start_day": 195,
+    "leaf_fall_end_day": 240,
+    "size_checks": [
+      [
+        "leaf",
+        "leaf_length"
+      ],
+      [
+        "petiole",
+        "petiole_length"
+      ]
+    ],
+    "colour_top": [
+      0.5,
+      0.64,
+      0.3
+    ],
+    "colour_young": [
+      0.66,
+      0.74,
+      0.36
+    ],
+    "colour_under": [
+      0.64,
+      0.71,
+      0.62
+    ],
+    "colour_autumn": [
+      0.86,
+      0.75,
+      0.27
+    ],
+    "colour_litter": [
+      0.66,
+      0.53,
+      0.28
+    ]
+  },
+  "bark": {
+    "colour": [
+      0.42,
+      0.39,
+      0.35
+    ],
+    "colour_furrow": [
+      0.2,
+      0.18,
+      0.16
+    ],
+    "colour_branch": [
+      0.55,
+      0.5,
+      0.34
+    ],
+    "colour_twig": [
+      0.66,
+      0.64,
+      0.33
+    ],
+    "colour_twig_winter": [
+      0.74,
+      0.66,
+      0.3
+    ],
+    "furrows": 22
+  },
+  "stages": {
+    "seedling": {
+      "day": 120,
+      "note": "a rooted cutting in its first summer: one whip and a few arching shoots"
+    },
+    "young": {
+      "day": 1580,
+      "note": "fifth summer"
+    },
+    "mature": {
+      "day": 7425,
+      "note": "about twenty years old, midsummer"
+    },
+    "past": {
+      "day": 7515,
+      "note": "autumn of the same year: leaves turning yellow and falling"
+    },
+    "dead": {
+      "day": 7570,
+      "dead": true,
+      "note": "winter: leafless and dormant, not dead; golden-yellow twigs; fallen leaves on the ground"
+    }
+  },
+  "presentation": {
+    "camera": {
+      "elevation_degrees": 7,
+      "azimuth_degrees": -18,
+      "frame_cm": 1800,
+      "aspect": 1.3
+    },
+    "light": {
+      "sun_elevation_degrees": 50,
+      "sun_azimuth_degrees": -45
+    }
+  },
+  "exports": {
+    "library": {
+      "setting": "ground",
+      "stages": [
+        "seedling",
+        "young",
+        "mature",
+        "past",
+        "dead"
+      ],
+      "variants": {},
+      "styles": [
+        "plate",
+        "shadow"
+      ],
+      "aspect": 1.3,
+      "background": "paper",
+      "res": 1100,
+      "folder": "art/plants/weeping_willow/library"
+    },
+    "euclid": {
+      "setting": "ground",
+      "stages": [
+        "seedling",
+        "young",
+        "mature",
+        "past",
+        "dead"
+      ],
+      "variants": {
+        "mature": 3
+      },
+      "styles": [
+        "plate"
+      ],
+      "background": "transparent",
+      "box_px": 384,
+      "max_width_ratio": 1.3,
+      "scales": [
+        2,
+        1
+      ],
+      "format": "webp",
+      "folder": "art/plants/weeping_willow/euclid",
+      "note": "not yet in the game's plant list; sized like any plant (PBIG=384, width <= 1.3 x height). Stages share one scale, so the first-year cutting is small."
+    }
+  }
+}

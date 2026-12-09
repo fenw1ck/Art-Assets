@@ -1,0 +1,121 @@
+{
+  "subject": "pea",
+  "target": "library",
+  "schema": "engine/subjects/plants/pea.json",
+  "engine": "14261ba7aa",
+  "blender": "5.0.1",
+  "setting": "ground",
+  "checks_passed": true,
+  "images": {
+    "seedling-plate": {
+      "stage": "seedling",
+      "variant": 1,
+      "style": "plate",
+      "day": 20,
+      "leaves": 3,
+      "flowers": 0,
+      "files": [
+        "seedling-plate.webp"
+      ]
+    },
+    "seedling-shadow": {
+      "stage": "seedling",
+      "variant": 1,
+      "style": "shadow",
+      "day": 20,
+      "leaves": 3,
+      "flowers": 0,
+      "files": [
+        "seedling-shadow.webp"
+      ]
+    },
+    "young-plate": {
+      "stage": "young",
+      "variant": 1,
+      "style": "plate",
+      "day": 38,
+      "leaves": 13,
+      "flowers": 0,
+      "files": [
+        "young-plate.webp"
+      ]
+    },
+    "young-shadow": {
+      "stage": "young",
+      "variant": 1,
+      "style": "shadow",
+      "day": 38,
+      "leaves": 13,
+      "flowers": 0,
+      "files": [
+        "young-shadow.webp"
+      ]
+    },
+    "mature-plate": {
+      "stage": "mature",
+      "variant": 1,
+      "style": "plate",
+      "day": 70,
+      "leaves": 35,
+      "flowers": 3,
+      "files": [
+        "mature-plate.webp"
+      ]
+    },
+    "mature-shadow": {
+      "stage": "mature",
+      "variant": 1,
+      "style": "shadow",
+      "day": 70,
+      "leaves": 35,
+      "flowers": 3,
+      "files": [
+        "mature-shadow.webp"
+      ]
+    },
+    "past-plate": {
+      "stage": "past",
+      "variant": 1,
+      "style": "plate",
+      "day": 90,
+      "leaves": 42,
+      "flowers": 2,
+      "files": [
+        "past-plate.webp"
+      ]
+    },
+    "past-shadow": {
+      "stage": "past",
+      "variant": 1,
+      "style": "shadow",
+      "day": 90,
+      "leaves": 42,
+      "flowers": 2,
+      "files": [
+        "past-shadow.webp"
+      ]
+    },
+    "dead-plate": {
+      "stage": "dead",
+      "variant": 1,
+      "style": "plate",
+      "day": 108,
+      "leaves": 42,
+      "flowers": 0,
+      "files": [
+        "dead-plate.webp"
+      ]
+    },
+    "dead-shadow": {
+      "stage": "dead",
+      "variant": 1,
+      "style": "shadow",
+      "day": 108,
+      "leaves": 42,
+      "flowers": 0,
+      "files": [
+        "dead-shadow.webp"
+      ]
+    }
+  }
+}

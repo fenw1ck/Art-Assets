@@ -1,0 +1,233 @@
+{
+  "id": "haircap_moss",
+  "class": "plant",
+  "name": "Common haircap moss",
+  "scientific_name": "Polytrichum commune",
+  "infocard": "plant-art/diverse-infocards.json#polytrichum_commune",
+  "units": "cm, days, degrees",
+  "sources": [
+    "https://www.efloras.org/florataxon.aspx?flora_id=1&taxon_id=200002665",
+    "https://bryophyteportal.org/portal/taxa/index.php?clid=22&taxauthid=1&taxon=160442",
+    "https://anbg.gov.au/bryophyte/life-cycle-sporophyte-dev-mosses.html",
+    "https://milnepublishing.geneseo.edu/botany/chapter/polytrichium/"
+  ],
+  "notes": "[fna] Flora of North America; [anbg] Australian National Botanic Gardens, sporophyte development; [est] rendering estimates to confirm against reference photos. A moss is a gametophyte colony: no seed, no flowers; the 'fruit' is the sporophyte (seta and capsule) on female shoots, one per shoot.",
+  "habit": {
+    "type": "colony",
+    "start": "a spore germinates into a green thread felt (protonema) on bare soil; leafy buds rise from it [anbg]",
+    "colony_radius": 9.0,
+    "shoot_spacing": 0.5,
+    "protonema_radius_days": 40,
+    "shoot_birth_spread_days": 150,
+    "shoot_grow_days": 300,
+    "shoot_height": [
+      3.5,
+      7.5
+    ],
+    "stem_radius": 0.045,
+    "male_fraction": 0.3,
+    "female_fraction": 0.38,
+    "lean_outward_degrees": [
+      8,
+      26
+    ]
+  },
+  "leaf": {
+    "type": "spiral, narrow lanceolate from a clasping golden sheath, strong costa ending in a short toothed reddish awn; spreading and recurved when moist, erect and pressed to the stem when dry [fna]",
+    "leaf_length": [
+      0.6,
+      0.85
+    ],
+    "leaf_width": 0.1,
+    "sheath_fraction": 0.24,
+    "spacing_green": 0.12,
+    "spacing_old": 0.24,
+    "green_zone": 2.4,
+    "spread_moist_degrees": 68,
+    "spread_dry_degrees": 11,
+    "phyllotaxis_degrees": 137.5,
+    "size_checks": [
+      [
+        "leaf",
+        "leaf_length"
+      ]
+    ],
+    "colour_top": [
+      0.27,
+      0.46,
+      0.17
+    ],
+    "colour_young": [
+      0.47,
+      0.63,
+      0.24
+    ],
+    "colour_sheath": [
+      0.8,
+      0.64,
+      0.36
+    ],
+    "colour_awn": [
+      0.5,
+      0.28,
+      0.15
+    ],
+    "colour_old": [
+      0.42,
+      0.3,
+      0.17
+    ],
+    "colour_dry": [
+      0.45,
+      0.42,
+      0.23
+    ],
+    "colour_under": [
+      0.3,
+      0.45,
+      0.2
+    ],
+    "colour_protonema": [
+      0.42,
+      0.58,
+      0.24
+    ]
+  },
+  "male": {
+    "after_shoot_age_days": 170,
+    "cup_diameter": [
+      0.45,
+      0.65
+    ],
+    "colour": [
+      0.56,
+      0.3,
+      0.17
+    ]
+  },
+  "sporophyte": {
+    "start_day": 345,
+    "min_shoot_age_days": 200,
+    "seta_length": [
+      5.0,
+      8.0
+    ],
+    "seta_radius": 0.032,
+    "elongate_days": 45,
+    "capsule_days": 70,
+    "incline_after_days": 70,
+    "calyptra_falls_after_days": [
+      90,
+      140
+    ],
+    "capsule_length": 0.48,
+    "capsule_width": 0.24,
+    "calyptra_length": 0.75,
+    "colour_seta": [
+      0.56,
+      0.24,
+      0.12
+    ],
+    "colour_seta_top": [
+      0.72,
+      0.48,
+      0.2
+    ],
+    "colour_capsule_young": [
+      0.5,
+      0.56,
+      0.27
+    ],
+    "colour_capsule": [
+      0.64,
+      0.46,
+      0.2
+    ],
+    "colour_calyptra": [
+      0.83,
+      0.66,
+      0.33
+    ],
+    "fraction_of_females": 0.32
+  },
+  "stages": {
+    "seedling": {
+      "day": 34,
+      "note": "protonema felt with the first leafy buds"
+    },
+    "young": {
+      "day": 150
+    },
+    "mature": {
+      "day": 330
+    },
+    "past": {
+      "day": 470,
+      "note": "fruiting: setae with capsules under hairy calyptras; some calyptras fallen"
+    },
+    "dead": {
+      "day": 470,
+      "dead": true,
+      "note": "dried out: leaves fold up against the stems and turn olive-brown. A moss is not killed by drying; it revives with water"
+    }
+  },
+  "presentation": {
+    "camera": {
+      "elevation_degrees": 24,
+      "azimuth_degrees": -20,
+      "frame_cm": 30,
+      "aspect": 1.6
+    },
+    "light": {
+      "sun_elevation_degrees": 50,
+      "sun_azimuth_degrees": -45
+    }
+  },
+  "exports": {
+    "library": {
+      "setting": "ground",
+      "stages": [
+        "seedling",
+        "young",
+        "mature",
+        "past",
+        "dead"
+      ],
+      "variants": {},
+      "styles": [
+        "plate",
+        "shadow"
+      ],
+      "aspect": 1.6,
+      "background": "paper",
+      "res": 900,
+      "folder": "art/plants/haircap_moss/library"
+    },
+    "euclid": {
+      "setting": "ground",
+      "stages": [
+        "seedling",
+        "young",
+        "mature",
+        "past",
+        "dead"
+      ],
+      "variants": {
+        "mature": 3
+      },
+      "styles": [
+        "plate"
+      ],
+      "background": "transparent",
+      "box_px": 384,
+      "max_width_ratio": 1.3,
+      "scales": [
+        2,
+        1
+      ],
+      "format": "webp",
+      "folder": "art/plants/haircap_moss/euclid",
+      "note": "not yet in the game's plant list; sized like any plant (PBIG=384, width <= 1.3 x height)"
+    }
+  }
+}

@@ -1,0 +1,121 @@
+{
+  "subject": "pea",
+  "target": "euclid",
+  "schema": "engine/subjects/plants/pea.json",
+  "engine": "14261ba7aa",
+  "blender": "5.0.1",
+  "setting": "ground",
+  "checks_passed": true,
+  "box_px": 384,
+  "scales": {
+    "2x": {
+      "size": [
+        254,
+        840
+      ],
+      "anchor": [
+        127.0,
+        799.9
+      ],
+      "px_per_cm": 5.513
+    },
+    "1x": {
+      "size": [
+        127,
+        420
+      ],
+      "anchor": [
+        63.5,
+        399.9
+      ],
+      "px_per_cm": 2.757
+    }
+  },
+  "use": "Draw an image with its anchor on the plant's standing point. A plant shown with on-screen box height s is drawn at s/384 of the 1x image size.",
+  "images": {
+    "seedling": {
+      "stage": "seedling",
+      "variant": 1,
+      "style": "plate",
+      "day": 20,
+      "leaves": 3,
+      "flowers": 0,
+      "files": [
+        "seedling@2x.webp",
+        "seedling@1x.webp"
+      ]
+    },
+    "young": {
+      "stage": "young",
+      "variant": 1,
+      "style": "plate",
+      "day": 38,
+      "leaves": 13,
+      "flowers": 0,
+      "files": [
+        "young@2x.webp",
+        "young@1x.webp"
+      ]
+    },
+    "mature-v1": {
+      "stage": "mature",
+      "variant": 1,
+      "style": "plate",
+      "day": 70,
+      "leaves": 35,
+      "flowers": 3,
+      "files": [
+        "mature-v1@2x.webp",
+        "mature-v1@1x.webp"
+      ]
+    },
+    "mature-v2": {
+      "stage": "mature",
+      "variant": 2,
+      "style": "plate",
+      "day": 70,
+      "leaves": 55,
+      "flowers": 6,
+      "files": [
+        "mature-v2@2x.webp",
+        "mature-v2@1x.webp"
+      ]
+    },
+    "mature-v3": {
+      "stage": "mature",
+      "variant": 3,
+      "style": "plate",
+      "day": 70,
+      "leaves": 54,
+      "flowers": 6,
+      "files": [
+        "mature-v3@2x.webp",
+        "mature-v3@1x.webp"
+      ]
+    },
+    "past": {
+      "stage": "past",
+      "variant": 1,
+      "style": "plate",
+      "day": 90,
+      "leaves": 42,
+      "flowers": 2,
+      "files": [
+        "past@2x.webp",
+        "past@1x.webp"
+      ]
+    },
+    "dead": {
+      "stage": "dead",
+      "variant": 1,
+      "style": "plate",
+      "day": 108,
+      "leaves": 42,
+      "flowers": 0,
+      "files": [
+        "dead@2x.webp",
+        "dead@1x.webp"
+      ]
+    }
+  }
+}

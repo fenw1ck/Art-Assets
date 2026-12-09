@@ -31,6 +31,9 @@ Done 8 Dec 2026 (evening): a Wireframes tab (`wireframes.html`) with the Euclid 
 
 Done 8 Dec 2026: creatures can be drawn as three parallax layers (`CREATURES.draw(..., {par})`: shadow, far-side limbs, near body); `par` 0 or missing is pixel for pixel the old drawing (checked on all 5 creatures × 4 states). The 60-30-10 colour rule for scenes is in the style guide.
 
+Art engine pilot (2 Dec 2026): `engine/` builds subjects as 3D models in Blender, grows them with physics and renders them through a style layer; the nasturtium runs end to end with all checks passing (see `engine/README.md`). Export step added (4 Dec 2026): `run.py` writes finished images per target; the nasturtium's Euclid set (ground, transparent, 384 px box, 3 mature variants, dead stage) is in `art/plants/nasturtium/euclid/` with `index.json`. Euclid does not load these images yet.
+New habits (4-5 Dec 2026): climbing (garden pea), colony (haircap moss), tree (weeping willow); images in `art/plants/<id>/{library,euclid}`. Paused 8 Dec 2026 (priority moved to the wireframe tab): pea images are committed; haircap moss and weeping willow schemas, habits and the scene layer (`engine/compose.py`, `engine/scenes/willow_garden.json`) are committed but their images are NOT rendered yet. To finish: `python3.11 engine/run.py haircap_moss`, then `weeping_willow`, then `engine/compose.py willow_garden`, one at a time (7 GB machine: run heavy jobs alone), or use the Render art workflow. Roadmap in `engine/README.md`: scene layer (willow + nasturtium + moss together), bark moss (*Hypnum*), fungi.
+
 Done 2 Dec 2026: all 57 garden plants have full-schema infocards (`plant-art/garden-infocards.json`, dossiers 01 and 02), and the eight flower plates were redrawn from them (`tools/flower_plates.py`). Still open: the 10 trees are researched only to genus level; `plants.js` (the game's live drawings) has not yet been updated to the corrected morphology.
 
 ## Where the rest lives

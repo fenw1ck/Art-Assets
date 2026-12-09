@@ -1,0 +1,22 @@
+{
+  "subject": "nasturtium",
+  "status": "candidates awaiting owner approval",
+  "note": "Shown to the owner on 2 Dec 2026 through image search. The engine's shell cannot download from these sites; approved photos should be attached or placed in engine/references/nasturtium/ to be used in automatic comparison.",
+  "wanted": [
+    {"stage": "mature", "view": "side", "shows": "trailing stems draping over a pot rim under their own weight"},
+    {"stage": "mature", "view": "close", "shows": "flower: two upper petals, three fringed lower petals, spur behind"},
+    {"stage": "mature", "view": "top", "shows": "peltate leaf with radiating veins and off-centre petiole join"},
+    {"stage": "seedling", "view": "side", "shows": "first true leaves (hypogeal germination: no seed leaves above soil)"},
+    {"stage": "past", "view": "side", "shows": "yellowing lower leaves, fewer flowers, green three-part fruits"}
+  ],
+  "candidates": [
+    {"title": "Nasturtium Trailing Mix", "source": "The Diggers Club", "stage": "mature", "search": "Tropaeolum majus nasturtium trailing over pot"},
+    {"title": "Tall Trailing Mix Nasturtium (Tropaeolum majus)", "source": "Shopping Flowers", "stage": "mature", "search": "Tropaeolum majus nasturtium trailing over pot"},
+    {"title": "Garden Nasturtium, trailing", "source": "De Bolster Organic Seeds", "stage": "mature", "search": "Tropaeolum majus nasturtium trailing over pot"},
+    {"title": "NASTURTIUM Trailing. Mixed.", "source": "seed catalogue", "stage": "mature", "search": "Tropaeolum majus nasturtium trailing over pot"},
+    {"title": "How to Grow Nasturtium from Seed", "source": "growhappierplants.com", "stage": "seedling", "search": "nasturtium seedling first leaves"},
+    {"title": "How to Plant Nasturtium", "source": "Minneopa Orchards", "stage": "seedling", "search": "nasturtium seedling first leaves"},
+    {"title": "Nasturtium Bloom Time From Seed", "source": "web", "stage": "young", "search": "nasturtium seedling first leaves"}
+  ],
+  "approved": []
+}
