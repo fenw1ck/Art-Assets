@@ -10,6 +10,7 @@ Part types (material pass_index): 1 leaf, 2 stem/petiole, 3 petal, 4 calyx/spur/
 """
 import math
 import random
+from pathlib import Path
 
 import bpy
 import bmesh
@@ -630,11 +631,47 @@ def build_subject(P, plant, rng, offset=(0.0, 0.0, 0.0), index_offset=0):
             ob.pass_index += index_offset
 
 
-def build_and_render(P, plant, out_exr, res=1024, samples=48, seed=7):
+def export_glb(path):
+    """Save the plant as a glTF binary for game engines (Godot): metres, y up (the exporter turns
+    Blender's z-up into glTF's y-up). The engine works in centimetres, so the plant is scaled by
+    0.01 for the export and put back afterwards."""
+    obs = [ob for ob in bpy.data.objects if ob.type == "MESH" and not ob.is_shadow_catcher]
+    if not obs:
+        return
+    # one mesh (with one slot per material) instead of thousands: a game draws it in a few calls
+    bpy.ops.object.select_all(action="DESELECT")
+    for ob in obs:
+        ob.select_set(True)
+    bpy.context.view_layer.objects.active = obs[0]
+    if len(obs) > 1:
+        bpy.ops.object.join()
+    ob = bpy.context.view_layer.objects.active
+    ob.name = Path(str(path)).stem
+    tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
+    if tris > 60000:  # a game model, not a close-up: keep it under about 60,000 triangles
+        mod = ob.modifiers.new("game", "DECIMATE")
+        mod.ratio = 60000 / tris
+    ob.location = tuple(c * 0.01 for c in ob.location)
+    ob.scale = tuple(c * 0.01 for c in ob.scale)
+    bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", use_selection=True, export_apply=True,
+                              export_cameras=False, export_lights=False)
+
+
+def build_and_render(P, plant, out_exr, res=1024, samples=48, seed=7, glb=None):
     rng = random.Random(seed * 101 + int(plant["day"]))
     setup(res, P["presentation"]["camera"].get("aspect", 1.0), samples)
     build_subject(P, plant, rng)
     _camera_light_render(P, out_exr)
+    if glb:  # after the render: the export joins the meshes, which would change the render's part ids
+        export_glb(glb)
+
+
+def build_and_export(P, plant, glb, seed=7):
+    """Only the 3D model (when the images are already rendered and cached)."""
+    rng = random.Random(seed * 101 + int(plant["day"]))
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    build_subject(P, plant, rng)
+    export_glb(glb)
     return {"objects": len(bpy.data.objects)}
 
 
