@@ -241,9 +241,35 @@ table{border-collapse:collapse;font-size:14px}td,th{border-top:1px solid var(--l
 
 <section class="part"><h2>14. Towns: a building style for each, told apart at a glance</h2>
 <p>Every town's buildings look different (agreed 9 Dec 2026), so a player knows where they are from one screen. Each style has a <b>silhouette</b> (the shape against the sky), a <b>material</b> and a <b>colour</b> that no other town shares. The owner set six; the rest are proposals (marked) drawn from each town's feel (Balance-RPG docs/world.md, City feel).</p>
+<p class="note">Second pass (9 Dec 2026), after the owner's review of the first: the first drawings were fine as placeholders but not final; they had no doors, and Acorn's spiral stairs read as a vine. Now every building and the wagon has a door, the Acorn stair is a real helix of treads with a stringer, railing and shadow (its back half passes behind the trunk), and Pirate's Cove is designed (section 15). Still wireframes: the finished art follows the architecture style ("the sublime").</p>
+<div class="ctl">Show: <button id="twV2" class="on">second pass</button><button id="twV1">first pass</button></div>
 <div id="towns" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px"></div>
 </section>
+<section class="part"><h2>15. Pirate's Cove: a harbour with a cave</h2>
+<p>The owner's brief (9 Dec 2026): a harbour with a cave; a mix of huts, stilt boats and cave dwellings; sea-glass windows and fences; a crow's nest sticking up way above a tropical treeline. The mood is cheerful and adventurous: one-upmanship, deep satisfaction in the present moment, high risk and high reward, or these people get bored.</p>
+<div class="stage"><svg id="coveBig" viewBox="0 0 960 600" style="width:100%;max-width:960px;border-radius:8px"></svg></div>
+<table><tr><th>Piece</th><th>What it is</th><th>What it says about the people</th></tr>
+<tr><td><b>The cave</b></td><td>The sea runs into a cave under the headland. Two levels of rooms are cut into its walls, joined by a plank walkway on posts and a ladder; lanterns hang from the roof.</td><td>The safe harbour: smuggled goods and secrets live here.</td></tr>
+<tr><td><b>Cliff dwellings</b></td><td>Round-topped doors cut into the cliff face, each painted a different colour, with plank ledges and ladders between them.</td><td>Everyone wants the best view and the boldest front door.</td></tr>
+<tr><td><b>Huts</b></td><td>Palm thatch over walls of salvaged ship planks, each plank still in its old ship's paint. Raised a little on posts off the sand.</td><td>Built from what the sea brought: no two alike.</td></tr>
+<tr><td><b>Stilt boats</b></td><td>Hulls raised on braced stilts above the tide, a cabin on deck, a short mast with laundry on the line, a ladder down to the water. Portholes are sea glass.</td><td>Ready to sail the moment a treasure map turns up.</td></tr>
+<tr><td><b>Sea glass</b></td><td>Every window is a round frame packed with frosted sea glass (teal, aqua, pale green, amber, cobalt, white), so no two windows match; the fences are driftwood posts and rails with glass strung between.</td><td>Patient beachcombing, shown off.</td></tr>
+<tr><td><b>The crow's nest</b></td><td>A ship's mast rising far above the palms: ratlines to climb, a lookout with a spyglass, a red pennant with a sea-glass stripe, and a zipline down to the harbour.</td><td>The cove's landmark from any distance, and the fastest (riskiest) way down.</td></tr>
+<tr><td><b>The dare ledge</b></td><td>A diving plank off the cliff above the cave. Pennants on the cliff face mark each record height; the next diver has to go higher.</td><td>One-upmanship; high risk, high reward.</td></tr>
+<tr><td><b>The beach</b></td><td>Bunting between huts, a hammock between two palms, a fire pit, an open chest of coins and sea glass.</td><td>Savouring the moment between voyages.</td></tr></table>
+<p class="note">Colour (60-30-10): about 60% sea and sky (turquoise to deep blue), 30% warm sand, thatch and timber, 10% accent kept for the sea glass and the red pennant, so the eye goes to windows, the crow's nest and the dare ledge. Gameplay hooks suggested by the drawing, to agree later: climbing the crow's nest (a lookout that reveals the map), the zipline as a shortcut, the dare ledge as a repeatable challenge with a record board, and sea glass as a collectable that the town trades for.</p>
+</section>
 </main>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="t2Bark" x1="0" x2="1"><stop offset="0" stop-color="#3a2010"/><stop offset=".35" stop-color="#7a4a2c"/><stop offset=".55" stop-color="#8a5634"/><stop offset="1" stop-color="#2e180a"/></linearGradient>
+<radialGradient id="t2Dome" cx=".35" cy=".3" r=".9"><stop offset="0" stop-color="#ffffff"/><stop offset="1" stop-color="#b8c8d0"/></radialGradient>
+<pattern id="t2Granite" width="6" height="6" patternUnits="userSpaceOnUse"><rect width="6" height="6" fill="#000"/><circle cx="1.5" cy="2" r=".8" fill="#fff"/><circle cx="4.5" cy="4.5" r=".6" fill="#fff"/></pattern>
+<pattern id="cvPlank" width="7" height="10" patternUnits="userSpaceOnUse"><line x1="0" y1="0" x2="0" y2="10" stroke="#3a2414" stroke-width="1"/></pattern>
+<linearGradient id="cvSky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fb8e0"/><stop offset=".6" stop-color="#bfe8f0"/><stop offset="1" stop-color="#f4f0d8"/></linearGradient>
+<linearGradient id="cvRock" x1="0" x2="1"><stop offset="0" stop-color="#8a7a66"/><stop offset=".3" stop-color="#b09a7a"/><stop offset="1" stop-color="#7a6a56"/></linearGradient>
+<radialGradient id="cvCave" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#14262a"/><stop offset=".8" stop-color="#22302e"/><stop offset="1" stop-color="#3a3830"/></radialGradient>
+<linearGradient id="cvSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fd0c8"/><stop offset=".45" stop-color="#2fa8b8"/><stop offset="1" stop-color="#1f6f8a"/></linearGradient>
+</defs></svg>
 <script>
 const TW=64,TH=32,LH=32;
 const $=id=>document.getElementById(id);
@@ -515,7 +541,7 @@ const TOWNS=[
  {n:'Cotyledon',set:false,style:'flat-roofed mud-brick farmhouses on the irrigated valley floor, water wheels on the canals',mat:'mud brick, palm thatch',col:'#c2a06a',draw:'cotyledon'},
  {n:'Basket',set:false,style:'false-front ranch street above, prairie-dog-style tunnel doors in mounds below',mat:'planks, earth',col:'#a0703a',draw:'basket'},
  {n:'Ruby',set:false,style:'mine headframes and stone houses stepped into the mountain, red lamps at every door',mat:'dark granite, iron',col:'#7a2a2a',draw:'ruby'},
- {n:'Pirate\'s Cove',set:false,style:'shanties built from wrecked ships, sails as awnings, a crooked lookout',mat:'salvage, sailcloth',col:'#6b5a3a',draw:'cove'},
+ {n:'Pirate\'s Cove',set:true,style:'a harbour with a cave: palm huts of salvaged ship planks, stilt boats and cave dwellings, sea-glass windows and fences, a crow\'s nest far above the palms (section 15)',mat:'salvage timber, palm thatch, sea glass',col:'#3fb8a8',draw:'cove'},
  {n:'Coldspot',set:false,style:'empty at the start; once retaken, high-tech: angular glass labs on stone',mat:'glass, steel',col:'#6a7a9a',draw:'coldspot'}];
 const TD={
  wagon:c=>`<rect x="70" y="80" width="90" height="40" fill="${c}"/><path d="M70,80 Q115,20 160,80" fill="#e8d8b0" stroke="#7a5c3a" stroke-width="2"/><circle cx="88" cy="124" r="14" fill="none" stroke="#e6b54a" stroke-width="4"/><circle cx="144" cy="124" r="14" fill="none" stroke="#e6b54a" stroke-width="4"/><rect x="140" y="38" width="5" height="22" fill="#333"/><line x1="160" y1="100" x2="200" y2="112" stroke="#7a5c3a" stroke-width="3"/><circle cx="78" cy="96" r="4" fill="#888"/><circle cx="92" cy="98" r="4" fill="#aaa"/>`,
@@ -531,6 +557,189 @@ const TD={
  ruby:c=>`<polygon points="0,150 100,20 240,150" fill="#4a4448"/><polygon points="60,40 80,10 100,40" fill="none" stroke="#9a9a9a" stroke-width="3"/><line x1="80" y1="10" x2="80" y2="70" stroke="#9a9a9a" stroke-width="3"/>`+[[60,100],[110,80],[150,110]].map(([x,y])=>`<rect x="${x}" y="${y}" width="34" height="26" fill="${c}"/><circle cx="${x+17}" cy="${y+8}" r="3" fill="#ff5a4a"/>`).join(''),
  cove:c=>`<rect x="0" y="120" width="240" height="30" fill="#2f5d78"/><path d="M20,120 Q60,80 120,96 L120,120 Z" fill="${c}"/><path d="M110,120 L130,70 L200,90 L210,120 Z" fill="#5a4a30"/><polygon points="140,70 190,46 190,84" fill="#e8dcc0"/><line x1="60" y1="96" x2="66" y2="30" stroke="#5a4030" stroke-width="3"/><rect x="58" y="22" width="16" height="10" fill="#5a4030"/>`,
  coldspot:c=>`<rect x="0" y="110" width="240" height="40" fill="#8c8c84"/><polygon points="40,110 80,50 120,110" fill="${c}" opacity=".85"/><polygon points="110,110 160,40 210,110" fill="#9ab0d0" opacity=".85"/><text x="120" y="138" text-anchor="middle" font-size="10" fill="#333">empty until retaken</text>`};
-$('towns').innerHTML=TOWNS.map(t=>`<div style="border:1px solid var(--line);border-radius:10px;padding:8px"><svg viewBox="0 0 240 150" style="width:100%;background:#cfe2ea;border-radius:6px">${TD[t.draw](t.col)}</svg><b>${t.n}</b> ${t.set?'':'<span class="chip" style="color:var(--lab)">proposed</span>'}<br><span class="note">${t.style}</span><br><span style="font-size:13px">Material: ${t.mat} · <span style="display:inline-block;width:10px;height:10px;background:${t.col};border:1px solid #999"></span></span></div>`).join('');
+/* ---------- 14b. towns, second pass (9 Dec 2026): doors on every building, depth on the Acorn stairs, Pirate's Cove designed ---------- */
+// Owner's notes on the first pass: fine as placeholders, not final; no doors; the Acorn stairs read as a vine (no depth or detail).
+// v1 drawings (TD) are kept unchanged; the toggle shows either set.
+const f1=n=>Math.round(n*10)/10;
+// a door: frame, planks, knob, step. o.arch: round top; o.win: lit glass in the door; o.planks: plank count
+function door(x,y,w,h,c='#7a4a2a',o={}){
+ const r=o.arch?w/2:0,fr=o.frame||'#2e1d10',np=o.planks??3;
+ const sh=(X,Y,W,H,R)=>R?`M${f1(X)},${f1(Y+H)} V${f1(Y+R)} A${f1(R)},${f1(R)} 0 0 1 ${f1(X+W)},${f1(Y+R)} V${f1(Y+H)} Z`:`M${f1(X)},${f1(Y+H)} V${f1(Y)} H${f1(X+W)} V${f1(Y+H)} Z`;
+ let s=`<path d="${sh(x-1.5,y-1.5,w+3,h+1.5,r?r+1.5:0)}" fill="${fr}"/><path d="${sh(x,y,w,h,r)}" fill="${c}"/>`;
+ for(let k=1;k<np;k++){const X=f1(x+w*k/np);s+=`<line x1="${X}" y1="${f1(y+r*.35)}" x2="${X}" y2="${f1(y+h)}" stroke="${fr}" stroke-width=".6" opacity=".55"/>`}
+ s+=`<rect x="${f1(x)}" y="${f1(y+r)}" width="${f1(w*.16)}" height="${f1(h-r)}" fill="#000" opacity=".2"/>`;
+ if(o.win)s+=`<circle cx="${f1(x+w/2)}" cy="${f1(y+(r||h*.22))}" r="${f1(w*.22)}" fill="${o.win}" stroke="${fr}" stroke-width=".6"/>`;
+ s+=`<circle cx="${f1(x+w*.8)}" cy="${f1(y+h*.58)}" r="${f1(Math.max(.7,w*.06))}" fill="#e6b54a"/>`;
+ if(!o.nostep)s+=`<rect x="${f1(x-2)}" y="${f1(y+h)}" width="${f1(w+4)}" height="1.8" fill="${o.step||'#8a7a66'}"/>`;
+ return s}
+// a window: frame, glass (lit or sky), cross bars
+const win=(x,y,w,h,lit=true,fr='#3a2a1c')=>`<rect x="${x-1}" y="${y-1}" width="${w+2}" height="${h+2}" fill="${fr}"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${lit?'#ffd98a':'#9ec4d0'}"/><line x1="${x+w/2}" y1="${y}" x2="${x+w/2}" y2="${y+h}" stroke="${fr}" stroke-width=".7"/><line x1="${x}" y1="${y+h/2}" x2="${x+w}" y2="${y+h/2}" stroke="${fr}" stroke-width=".7"/>`;
+// sea glass: frosted rounded pieces in the colours glass wears to (no two windows the same)
+const SG=['#7fd3c3','#a8e0d0','#5fb8a8','#bfe8e0','#e8c87a','#6aa0c8','#d8eee8'];
+function seaWin(cx,cy,r,seed=0,fr='#5a4030'){
+ let s=`<circle cx="${cx}" cy="${cy}" r="${r+1.6}" fill="${fr}"/><circle cx="${cx}" cy="${cy}" r="${r}" fill="#24403e"/>`;
+ const n=6;for(let k=0;k<n;k++){const a=k/n*6.283+seed,d=r*.5,x=cx+Math.cos(a)*d,y=cy+Math.sin(a)*d;
+  s+=`<ellipse cx="${f1(x)}" cy="${f1(y)}" rx="${f1(r*.42)}" ry="${f1(r*.34)}" transform="rotate(${Math.round(a*57+seed*40)} ${f1(x)} ${f1(y)})" fill="${SG[(k+Math.round(seed*3))%SG.length]}" opacity=".92"/>`}
+ s+=`<circle cx="${cx}" cy="${cy}" r="${f1(r*.3)}" fill="${SG[(Math.round(seed*5)+3)%SG.length]}"/><circle cx="${f1(cx-r*.35)}" cy="${f1(cy-r*.4)}" r="${f1(r*.14)}" fill="#fff" opacity=".85"/>`;
+ return s}
+// a sea-glass fence: driftwood posts, two rails, glass pieces strung between
+function seaFence(x0,x1,y,h,step=22,seed=1){
+ let s='';const n=Math.max(1,Math.round((x1-x0)/step)),dx=(x1-x0)/n;
+ s+=`<rect x="${x0}" y="${y-h*.8}" width="${x1-x0}" height="2.2" fill="#c8b89a"/><rect x="${x0}" y="${y-h*.25}" width="${x1-x0}" height="2.2" fill="#b8a88a"/>`;
+ for(let k=0;k<n;k++){const px=x0+k*dx;for(let j=0;j<4;j++){const gx=px+dx*(.18+j*.2),gy=y-h*(.45+.12*Math.sin(k*1.7+j*2.3+seed)),c=SG[(k*3+j+seed)%SG.length];
+  s+=`<rect x="${f1(gx)}" y="${f1(gy)}" width="${f1(dx*.15)}" height="${f1(h*.24)}" rx="${f1(dx*.07)}" fill="${c}" opacity=".9"/>`}}
+ for(let k=0;k<=n;k++){const px=x0+k*dx;s+=`<path d="M${f1(px-1.6)},${y} L${f1(px-1.2)},${f1(y-h)} Q${f1(px)},${f1(y-h-2.5)} ${f1(px+1.4)},${f1(y-h)} L${f1(px+1.6)},${y} Z" fill="#d8c8a8" stroke="#8a7656" stroke-width=".5"/>`}
+ return s}
+function palm(x,y,h,lean=0,sc=1){
+ const tx=x+lean,ty=y-h;let s=`<path d="M${x-3*sc},${y} Q${f1(x+lean*.2)},${f1(y-h*.5)} ${f1(tx-1.5*sc)},${f1(ty)} L${f1(tx+1.5*sc)},${f1(ty)} Q${f1(x+lean*.2+5*sc)},${f1(y-h*.5)} ${x+3*sc},${y} Z" fill="#8a6a44"/>`;
+ for(let k=1;k<6;k++){const t=k/6,px=(1-t)*(1-t)*x+2*t*(1-t)*(x+lean*.2+1)+t*t*tx,py=y-h*t;s+=`<line x1="${f1(px-3*sc*(1-t*.5))}" y1="${f1(py)}" x2="${f1(px+3*sc*(1-t*.5))}" y2="${f1(py+1)}" stroke="#5a4428" stroke-width=".8"/>`}
+ [[-1,-.25],[-.9,.25],[-.45,.55],[.45,.55],[.9,.25],[1,-.25],[0,-.5]].forEach(([dx,dy],k)=>{const L=h*.42*sc/(.6+.4*sc),ex=tx+dx*L,ey=ty+dy*L*.6+L*.35,mx=tx+dx*L*.5,my=ty-L*.22+dy*L*.2;
+  s+=`<path d="M${f1(tx)},${f1(ty)} Q${f1(mx)},${f1(my)} ${f1(ex)},${f1(ey)} Q${f1(mx+2)},${f1(my+6*sc)} ${f1(tx)},${f1(ty+2)} Z" fill="${k%2?'#3f8a3a':'#56a447'}"/>`});
+ return s+`<circle cx="${f1(tx-1)}" cy="${f1(ty+3)}" r="${f1(2.2*sc)}" fill="#6a4a22"/><circle cx="${f1(tx+2)}" cy="${f1(ty+4)}" r="${f1(2.2*sc)}" fill="#7a5a2a"/>`}
+
+/* the Acorn stair: a real helix of treads around the trunk, with stringer, railing and shadow, the back half hidden behind the trunk */
+function acornStair(cx,yBot,yTop,rIn,rOut,turns,steps,a0){
+ const back=[],front=[],tilt=.32,dA=turns*6.283/steps,dy=(yBot-yTop)/steps;
+ const P=(r,a,y)=>`${f1(cx+r*Math.cos(a))},${f1(y+r*Math.sin(a)*tilt)}`;
+ for(let k=0;k<steps;k++){const a=a0+k*dA,b=a+dA*1.02,y=yBot-k*dy,isF=Math.sin(a+dA/2)>0,lit=Math.cos(a+dA/2)<0;
+  let s='';
+  if(isF)s+=`<polygon points="${P(rIn,a,y+2)} ${P(rIn,b,y+2)} ${P(rIn,b,y+9)} ${P(rIn,a,y+9)}" fill="#1a0e06" opacity=".35"/>`;// shadow on the trunk
+  s+=`<polygon points="${P(rOut,a,y)} ${P(rOut,b,y)} ${P(rOut,b,y+3.2)} ${P(rOut,a,y+3.2)}" fill="${isF?'#6a4428':'#3a2614'}"/>`;// stringer face
+  s+=`<polygon points="${P(rIn,a,y)} ${P(rOut,a,y)} ${P(rOut,b,y)} ${P(rIn,b,y)}" fill="${isF?(lit?'#e0b47a':'#c08a52'):'#5a3e24'}" stroke="${isF?'#7a5232':'#2e1e10'}" stroke-width=".45"/>`;// tread
+  if(k%3==0)s+=`<line x1="${P(rOut-1,a+dA/2,y).split(',')[0]}" y1="${P(rOut-1,a+dA/2,y).split(',')[1]}" x2="${P(rOut-1,a+dA/2,y).split(',')[0]}" y2="${f1(+P(rOut-1,a+dA/2,y).split(',')[1]-10)}" stroke="${isF?'#4a3018':'#2e1e10'}" stroke-width="1.1"/>`;// railing post
+  (isF?front:back).push(s)}
+ // handrail, split where it passes behind the trunk
+ let rails={front:[],back:[]},seg=[],cur=null;
+ for(let k=0;k<=steps;k++){const a=a0+k*dA+dA/2,y=yBot-k*dy,isF=Math.sin(a)>0,pt=P(rOut-1,a,y-10);
+  if(cur!==null&&isF!==cur){seg.push(pt);(cur?rails.front:rails.back).push(seg);seg=[]}
+  seg.push(pt);cur=isF}
+ if(seg.length>1)(cur?rails.front:rails.back).push(seg);
+ const rl=(arr,c,w)=>arr.map(sg=>`<polyline points="${sg.join(' ')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linejoin="round"/>`).join('');
+ return {back:back.reverse().join('')+rl(rails.back,'#2e1e10',1.3),front:front.join('')+rl(rails.front,'#5a3a1c',1.6)+rl(rails.front,'#d8a86a',.6)}}
+
+const TD2={
+ wagon:c=>`<rect x="0" y="134" width="240" height="16" fill="#8aa060"/><ellipse cx="116" cy="136" rx="74" ry="4" fill="#000" opacity=".18"/>`+
+  `<path d="M66,80 Q66,26 115,24 Q164,26 164,80 Z" fill="#e8d8b0" stroke="#7a5c3a" stroke-width="2"/>`+[0,1,2,3].map(k=>`<path d="M${80+k*12},80 Q${82+k*11},36 ${100+k*7},27" fill="none" stroke="#c8b48a" stroke-width="1"/>`).join('')+
+  `<path d="M140,80 Q160,60 150,30" fill="#000" opacity=".08"/><rect x="64" y="78" width="102" height="44" fill="${c}"/><rect x="64" y="78" width="102" height="5" fill="#e6b54a"/><rect x="64" y="117" width="102" height="5" fill="#7a2a1e"/>`+
+  `<path d="M72,90 q8,-6 16,0 q-8,6 -16,0" fill="#e6b54a" opacity=".8"/>`+win(96,88,14,12,true)+
+  door(126,86,18,31,'#8a3024',{arch:true,win:'#ffd98a',planks:2,nostep:true})+
+  [0,1,2].map(k=>`<rect x="${125-k*3}" y="${122+k*5}" width="${20+k*6}" height="2.4" fill="#7a5c3a"/>`).join('')+`<line x1="123" y1="122" x2="117" y2="136" stroke="#5a4030" stroke-width="1.5"/><line x1="146" y1="122" x2="152" y2="136" stroke="#5a4030" stroke-width="1.5"/>`+
+  `<rect x="150" y="34" width="5" height="26" fill="#333"/><rect x="148" y="32" width="9" height="3" fill="#555"/><path d="M152,30 q-6,-8 2,-14 q6,-6 0,-12" fill="none" stroke="#bbb" stroke-width="2" opacity=".6"/>`+
+  [[88,124],[150,124]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="14" fill="none" stroke="#e6b54a" stroke-width="3.5"/>`+[0,1,2,3,4,5].map(k=>`<line x1="${x}" y1="${y}" x2="${f1(x+13*Math.cos(k*1.047))}" y2="${f1(y+13*Math.sin(k*1.047))}" stroke="#c8902a" stroke-width="1.4"/>`).join('')+`<circle cx="${x}" cy="${y}" r="3" fill="#7a2a1e"/>`).join('')+
+  `<line x1="166" y1="104" x2="206" y2="118" stroke="#7a5c3a" stroke-width="3"/><circle cx="70" cy="96" r="4" fill="#888"/><circle cx="76" cy="104" r="3.5" fill="#aaa"/><line x1="66" y1="90" x2="66" y2="100" stroke="#555"/><path d="M60,100 h10 l-2,6 h-6 Z" fill="#6a6a6a"/>`,
+ goodroad:c=>`<rect x="0" y="122" width="240" height="28" fill="#2f5d78"/><rect x="0" y="118" width="150" height="6" fill="#b8a072"/>`+
+  [[16,62,54,58,c],[86,76,46,44,'#7a8a90']].map(([x,y,w,h,col])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${col}"/>`+[1,2,3,4,5,6,7,8].filter(k=>k*6<h).map(k=>`<line x1="${x}" y1="${y+k*6}" x2="${x+w}" y2="${y+k*6}" stroke="#5a6a70" stroke-width=".6"/>`).join('')+`<rect x="${x+w-8}" y="${y}" width="8" height="${h}" fill="#000" opacity=".15"/><polygon points="${x-6},${y+2} ${x+w/2},${y-40} ${x+w+6},${y+2}" fill="#55606a"/><polygon points="${x+w/2},${y-40} ${x+w+6},${y+2} ${x+w/2+4},${y+2}" fill="#000" opacity=".2"/>`+door(x+6,y+h-22,12,22,'#3d5a6e',{planks:2})+win(x+w-22,y+14,12,12,true)).join('')+
+  `<rect x="58" y="22" width="7" height="16" fill="#6a6a6a"/><rect x="150" y="96" width="90" height="5" fill="#7a5c3a"/>`+[160,190,220].map(x=>`<line x1="${x}" y1="101" x2="${x}" y2="134" stroke="#5a4030" stroke-width="3"/>`).join('')+
+  `<rect x="138" y="84" width="28" height="34" fill="#6a7478"/><polygon points="134,86 152,66 170,86" fill="#4a5258"/>`+door(144,96,16,22,'#5a4a3a',{planks:4})+`<path d="M168,90 q10,8 0,18 q-8,-9 0,-18" fill="none" stroke="#9aa8a0" stroke-width="1"/>`,
+ domes:c=>`<rect x="0" y="120" width="240" height="30" fill="#e8eef0"/>`+[[60,120,40],[170,120,50]].map(([x,y,r])=>`<path d="M${x-r},${y} A${r},${r} 0 0 1 ${x+r},${y} Z" fill="url(#t2Dome)" stroke="#9ab"/>`+[-.6,-.2,.2,.6].map(t=>`<path d="M${f1(x+r*t)},${y} Q${f1(x+r*t*.6)},${f1(y-r*.9)} ${x},${y-r}" fill="none" stroke="#9ab" stroke-width=".8"/>`).join('')+`<path d="M${x-r*.95},${y-r*.3} Q${x},${y-r*.45} ${x+r*.95},${y-r*.3}" fill="none" stroke="#9ab" stroke-width=".8"/>`).join('')+
+  `<rect x="96" y="104" width="34" height="13" rx="6.5" fill="#dfe6ea" stroke="#9ab"/><circle cx="113" cy="110" r="2.5" fill="#7ad0e0"/>`+
+  [[60,40],[170,50]].map(([x,r])=>`<rect x="${x-9}" y="${120-22}" width="18" height="22" rx="3" fill="#c8d4da" stroke="#7a8a92"/><rect x="${x-7}" y="${120-20}" width="6.5" height="20" fill="#7fb8c8"/><rect x="${x+.5}" y="${120-20}" width="6.5" height="20" fill="#7fb8c8"/><circle cx="${x}" cy="${120-26}" r="2" fill="#5ae07a"/><rect x="${x-12}" y="120" width="24" height="2" fill="#9ab"/>`).join(''),
+ cliff:c=>`<rect x="20" y="10" width="200" height="140" fill="${c}"/><rect x="190" y="10" width="30" height="140" fill="#000" opacity=".12"/>`+[30,62,100,128].map(y=>`<line x1="20" y1="${y}" x2="220" y2="${y+3}" stroke="#a8704a" stroke-width=".8"/>`).join('')+
+  [[40,30,1],[92,30,0],[150,40,1],[60,76,0],[120,80,1],[176,92,0]].map(([x,y,d],i)=>`<path d="M${x-2},${y+22} V${y+8} A14,14 0 0 1 ${x+26},${y+8} V${y+22} Z" fill="#5a3420"/>`+(d?door(x+3,y+2,18,20,'#7a4a2a',{arch:true,planks:3,nostep:true}):`<path d="M${x+1},${y+22} V${y+9} A11,11 0 0 1 ${x+23},${y+9} V${y+22} Z" fill="#2a160c"/><path d="M${x+1},${y+9} A11,11 0 0 1 ${x+23},${y+9} L${x+21},${y+16} Q${x+12},${y+10} ${x+3},${y+16} Z" fill="#d8a040"/>`)+`<rect x="${x-8}" y="${y+22}" width="40" height="4" fill="#8a5a3a"/><rect x="${x-8}" y="${y+26}" width="40" height="2" fill="#000" opacity=".25"/>`).join('')+
+  [[72,52,24],[132,56,24],[150,102,16]].map(([x,y,h])=>`<line x1="${x}" y1="${y}" x2="${x}" y2="${y+h}" stroke="#5a3a20" stroke-width="1.6"/><line x1="${x+6}" y1="${y}" x2="${x+6}" y2="${y+h}" stroke="#5a3a20" stroke-width="1.6"/>`+[3,9,15,21].filter(k=>k<h).map(k=>`<line x1="${x}" y1="${y+k}" x2="${x+6}" y2="${y+k}" stroke="#5a3a20" stroke-width="1.2"/>`).join('')).join(''),
+ stilts:c=>`<rect x="0" y="118" width="240" height="32" fill="#2f5d78"/>`+[[20,60],[130,50]].map(([x,y])=>[0,1,2,3].map(k=>`<line x1="${x+20+k*16}" y1="${y+30}" x2="${x+20+k*16}" y2="145" stroke="#5a4030" stroke-width="4"/>`).join('')+
+  `<path d="M${x},${y} L${x+90},${y} L${x+75},${y+30} L${x+15},${y+30} Z" fill="${c}"/><path d="M${x+60},${y} L${x+90},${y} L${x+75},${y+30} L${x+60},${y+30} Z" fill="#000" opacity=".18"/><rect x="${x}" y="${y}" width="90" height="3" fill="#7a5a3a"/>`+[0,1,2].map(k=>`<circle cx="${x+26+k*18}" cy="${y+14}" r="3.4" fill="#ffd98a" stroke="#2a3a44" stroke-width="1.2"/>`).join('')+
+  `<rect x="${x+22}" y="${y-24}" width="46" height="24" fill="#7a8a70"/><path d="M${x+18},${y-22} Q${x+45},${y-34} ${x+72},${y-22}" fill="#5a6a50"/>`+door(x+28,y-19,11,19,'#5a4030',{planks:2,nostep:true})+win(x+48,y-16,12,9,true)+
+  `<line x1="${x+84}" y1="${y}" x2="${x+84}" y2="128" stroke="#a88a5a" stroke-width="1.4"/><line x1="${x+90}" y1="${y}" x2="${x+90}" y2="128" stroke="#a88a5a" stroke-width="1.4"/>`+[8,18,28,38,48,58].map(k=>`<line x1="${x+84}" y1="${y+k}" x2="${x+90}" y2="${y+k}" stroke="#a88a5a" stroke-width="1.1"/>`).join('')).join('')+
+  `<rect x="0" y="122" width="240" height="28" fill="#2f5d78" opacity=".55"/>`,
+ crystal:c=>`<rect x="0" y="112" width="240" height="20" fill="#8c8c84"/>`+[0,1,2,3,4,5,6,7].map(k=>`<line x1="${k*30}" y1="112" x2="${k*30}" y2="132" stroke="#6c6c64"/>`).join('')+`<line x1="0" y1="122" x2="240" y2="122" stroke="#6c6c64"/><rect x="0" y="132" width="240" height="18" fill="#2f5d78"/>`+
+  ['#d9473a','#f2c81e','#2f6fae','#3f9a5a','#e87a2a'].map((col,k)=>{const x=10+k*45,o=(k%2)*8;return `<rect x="${x}" y="${60-o}" width="38" height="${52+o}" fill="${col}"/><rect x="${x+30}" y="${60-o}" width="8" height="${52+o}" fill="#000" opacity=".14"/><polygon points="${x-4},${62-o} ${x+19},${30-o} ${x+42},${62-o}" fill="#3a2a2a"/><polygon points="${x+19},${30-o} ${x+42},${62-o} ${x+24},${62-o}" fill="#000" opacity=".25"/><polyline points="${x-4},${62-o} ${x+19},${30-o} ${x+42},${62-o}" fill="none" stroke="#fff" stroke-width="1.6" opacity=".85"/>`+win(x+5,70-o,10,10,true,'#fff')+door(x+21,88,12,24,'#fff',{planks:2,frame:'#f4f0e8',step:'#bcbcb4'})+`<rect x="${x+23}" y="90" width="8" height="20" fill="${col}" opacity=".55"/>`}).join(''),
+ acorn:c=>{const st=acornStair(120,132,40,22,40,2.2,40,1.2);return `<rect x="0" y="136" width="240" height="14" fill="#4a5a30"/><ellipse cx="120" cy="18" rx="116" ry="22" fill="#2f5a26"/><ellipse cx="80" cy="10" rx="60" ry="14" fill="#3f6a2e"/><ellipse cx="170" cy="12" rx="62" ry="15" fill="#4a7a34"/>`+st.back+
+  `<path d="M98,140 Q90,146 62,148 L62,150 L178,150 L178,148 Q150,146 142,140 Z" fill="${c}"/><path d="M98,142 Q80,128 52,146 L70,148 Q86,140 100,146 Z M142,142 Q160,128 188,146 L170,148 Q154,140 140,146 Z" fill="#5a3420"/>`+
+  `<rect x="98" y="20" width="44" height="122" fill="url(#t2Bark)"/>`+[104,111,118,127,134].map((x,i)=>`<path d="M${x},22 Q${x+(i%2?3:-3)},80 ${x},140" fill="none" stroke="#2e1a0c" stroke-width=".9" opacity=".55"/>`).join('')+
+  st.front+
+  `<ellipse cx="120" cy="40" rx="52" ry="11" fill="#6a4428"/><ellipse cx="120" cy="37" rx="52" ry="11" fill="#b88a52"/><path d="M68,37 A52,11 0 0 0 172,37" fill="none" stroke="#5a3a1c" stroke-width="1.4"/>`+[70,84,100,120,140,156,170].map(x=>`<line x1="${x}" y1="${37+11*Math.sqrt(Math.max(0,1-((x-120)/52)**2))-1}" x2="${x}" y2="${28+11*Math.sqrt(Math.max(0,1-((x-120)/52)**2))-1}" stroke="#4a3018" stroke-width="1.1"/>`).join('')+`<path d="M68,28 A52,11 0 0 0 172,28" fill="none" stroke="#4a3018" stroke-width="1.2"/>`+
+  [[56,8,'#8a5a3a'],[150,6,'#7a4a30']].map(([x,y,wc])=>`<rect x="${x}" y="${y+6}" width="36" height="22" fill="${wc}"/><rect x="${x+28}" y="${y+6}" width="8" height="22" fill="#000" opacity=".18"/><path d="M${x-4},${y+8} Q${x+18},${y-10} ${x+40},${y+8} Z" fill="#4a7a34"/>`+door(x+5,y+12,10,16,'#5a3018',{arch:true,win:'#ffd98a',planks:2,nostep:true})+`<circle cx="${x+27}" cy="${y+16}" r="3.4" fill="#ffd98a" stroke="#3a2010" stroke-width="1"/>`).join('')+
+  [[66,124],[164,124]].map(([x,y])=>`<path d="M${x-12},${y+16} Q${x-12},${y-6} ${x},${y-6} Q${x+12},${y-6} ${x+12},${y+16} Z" fill="#3a2010"/>`+door(x-8,y-2,16,18,'#8a5a30',{arch:true,win:'#ffd98a',planks:3,nostep:true})+`<rect x="${x-10}" y="${y+16}" width="20" height="2" fill="#7a6a50"/><line x1="${x+14}" y1="${y-4}" x2="${x+14}" y2="${y+4}" stroke="#333"/><circle cx="${x+14}" cy="${y+6}" r="2.2" fill="#ffc060"/>`).join('')},
+ capital:c=>`<rect x="0" y="130" width="240" height="20" fill="#b8b0a0"/><rect x="20" y="70" width="200" height="60" fill="${c}"/><rect x="20" y="70" width="200" height="5" fill="#e0d8c4"/>`+[0,1,2,3,4,5,6].filter(k=>k!=3).map(k=>`<path d="M${30+k*27},130 v-28 a9,9 0 0 1 18,0 v28" fill="#8a8270"/><path d="M${30+k*27},130 v-28 a9,9 0 0 1 4,-7 v35 Z" fill="#000" opacity=".2"/>`).join('')+
+  `<path d="M107,130 v-34 a13,13 0 0 1 26,0 v34 Z" fill="#7a7260"/>`+door(110,98,20,32,'#5a3a22',{arch:true,planks:2,frame:'#4a4234'}).replace('#e6b54a','#d8a848')+`<rect x="104" y="130" width="32" height="3" fill="#a8a090"/>`+
+  `<path d="M90,70 A30,30 0 0 1 150,70 Z" fill="#5a9a8a"/><path d="M120,40 A30,30 0 0 1 150,70 L132,70 Z" fill="#000" opacity=".15"/><rect x="118" y="32" width="4" height="9" fill="#5a9a8a"/><rect x="185" y="20" width="22" height="50" fill="${c}"/><rect x="201" y="20" width="6" height="50" fill="#000" opacity=".12"/><polygon points="183,20 196,6 209,20" fill="#5a9a8a"/><circle cx="196" cy="34" r="7" fill="#fff" stroke="#555"/><line x1="196" y1="34" x2="196" y2="29" stroke="#333"/><line x1="196" y1="34" x2="200" y2="35" stroke="#333"/>`+door(191,52,10,18,'#5a3a22',{arch:true,planks:2,nostep:true}),
+ cotyledon:c=>`<rect x="0" y="128" width="240" height="8" fill="#3f7896"/><rect x="0" y="136" width="240" height="14" fill="#a8905a"/>`+[[20,80],[90,70],[160,86]].map(([x,y])=>`<rect x="${x}" y="${y}" width="56" height="${128-y}" fill="${c}"/><rect x="${x+46}" y="${y}" width="10" height="${128-y}" fill="#000" opacity=".13"/><rect x="${x-2}" y="${y-4}" width="60" height="5" fill="#a88a58"/><path d="M${x-4},${y-4} l8,-5 h48 l8,5 Z" fill="#c8b070"/>`+[0,1,2,3].map(k=>`<line x1="${x+3+k*14}" y1="${y-4}" x2="${x+k*14}" y2="${y+1}" stroke="#8a7040" stroke-width=".7"/>`).join('')+`<rect x="${x+8}" y="${y+12}" width="10" height="10" fill="#5a4030"/>`+door(x+30,108,12,20,'#4a6a8a',{arch:true,planks:2,step:'#c8b080'})).join('')+
+  `<circle cx="225" cy="120" r="14" fill="none" stroke="#7a5c3a" stroke-width="4"/>`+[0,1,2,3,4,5,6,7].map(k=>`<line x1="225" y1="120" x2="${f1(225+14*Math.cos(k*.785))}" y2="${f1(120+14*Math.sin(k*.785))}" stroke="#7a5c3a" stroke-width="1.6"/>`).join(''),
+ basket:c=>`<rect x="0" y="100" width="240" height="50" fill="#9a7a4a"/><rect x="0" y="98" width="240" height="4" fill="#7a5a34"/>`+[[20,40,60,60,c],[90,30,60,70,'#8a5a2a'],[160,46,60,54,c]].map(([x,y,w,h,col])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${col}"/>`+[1,2,3,4,5,6,7,8,9].filter(k=>k*7<h).map(k=>`<line x1="${x}" y1="${y+k*7}" x2="${x+w}" y2="${y+k*7}" stroke="#5a3a1c" stroke-width=".6" opacity=".7"/>`).join('')+`<rect x="${x}" y="${y}" width="${w}" height="9" fill="#e0c890"/><rect x="${x-3}" y="${y+h-24}" width="${w+6}" height="3" fill="#5a3a1c"/>`+door(x+w/2-7,y+h-20,14,20,'#4a2a12',{planks:2,nostep:true})+win(x+6,y+h-17,9,9,true)).join('')+
+  [[40,130],[120,135],[200,128]].map(([x,y])=>`<ellipse cx="${x}" cy="${y}" rx="22" ry="10" fill="#7a5a34"/><path d="M${x-9},${y+3} V${y-2} A9,9 0 0 1 ${x+9},${y-2} V${y+3} Z" fill="#2a1a10"/>`+door(x-6,y-6,12,9,'#8a6a3a',{arch:true,planks:2,nostep:true})).join(''),
+ ruby:c=>`<polygon points="0,150 100,20 240,150" fill="#4a4448"/><polygon points="100,20 240,150 170,150" fill="#000" opacity=".2"/><polygon points="60,40 80,10 100,40" fill="none" stroke="#9a9a9a" stroke-width="3"/><line x1="80" y1="10" x2="80" y2="70" stroke="#9a9a9a" stroke-width="3"/><circle cx="80" cy="14" r="5" fill="none" stroke="#7a7a7a" stroke-width="2"/>`+
+  `<path d="M66,92 V78 a14,14 0 0 1 28,0 V92 Z" fill="#1a1416"/><path d="M68,92 V78 a12,12 0 0 1 24,0" fill="none" stroke="#6a5a4a" stroke-width="2.5"/>`+
+  [[30,112],[110,80],[150,110]].map(([x,y])=>`<rect x="${x}" y="${y}" width="34" height="26" fill="${c}"/><rect x="${x}" y="${y}" width="34" height="26" fill="url(#t2Granite)" opacity=".12"/><polygon points="${x-3},${y} ${x+17},${y-10} ${x+37},${y}" fill="#3a3436"/>`+door(x+4,y+8,11,18,'#2a2224',{planks:2,frame:'#1a1416'})+`<circle cx="${x+19}" cy="${y+10}" r="3.5" fill="#ff5a4a"/><circle cx="${x+19}" cy="${y+10}" r="7" fill="#ff5a4a" opacity=".25"/>`+win(x+24,y+9,7,7,true)).join(''),
+ coldspot:c=>`<rect x="0" y="110" width="240" height="40" fill="#8c8c84"/>`+[0,1,2,3,4,5].map(k=>`<line x1="${k*48}" y1="110" x2="${k*48+8}" y2="150" stroke="#74746c"/>`).join('')+`<polygon points="40,110 80,50 120,110" fill="${c}" opacity=".85"/><polygon points="80,50 120,110 92,110" fill="#000" opacity=".15"/><polygon points="110,110 160,40 210,110" fill="#9ab0d0" opacity=".85"/><polygon points="160,40 210,110 178,110" fill="#000" opacity=".12"/>`+
+  [[72,110],[150,110]].map(([x,y])=>`<rect x="${x}" y="${y-20}" width="16" height="20" fill="#3a4a5a"/><rect x="${x+1.5}" y="${y-18.5}" width="6" height="18.5" fill="#b8d0e8" opacity=".8"/><rect x="${x+8.5}" y="${y-18.5}" width="6" height="18.5" fill="#b8d0e8" opacity=".8"/>`).join('')+`<text x="120" y="138" text-anchor="middle" font-size="10" fill="#333">empty until retaken</text>`,
+ cove:()=>`<g transform="scale(.25)">${coveScene()}</g>`};
+
+/* ---------- 15. Pirate's Cove: a harbour with a cave ---------- */
+function coveScene(){
+ let s=`<rect width="960" height="600" fill="url(#cvSky)"/><circle cx="140" cy="96" r="70" fill="#fff6c8" opacity=".35"/><circle cx="140" cy="96" r="36" fill="#fff3c0"/>`+
+  [[60,170,1],[700,60,.8],[430,150,.7]].map(([x,y,k])=>`<g opacity=".85"><ellipse cx="${x}" cy="${y}" rx="${46*k}" ry="${13*k}" fill="#fff"/><ellipse cx="${x+22*k}" cy="${y-9*k}" rx="${28*k}" ry="${13*k}" fill="#fff"/></g>`).join('');
+ // the cliff headland, cave and cliff dwellings (right)
+ s+=`<path d="M560,600 L560,360 Q568,260 612,206 L664,150 Q724,118 800,128 L880,106 Q930,96 960,104 L960,600 Z" fill="url(#cvRock)"/>`+
+  [[580,330,700,316],[600,260,760,250],[640,200,960,190],[700,150,960,150]].map(([a,b,c,d])=>`<path d="M${a},${b} Q${(a+c)/2},${b-8} ${c},${d}" fill="none" stroke="#6a5a48" stroke-width="2" opacity=".5"/>`).join('');
+ s+=`<path d="M630,600 L630,430 Q640,318 735,308 Q830,318 842,430 L842,600 Z" fill="#4a3e32"/><path d="M640,600 L640,432 Q650,328 735,318 Q822,328 832,432 L832,600 Z" fill="url(#cvCave)"/>`;
+ // inside the cave: two levels of dwellings carved into the walls, sea-glass windows lit from inside, lanterns, a plank walkway
+ s+=`<rect x="652" y="448" width="170" height="7" fill="#8a6a44"/><rect x="652" y="455" width="170" height="3" fill="#000" opacity=".4"/>`+[660,700,740,780,815].map(x=>`<rect x="${x}" y="455" width="4" height="60" fill="#5a4028"/>`).join('')+
+  door(666,404,22,44,'#7a5a3a',{arch:true,win:'#ffd98a',planks:3,nostep:true,frame:'#1e1610'})+door(782,398,22,50,'#5a7a6a',{arch:true,win:'#a8e0d0',planks:3,nostep:true,frame:'#1e1610'})+
+  seaWin(716,420,11,.4,'#2a2018')+seaWin(752,428,9,1.3,'#2a2018')+
+  `<rect x="690" y="372" width="96" height="5" fill="#7a5a3a"/>`+seaWin(712,352,8,2.1,'#2a2018')+door(740,336,16,36,'#8a4a3a',{arch:true,planks:2,nostep:true,frame:'#1e1610'})+seaWin(770,354,7,.9,'#2a2018')+
+  `<line x1="700" y1="377" x2="700" y2="448" stroke="#6a4a2a" stroke-width="2"/><line x1="708" y1="377" x2="708" y2="448" stroke="#6a4a2a" stroke-width="2"/>`+[388,400,412,424,436].map(y=>`<line x1="700" y1="${y}" x2="708" y2="${y}" stroke="#6a4a2a" stroke-width="1.6"/>`).join('')+
+  [[684,330],[796,334],[735,312]].map(([x,y])=>`<line x1="${x}" y1="${y-14}" x2="${x}" y2="${y}" stroke="#222"/><circle cx="${x}" cy="${y+5}" r="12" fill="#ffc060" opacity=".25"/><rect x="${x-3}" y="${y}" width="6" height="8" rx="1.5" fill="#ffc060"/>`).join('');
+ // cliff-face dwellings outside, with ledges, ladder and sea-glass windows
+ s+=[[868,176],[906,262],[872,336]].map(([x,y],i)=>`<path d="M${x-16},${y+36} V${y+10} A20,20 0 0 1 ${x+24},${y+10} V${y+36} Z" fill="#4a3e32"/>`+door(x-10,y+2,24,34,['#3fa898','#e0b84a','#d9654a'][i],{arch:true,planks:3,nostep:true,frame:'#3a2a1c'})+seaWin(x+40,y+16,8,i*.9,'#4a3a2a')+`<rect x="${x-24}" y="${y+36}" width="78" height="6" fill="#8a6a44"/><line x1="${x-22}" y1="${y+42}" x2="${x-6}" y2="${y+56}" stroke="#6a4a2a" stroke-width="3"/>`).join('')+
+  `<line x1="920" y1="218" x2="920" y2="262" stroke="#6a4a2a" stroke-width="2.4"/><line x1="930" y1="218" x2="930" y2="262" stroke="#6a4a2a" stroke-width="2.4"/>`+[226,236,246,256].map(y=>`<line x1="920" y1="${y}" x2="930" y2="${y}" stroke="#6a4a2a" stroke-width="2"/>`).join('');
+ // the dare ledge: a diving plank off the cliff, each pennant marks someone's record height (the next one has to go higher)
+ s+=`<rect x="574" y="244" width="52" height="6" fill="#9a7a4a"/><rect x="574" y="250" width="52" height="2" fill="#000" opacity=".3"/><line x1="618" y1="252" x2="632" y2="270" stroke="#6a4a2a" stroke-width="3"/>`+
+  `<g fill="#3a2a1c"><circle cx="582" cy="230" r="4"/><path d="M578,234 h8 l1,10 h-10 Z"/><path d="M579,236 l-7,-8 M585,236 l7,-8" stroke="#3a2a1c" stroke-width="2"/></g>`+
+  [[590,340,'#7fd3c3'],[600,292,'#e8c87a'],[628,196,'#e8553e']].map(([x,y,c])=>`<line x1="${x}" y1="${y}" x2="${x}" y2="${y-18}" stroke="#3a2a1c" stroke-width="1.6"/><polygon points="${x},${y-18} ${x-16},${y-13} ${x},${y-8}" fill="${c}"/>`).join('');
+ // jungle on the cliff top, palms over it
+ s+=`<path d="M612,214 Q630,180 660,170 Q680,140 720,140 Q760,120 800,134 Q840,108 880,116 Q920,98 960,108 L960,124 Q900,120 860,132 Q800,146 740,150 Q680,170 640,200 Z" fill="#2f6a30"/>`+palm(700,146,70,-14,1.1)+palm(780,138,84,10,1.2)+palm(868,120,64,-8,1)+palm(930,112,76,6,1.1);
+ // the crow's nest mast: rising far above the treeline, a lookout, a pennant, ratlines and a zipline down to the harbour
+ s+=`<line x1="331" y1="74" x2="292" y2="400" stroke="#4a3420" stroke-width="1.4"/><line x1="331" y1="74" x2="372" y2="400" stroke="#4a3420" stroke-width="1.4"/>`+
+  Array.from({length:14},(_,k)=>{const y=110+k*21,t=(y-74)/326;return `<line x1="${f1(331-39*t)}" y1="${y}" x2="${f1(331+41*t)}" y2="${y}" stroke="#4a3420" stroke-width=".9"/>`}).join('')+
+  `<polygon points="326,430 337,430 333,48 329,48" fill="#5a3c22"/><polygon points="332,430 337,430 333,48 332,48" fill="#000" opacity=".25"/><rect x="292" y="150" width="78" height="5" rx="2" fill="#5a3c22"/>`+
+  `<path d="M300,155 Q331,190 362,155 Z" fill="#f0e6cc" opacity=".9"/>`+
+  `<line x1="331" y1="48" x2="331" y2="12" stroke="#3a2a1c" stroke-width="2"/><path d="M331,12 Q356,10 384,20 Q356,24 331,30 Z" fill="#e8553e"/><path d="M331,18 Q352,18 372,21 Q352,23 331,24 Z" fill="#7fd3c3"/>`+
+  `<path d="M308,62 L354,62 L350,90 L312,90 Z" fill="#8a6038"/><path d="M308,62 L354,62 L350,90 L312,90 Z" fill="url(#cvPlank)" opacity=".5"/><rect x="304" y="58" width="54" height="6" rx="2" fill="#6a4a2a"/><rect x="310" y="86" width="42" height="4" fill="#4a3020"/>`+
+  `<circle cx="322" cy="48" r="6" fill="#c8865a"/><path d="M316,44 Q322,36 329,44 Z" fill="#e8553e"/><rect x="317" y="53" width="10" height="7" fill="#3f8a8a"/><line x1="326" y1="47" x2="346" y2="43" stroke="#d8b050" stroke-width="2.4"/><circle cx="346" cy="43" r="1.8" fill="#9ae0f0"/>`+
+  `<path d="M352,80 Q520,250 612,476" fill="none" stroke="#3a2a1c" stroke-width="1.2"/><g transform="translate(462,196) rotate(40)"><rect x="-1.5" y="0" width="3" height="10" fill="#3a2a1c"/><circle cx="0" cy="13" r="3.6" fill="#c8865a"/><path d="M-4,16 h8 l2,10 h-12 Z" fill="#e8c87a"/><path d="M-4,26 l-4,8 M4,26 l5,7" stroke="#3a2a1c" stroke-width="2"/></g>`;
+ // the jungle treeline behind the beach (drawn over the mast's foot)
+ s+=`<path d="M0,420 L0,318 Q30,296 70,310 Q110,284 150,302 Q200,282 240,300 Q290,286 330,304 Q380,288 420,306 Q470,290 520,312 Q560,300 600,330 L600,440 Z" fill="#2f6a30"/><path d="M0,430 L0,350 Q50,332 100,350 Q160,330 220,350 Q280,336 340,352 Q400,338 460,356 Q520,344 590,372 L600,440 Z" fill="#3f8a3a"/>`+
+  [[40,350,120,-10],[120,352,146,12],[200,350,128,-6],[272,356,112,8],[344,360,150,-12],[480,370,134,10],[548,380,118,-4]].map(([x,y,h,l])=>palm(x,y,h,l,1.15)).join('');
+ // the beach
+ s+=`<path d="M0,500 L0,412 Q140,396 300,404 Q460,414 640,470 L640,500 Z" fill="#ecd7a4"/><path d="M0,500 L0,480 Q320,466 640,486 L640,500 Z" fill="#d8bf88"/>`;
+ // huts: palm thatch over salvaged ship planks, sea-glass windows, doors
+ const hut=(x,y,w,h,cols,seed)=>{let t=`<rect x="${x+6}" y="${y+h}" width="4" height="10" fill="#7a5a3a"/><rect x="${x+w-10}" y="${y+h}" width="4" height="10" fill="#7a5a3a"/><rect x="${x-4}" y="${y+h-2}" width="${w+8}" height="5" fill="#8a6a44"/>`;
+  const pw=w/cols.length;cols.forEach((c,i)=>{t+=`<rect x="${f1(x+i*pw)}" y="${y}" width="${f1(pw+.5)}" height="${h}" fill="${c}"/><line x1="${f1(x+i*pw)}" y1="${y}" x2="${f1(x+i*pw)}" y2="${y+h}" stroke="#5a4028" stroke-width=".8"/>`});
+  t+=`<rect x="${x+w-10}" y="${y}" width="10" height="${h}" fill="#000" opacity=".14"/><path d="M${x-14},${y+6} L${x+w/2},${y-h*.95} L${x+w+14},${y+6} Z" fill="#c9a45a"/><path d="M${x+w/2},${y-h*.95} L${x+w+14},${y+6} L${x+w/2+6},${y+6} Z" fill="#000" opacity=".14"/>`;
+  for(let k=0;k<=Math.round((w+28)/6);k++){const fx=x-14+k*6;t+=`<line x1="${fx}" y1="${y+6}" x2="${fx+1}" y2="${y+12+(k%3)*2}" stroke="#a8843e" stroke-width="1.6"/>`}
+  for(let k=1;k<4;k++)t+=`<line x1="${f1(x-14+k*(w/2+14)/4)}" y1="${f1(y+6-k*(h*.95+6)/4)}" x2="${f1(x+w+14-k*(w/2+14)/4)}" y2="${f1(y+6-k*(h*.95+6)/4)}" stroke="#a8843e" stroke-width="1.2"/>`;
+  t+=door(x+w*.18,y+h-30,15,30,'#6a4a2a',{planks:3,nostep:true})+seaWin(x+w*.7,y+h*.42,8,seed);return t};
+ s+=hut(30,380,84,40,['#6aa8a0','#d9826a','#e0c070','#7a9ab0'],.3)+hut(170,384,70,36,['#e0c070','#6aa8a0','#c87a8a'],1.7)+hut(330,392,92,44,['#d9826a','#7a9ab0','#e0c070','#6aa8a0'],2.6);
+ // bunting between huts, a hammock between palms, a fire pit
+ s+=`<path d="M108,372 Q142,392 182,378" fill="none" stroke="#5a4028"/>`+[0,1,2,3,4,5].map(k=>{const t=(k+.5)/6,x=108+74*t,y=372+(1-t)*t*4*10+(182-108?6*t:0);return `<polygon points="${f1(x-4)},${f1(y)} ${f1(x+4)},${f1(y)} ${f1(x)},${f1(y+8)}" fill="${['#e8553e','#7fd3c3','#e8c87a','#6aa0c8','#e8553e','#a8e0d0'][k]}"/>`}).join('')+
+  `<path d="M276,300 Q306,332 340,316" fill="none" stroke="#e8c87a" stroke-width="5"/><path d="M276,300 Q306,332 340,316" fill="none" stroke="#e8553e" stroke-width="2" stroke-dasharray="4 4"/><circle cx="288" cy="312" r="4" fill="#c8865a"/><path d="M292,315 Q304,324 318,320" fill="none" stroke="#3f8a8a" stroke-width="4"/>`+
+  `<g transform="translate(258,456)"><ellipse cx="0" cy="4" rx="18" ry="5" fill="#7a7a72"/><path d="M-10,2 L-4,-16 L0,-6 L5,-20 L10,2 Z" fill="#f0a030"/><path d="M-5,2 L0,-10 L5,2 Z" fill="#ffe070"/><path d="M2,-26 q-8,-14 2,-26 q8,-12 -2,-24" fill="none" stroke="#e8eef0" stroke-width="3" opacity=".6"/></g>`;
+ // sea-glass fences along the beach
+ s+=seaFence(96,236,470,22,20,1)+seaFence(318,436,458,22,20,4);
+ // treasure for the bold: an open chest on the beach
+ s+=`<g transform="translate(196,472)"><rect x="-14" y="-12" width="28" height="14" fill="#7a4a24"/><rect x="-14" y="-12" width="28" height="3" fill="#d8a848"/><path d="M-14,-12 L-12,-24 L12,-24 L14,-12 Z" fill="#8a5a2c"/><circle cx="-5" cy="-13" r="3" fill="#f2c81e"/><circle cx="2" cy="-14" r="3" fill="#f2c81e"/><circle cx="7" cy="-12" r="2.4" fill="#7fd3c3"/></g>`;
+ // the harbour water
+ s+=`<path d="M0,600 L0,496 Q160,486 320,492 Q480,498 640,494 Q800,488 960,492 L960,600 Z" fill="url(#cvSea)"/>`;
+ // the pier and two stilt boats: hulls as houses, raised over the tide, sea-glass portholes, ladders
+ s+=`<rect x="210" y="476" width="200" height="6" fill="#8a6a44"/>`+[220,260,300,340,380].map(x=>`<rect x="${x}" y="482" width="5" height="70" fill="#5a4028"/>`).join('');
+ const sboat=(x,y,w,c,seed)=>{let t=[.15,.38,.62,.85].map(k=>`<rect x="${f1(x+w*k-3)}" y="${y+40}" width="6" height="${600-y-40}" fill="#4a3420"/>`).join('')+`<line x1="${x+w*.15}" y1="${y+46}" x2="${x+w*.38}" y2="${y+90}" stroke="#4a3420" stroke-width="2.4"/><line x1="${x+w*.62}" y1="${y+90}" x2="${x+w*.85}" y2="${y+46}" stroke="#4a3420" stroke-width="2.4"/>`;
+  t+=`<path d="M${x-10},${y} L${x+w+16},${y-6} Q${x+w+4},${y+30} ${x+w*.85},${y+42} L${x+w*.12},${y+42} Q${x},${y+24} ${x-10},${y} Z" fill="${c}"/><path d="M${x-10},${y} L${x+w+16},${y-6} L${x+w+14},${y} L${x-8},${y+5} Z" fill="#e8dcc0"/><path d="M${x+w*.6},${y+42} L${x+w*.85},${y+42} Q${x+w+4},${y+30} ${x+w+16},${y-6} L${x+w*.75},${y} Z" fill="#000" opacity=".16"/>`;
+  t+=[.22,.42,.62].map((k,i)=>seaWin(x+w*k,y+20,6,seed+i)).join('');
+  t+=`<rect x="${x+w*.2}" y="${y-46}" width="${w*.5}" height="44" fill="#e0c070"/><rect x="${x+w*.62}" y="${y-46}" width="${w*.08}" height="44" fill="#000" opacity=".14"/><path d="M${x+w*.14},${y-42} Q${x+w*.45},${y-66} ${x+w*.76},${y-42} Z" fill="#c9a45a"/>`+door(x+w*.26,y-36,14,34,'#3f8a8a',{planks:2,nostep:true})+seaWin(x+w*.56,y-26,7,seed+.5);
+  t+=`<line x1="${x+w*.88}" y1="${y-4}" x2="${x+w*.88}" y2="${y-96}" stroke="#5a3c22" stroke-width="3"/><path d="M${x+w*.88},${y-90} Q${x+w*.99},${y-60} ${x+w*.88},${y-34} Z" fill="#f0e6cc"/><path d="M${x+w*.7},${y-40} L${x+w*.88},${y-78}" stroke="#5a4028"/>`+[0,1,2].map(k=>`<rect x="${f1(x+w*(.73+k*.05))}" y="${f1(y-48-k*10)}" width="6" height="8" fill="${['#e8553e','#7fd3c3','#e8c87a'][k]}"/>`).join('');
+  t+=`<line x1="${x+w+4}" y1="${y}" x2="${x+w+4}" y2="590" stroke="#a88a5a" stroke-width="2.2"/><line x1="${x+w+14}" y1="${y-4}" x2="${x+w+14}" y2="590" stroke="#a88a5a" stroke-width="2.2"/>`+Array.from({length:10},(_,k)=>`<line x1="${x+w+4}" y1="${y+8+k*12}" x2="${x+w+14}" y2="${y+6+k*12}" stroke="#a88a5a" stroke-width="1.8"/>`).join('');return t};
+ s+=sboat(420,452,130,'#2f6f7a',.7)+sboat(60,498,120,'#a8503a',2.2);
+ // a rowboat, ripples, the water over the stilt feet, sparkle
+ s+=`<path d="M600,540 Q640,556 690,540 L684,552 Q640,566 606,552 Z" fill="#c87a4a"/><line x1="610" y1="544" x2="580" y2="566" stroke="#8a6a44" stroke-width="2"/><line x1="680" y1="544" x2="710" y2="566" stroke="#8a6a44" stroke-width="2"/>`+
+  `<rect x="0" y="548" width="960" height="52" fill="#1f6f8a" opacity=".5"/>`+[[40,520],[250,530],[520,560],[740,520],[880,560],[320,580],[680,590]].map(([x,y])=>`<path d="M${x},${y} q10,-4 20,0 q10,4 20,0" fill="none" stroke="#e8fbff" stroke-width="2" opacity=".65"/>`).join('')+
+  [[150,540],[600,510],[810,580],[410,590]].map(([x,y])=>`<path d="M${x},${y-5} L${x+1.5},${y-1.5} L${x+5},${y} L${x+1.5},${y+1.5} L${x},${y+5} L${x-1.5},${y+1.5} L${x-5},${y} L${x-1.5},${y-1.5} Z" fill="#fff"/>`).join('');
+ return s}
+
+function drawTowns(v){$('towns').innerHTML=TOWNS.map(t=>`<div style="border:1px solid var(--line);border-radius:10px;padding:8px"><svg viewBox="0 0 240 150" style="width:100%;background:#cfe2ea;border-radius:6px">${(v==1?TD:TD2)[t.draw](t.col)}</svg><b>${t.n}</b> ${t.set?'':'<span class="chip" style="color:var(--lab)">proposed</span>'}<br><span class="note">${t.style}</span><br><span style="font-size:13px">Material: ${t.mat} · <span style="display:inline-block;width:10px;height:10px;background:${t.col};border:1px solid #999"></span></span></div>`).join('')}
+drawTowns(2);
+$('twV1').onclick=()=>{drawTowns(1);$('twV1').classList.add('on');$('twV2').classList.remove('on')};
+$('twV2').onclick=()=>{drawTowns(2);$('twV2').classList.add('on');$('twV1').classList.remove('on')};
+$('coveBig').innerHTML=coveScene();
 </script>
 </body></html>
