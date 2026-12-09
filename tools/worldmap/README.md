@@ -11,8 +11,17 @@ what nature would. Run from the repo root:
 
 ## Designer inputs (`outline.py`, `world.py`)
 
-Continent outlines, mountain ranges (`RANGES`: points, height, width), the mid-ocean ridge (`RIDGE`)
-and city positions (`CITIES`). Everything else is generated.
+Continent outlines, mountain ranges (`RANGES`: points, height, width), the mid-ocean ridge (`RIDGE`),
+designer rivers (`RIVERS`) and city positions (`CITIES`). Everything else is generated.
+
+- **Torn coasts share one curve** (`outline.py`): coasts that were once joined are built from the same
+  fractal curve, one copy moved by the drift, so they still fit like torn paper (the western and eastern
+  continents' facing coasts, with the bite Pirate's Cove left; the eastern continent's east coast and the
+  untouched continent's west coast across the ocean). Free coasts get their own curves, so the three
+  continents differ in shape.
+- **Designer rivers** are carved into a valley that falls steadily to the sea, so the generated water
+  follows them. Where they cross dry land they get a ribbon of floodplain farmland (Cotyledon's river,
+  like the Nile), widening into a delta.
 
 ## How real worlds do it, and what the tools copy
 
@@ -47,3 +56,9 @@ continental margins and climate belts.
 - Sea currents are not modelled (cold currents make coastal deserts; warm ones mild winters).
 - Seasons: temperatures are yearly means; the hemispheres' opposite seasons are in the Balance docs.
 - The map is a sheet, not a globe: east and west edges wrap for wind, not yet for land.
+
+## The Grime and the routes (8 Dec 2026)
+
+- `grime.py` (after `world.py`): the day the Grime reaches every land cell, spreading from Coldspot over land, faster in heat, stopped below -6 C, seasons opposite in each hemisphere with a 16-day lag. Its constants are fitted to the story: the summer passage on Year 2, Summer 13 (hit) and Good Road on Year 3, Winter 13 (the model gives Winter 8). Writes `out/grime.png` (day / 4 per cell; 255 never) and `out/grime-days.json`.
+- `routes.py`: roads between towns along the cheapest ground (climbing and high ground cost extra), timed at the agreed scale (Capital to Good Road 20 minutes walking); ships and Bird's pilots by hand. Writes `out/routes.json`.
+- `world.py` also writes the unlabelled web maps and `out/layers.npz`; the world map wireframe (`wireframes-rpg.html`, section 12) reads `wireframes-rpg/`.

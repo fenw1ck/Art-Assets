@@ -20,10 +20,9 @@ import numpy as np
 from PIL import Image, ImageDraw
 from scipy import ndimage
 
-exec(open(HERE / 'outline.py').read().split("def isl")[0].split("def cren")[0])
-exec("W=" + open(HERE / 'outline.py').read().split("W=")[1].split("\nE=")[0])
-exec("E=" + open(HERE / 'outline.py').read().split("E=")[1].split("\nB=")[0])
-exec("U=" + open(HERE / 'outline.py').read().split("U=")[1].split("\ndef isl")[0])
+sys.path.insert(0, str(HERE))
+import outline as OL  # noqa: E402
+W, E, U = OL.W, OL.E, OL.U
 B = [(232, 62), (268, 62), (268, 126), (252, 130), (232, 126)]
 S = float(sys.argv[1]) if len(sys.argv) > 1 else 4.0  # pixels per map unit
 X0, Y0, X1, Y1 = 20, 30, 660, 430
@@ -41,10 +40,11 @@ def isl(cx, cy, r, s):
 
 mask = Image.new("L", (w, h), 0)
 d = ImageDraw.Draw(mask)
-for poly in (W, E, B, U, isl(418, 140, 9, 1), isl(424, 330, 8, 2), isl(634, 352, 6, 3)):
+for poly in [W, E, B, U] + OL.ISLANDS:
     d.polygon(to_px(poly), fill=255)
 # Pirate's Cove: a crescent
-cx, cy, R1, R2 = 248, 283, 12, 8
+cx, cy = OL.CRESCENT
+R1, R2 = 12, 8
 cres = Image.new("L", (w, h), 0)
 dc = ImageDraw.Draw(cres)
 dc.ellipse([((cx - R1) - X0) * S, ((cy - R1) - Y0) * S, ((cx + R1) - X0) * S, ((cy + R1) - Y0) * S], fill=255)
