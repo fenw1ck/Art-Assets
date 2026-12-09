@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Art Assets: relationship maps, quests</title>
+<style>
+:root{--bg:#f7f8f7;--ink:#18211f;--sub:#5b6663;--line:#d9dfdd;--acc:#1d7380;--pos:#2f8a4a;--neg:#c0453a;--gold:#c08a2a}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+header{padding:20px 20px 8px;max-width:1240px;margin:0 auto}h1{margin:0 0 4px;font-size:26px}header p{margin:0;color:var(--sub)}
+nav.tabs,nav.sub{display:flex;gap:6px;margin:12px 0 0;flex-wrap:wrap}nav a,nav.sub button,nav.sub a{padding:6px 14px;border-radius:20px;border:1px solid var(--line);color:var(--ink);text-decoration:none;background:#fff;font:inherit;font-size:15px}
+nav a[aria-current=page],nav.sub .on{background:var(--acc);color:#fff;border-color:var(--acc)}nav.sub button[disabled]{opacity:.5}
+main{max-width:1240px;margin:0 auto;padding:12px 20px 40px;display:flex;flex-direction:column;gap:14px}
+.part{background:#fff;border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}.part h2{margin:0;font-size:19px}
+.note{font-size:13px;color:var(--sub)}.warn{color:var(--neg)}.ok{color:var(--pos)}
+#flow{width:100%;height:auto;background:#fbfaf6;border-radius:10px;border:1px solid var(--line)}
+.grid{display:grid;grid-template-columns:1fr 340px;gap:12px}@media(max-width:900px){.grid{grid-template-columns:1fr}}
+.insp{border:1px solid var(--line);border-radius:10px;padding:10px;font-size:14px;max-height:520px;overflow:auto}.insp b{display:block;margin-top:6px;color:var(--sub);font-weight:600;font-size:12px;text-transform:uppercase;letter-spacing:.04em}
+table{border-collapse:collapse;font-size:14px;width:100%}td,th{border-top:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}th{color:var(--sub);font-weight:600}
+textarea{width:100%;height:140px;font:12px ui-monospace,monospace;box-sizing:border-box}button.pri{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:6px 12px;font:inherit;font-size:14px;cursor:pointer}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--sub)}.legend i{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:middle;margin-right:4px;border:1px solid #999}
+</style></head><body>
+<header><h1>Art Assets</h1><p>Relationship maps: quests. Which quest unlocks which, what each needs and gives, and a check for gaps before players find them. A general tool; the first map is the Balance RPG's opening (9 Dec 2026), from the Quests tab of the Balance RPG Sheet and the Miro board's flow.</p>
+<nav class="tabs"><a href="index.html">Art library</a><a href="engine.html">Game engine</a><a href="wireframes.html">Wireframes</a><a href="relationship-maps.html" aria-current="page">Relationship maps</a><a href="botanical-renderer.html">Botanical Renderer</a></nav>
+<nav class="sub"><a href="relationship-maps.html">Economy</a><a class="on" href="quest-map.html">Quests</a><button disabled title="after quests">Skill trees (after)</button><button disabled title="later">Friendships (later)</button></nav></header>
+<main>
+<section class="part"><h2>1. The quest flow</h2>
+<p class="note">Left to right by how many steps a quest is from Start. Solid arrows: finishing one quest unlocks the next. Dashed arrows: a quest also needs another one finished. A box's fill shows how much of its row in the Sheet is written (8 columns). Select a box for its row.</p>
+<div class="legend"><span><i style="background:#2f8a4a"></i>row complete</span><span><i style="background:#e6c46a"></i>partly written</span><span><i style="background:#f3e6e4"></i>name only</span><span><i style="background:#fff;border:2px dashed #c0453a"></i>named in the flow, missing from the Sheet</span><span><i style="background:#e8eef7"></i>gives a new mechanic</span></div>
+<div class="grid"><svg id="flow" viewBox="0 0 900 520"></svg><div class="insp" id="insp"><p class="note">Select a quest.</p></div></div>
+</section>
+<section class="part"><h2>2. Check</h2><p class="note">Run on every change: quests that Start can't reach, quests named but not in the Sheet, dead ends (nothing after them and not marked as an ending), loops in the unlocks, and empty columns.</p><div id="check"></div></section>
+<section class="part"><h2>3. Update from the Sheet</h2>
+<p class="note">Select the Quests tab's rows in Google Sheets (with the header row), copy, paste here, and press Update. Columns: Quest Name, Assigned through, Why user cares, Prerequisites, Description, Task Complete when, Reward, Next Quest. "Next Quest" may list several, separated by ; or ,. The flow's extra links (from the Miro board) stay.</p>
+<textarea id="paste" placeholder="Paste the Sheet's rows here (tab-separated, as Google Sheets copies them)"></textarea>
+<div><button class="pri" id="upd">Update</button> <button id="reset">Reset to the 9 Dec copy</button> <span class="note" id="msg"></span></div>
+</section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+const COLS=['Quest Name','Assigned through','Why user cares','Prerequisites','Description','Task Complete when','Reward','Next Quest'];
+/* the Quests tab of the Balance RPG Sheet as of 9 Dec 2026 (13 rows; only Start is fully written) */
+const SHEET=[
+ ['Start','Selecting new game on main menu','Introduces main story thread, game mechanics and starter characters','None','Explosion wakes user; glass all over and wagon overturned. Bud Early asks user to look around, move around, put boots on. Cape on. Outside to crowd on shore watching glow in distance. The scene ends after talking to Lee Starbeard and beginning Closer Look.','Closer Look begins by talking to Lee Starbeard and selecting "Leave now".','First cape, first boots, +10 to relationships of everyone talked to; new quests when talking to Bud Early and Dale Ease.','Closer Look; Repair the Wagon'],
+ ['Closer Look','Talk to Lee Starbeard and select "Leave now"','Investigating an explosion, learning about boats and fishing.','None','Go to pier and launch, help the captain sail to the edge of the shallow water and look through his best telescope; in the first 24 hours, a boat\'s silhouette against the glow. Lee thinks the Capital will know, but the road is in no shape.','','',''],
+ ['Earning our reputation','Lee Starbeard during Closer Look','','','','','',''],
+ ['Budding Friendships','Talk to Bud Early','','','','','',''],
+ ['Repair the Wagon','During Start, Bud Early suggests seeing Dale Ease about the repairs','','','','','',''],
+ ['Consistency','During Budding Friendships, Bud asks you to check on the crops, harvest, and ship.','','','','','',''],
+ ['New Bed','During Budding Friendships, Bud tells','','','','','',''],
+ ['Seedlings','Bud needs summer seed stock','','','','','',''],
+ ['Capital Idea','Lee asks you to go to the Capital for news during Closer Look; unlocked once the road and wagon are repaired.','','','','','',''],
+ ['Crystal Clarity','Talking to Carrie Drop in the Capital; Closer Look line','','','','','',''],
+ ['Summer Passage','Talk to Chance Encounter in Crystal; Closer Look line','','','','','',''],
+ ['Research Grime','Enter the Research Station','','','','','','']];
+/* the flow's links from the Miro board and the "Assigned through" column (docs/story.md, Quest flow). kind: unlock | needs. Also: mechanics a quest introduces; endings */
+const FLOW={links:[
+ ['Start','Budding Friendships','unlock'],['Closer Look','Earning our reputation','unlock'],['Closer Look','Capital Idea','unlock'],['Repair the Wagon','Capital Idea','needs'],
+ ['Budding Friendships','Seedlings','unlock'],['Budding Friendships','New Bed','unlock'],['Budding Friendships','Consistency','unlock'],
+ ['New Bed',"Don't go South",'unlock'],['Consistency','Automation','unlock'],['Capital Idea','Crystal Clarity','unlock'],['Crystal Clarity','Summer Passage','unlock']],
+ mech:{'Closer Look':'boats, fishing','Budding Friendships':'the farm, allies, starter tools','Consistency':'Basic Irrigation','Repair the Wagon':'the wagon (travel)'},
+ endings:[]};
+let ROWS=load()||SHEET.map(r=>r.slice()),sel=null;
+function load(){try{const s=localStorage.getItem('questmap-v1');return s?JSON.parse(s):null}catch(e){return null}}
+function save(){try{localStorage.setItem('questmap-v1',JSON.stringify(ROWS))}catch(e){}}
+const key=s=>String(s||'').trim().toLowerCase();
+function graph(){const Q={};ROWS.forEach(r=>{const n=r[0].trim();if(n)Q[key(n)]={name:n,row:r,filled:r.filter(c=>String(c||'').trim()).length,inSheet:true,out:[],need:[],inc:[]}});
+ const touch=n=>Q[key(n)]||(Q[key(n)]={name:n,row:null,filled:0,inSheet:false,out:[],need:[],inc:[]});
+ const E=[];ROWS.forEach(r=>String(r[7]||'').split(/[;,]/).map(s=>s.trim()).filter(Boolean).forEach(n=>{if(key(n)!=='none')E.push([r[0],n,'unlock'])}));
+ FLOW.links.forEach(l=>E.push(l));const seen=new Set(),edges=[];
+ E.forEach(([a,b,k])=>{const id=key(a)+'>'+key(b)+k;if(seen.has(id)||!a)return;seen.add(id);touch(a);touch(b);edges.push({a:key(a),b:key(b),k});if(k==='unlock'){Q[key(a)].out.push(key(b));Q[key(b)].inc.push(key(a))}else Q[key(b)].need.push(key(a))});
+ return{Q,edges}}
+function layout(G){const{Q}=G,depth={},start=key('Start');const visit=(k,d,st)=>{if(st.has(k))return;if(depth[k]!==undefined&&depth[k]>=d)return;depth[k]=d;st.add(k);Q[k].out.forEach(n=>visit(n,d+1,st));st.delete(k)};
+ if(Q[start])visit(start,0,new Set());let mx=Math.max(0,...Object.values(depth));Object.keys(Q).forEach(k=>{if(depth[k]===undefined){Q[k].orphan=true;depth[k]=mx+1}});
+ const cols={};Object.keys(Q).forEach(k=>(cols[depth[k]]=cols[depth[k]]||[]).push(k));const nc=Object.keys(cols).length;
+ Object.entries(cols).forEach(([d,ks])=>ks.sort().forEach((k,i)=>{Q[k].x=76+(+d)*(748/Math.max(1,nc-1||1));Q[k].y=40+(i+.5)*(440/ks.length)}));return depth}
+function draw(){const G=graph(),depth=layout(G),{Q,edges}=G,svg=$('flow');const NS='http://www.w3.org/2000/svg',el=(t,a,p)=>{const e=document.createElementNS(NS,t);for(const k in a)e.setAttribute(k,a[k]);(p||svg).appendChild(e);return e};
+ svg.innerHTML='';const df=el('defs',{});const mk=el('marker',{id:'ar',viewBox:'0 0 10 10',refX:9,refY:5,markerWidth:7,markerHeight:7,orient:'auto'},df);el('path',{d:'M0,0L10,5L0,10z',fill:'#556'},mk);
+ const W=128,H=40;
+ edges.forEach(e=>{const a=Q[e.a],b=Q[e.b];const x1=a.x+W/2,y1=a.y,x2=b.x-W/2,y2=b.y,mx=(x1+x2)/2;el('path',{d:`M${x1},${y1} C${mx},${y1} ${mx},${y2} ${x2},${y2}`,fill:'none',stroke:e.k==='needs'?'#c08a2a':'#556','stroke-width':1.6,'stroke-dasharray':e.k==='needs'?'5 4':'','marker-end':'url(#ar)'})});
+ Object.entries(Q).forEach(([k,q])=>{const g=el('g',{style:'cursor:pointer'});g.onclick=()=>{sel=k;draw()};
+  const fill=!q.inSheet?'#fff':q.filled>=8?'#2f8a4a':q.filled>2?'#e6c46a':'#f3e6e4',ink=q.filled>=8?'#fff':'#18211f';
+  el('rect',{x:q.x-W/2,y:q.y-H/2,width:W,height:H,rx:8,fill,stroke:!q.inSheet?'#c0453a':sel===k?'#1d7380':FLOW.mech[q.name]?'#3a6fd0':'#9aa','stroke-width':sel===k||!q.inSheet?2.5:1.4,'stroke-dasharray':q.inSheet?'':'5 4'},g);
+  if(FLOW.mech[q.name])el('rect',{x:q.x-W/2+3,y:q.y+H/2-7,width:W-6,height:4,rx:2,fill:'#8fb4f0'},g);
+  const t=el('text',{x:q.x,y:q.y+4,'text-anchor':'middle','font-size':12,'font-weight':600,fill:ink},g);t.textContent=q.name.length>20?q.name.slice(0,19)+'…':q.name;
+  if(q.orphan){const o=el('text',{x:q.x,y:q.y-H/2-4,'text-anchor':'middle','font-size':10,fill:'#c0453a'},g);o.textContent='not reached from Start'}});
+ inspect(Q);check(G,depth)}
+function inspect(Q){const q=sel&&Q[sel];if(!q){$('insp').innerHTML='<p class="note">Select a quest.</p>';return}
+ const r=q.row;$('insp').innerHTML=`<h3 style="margin:0">${q.name}</h3>`+(r?COLS.slice(1).map((c,i)=>`<b>${c}</b>${String(r[i+1]||'').trim()||'<span class="warn">empty</span>'}`).join(''):'<p class="warn">Not in the Sheet yet: named in the flow only.</p>')+
+  `<b>Unlocks</b>${q.out.map(k=>Q[k].name).join(', ')||'nothing yet'}<b>Unlocked by</b>${q.inc.map(k=>Q[k].name).join(', ')||'—'}${q.need.length?`<b>Also needs</b>${q.need.map(k=>Q[k].name).join(', ')}`:''}${FLOW.mech[q.name]?`<b>New mechanic</b>${FLOW.mech[q.name]}`:''}`}
+function check(G,depth){const{Q}=G,out=[];const L=(cls,t)=>out.push(`<li class="${cls}">${t}</li>`);
+ const orph=Object.values(Q).filter(q=>q.orphan&&q.name!=='Start');if(orph.length)L('warn',`Start can't reach: ${orph.map(q=>q.name).join(', ')}. Add who gives them (a Next Quest, or a link in the flow).`);
+ const miss=Object.values(Q).filter(q=>!q.inSheet);if(miss.length)L('warn',`Named in the flow but missing from the Sheet: ${miss.map(q=>q.name).join(', ')}.`);
+ const dead=Object.values(Q).filter(q=>!q.out.length&&!FLOW.endings.includes(q.name));if(dead.length)L('',`Nothing after (fine for side quests; a main-line quest needs a next): ${dead.map(q=>q.name).join(', ')}.`);
+ const col=new Map(),cyc=[];const dfs=(k,st)=>{col.set(k,1);for(const n of Q[k].out){if(col.get(n)===1)cyc.push(Q[k].name+' → '+Q[n].name);else if(!col.get(n))dfs(n)}col.set(k,2)};Object.keys(Q).forEach(k=>{if(!col.get(k))dfs(k)});
+ if(cyc.length)L('warn','Loop in the unlocks: '+cyc.join('; '));
+ const rows=ROWS.filter(r=>r[0]);const empty=COLS.slice(1).map((c,i)=>[c,rows.filter(r=>!String(r[i+1]||'').trim()).length]).filter(x=>x[1]);
+ L(empty.length?'':'ok',`Sheet: ${rows.length} quests, ${rows.filter(r=>r.every(c=>String(c||'').trim())).length} fully written.`+(empty.length?' Empty cells: '+empty.map(([c,n])=>`${c} ${n}`).join(', ')+'.':''));
+ const mech=Object.values(Q).filter(q=>FLOW.mech[q.name]).sort((a,b)=>depth[key(a.name)]-depth[key(b.name)]);L('',`Mechanics in the order they arrive: ${mech.map(q=>`${FLOW.mech[q.name]} (${q.name}, step ${depth[key(q.name)]})`).join('; ')}.`);
+ if(!orph.length&&!miss.length&&!cyc.length)L('ok','Every quest is reachable from Start and named in the Sheet.');
+ $('check').innerHTML='<ul style="margin:0;padding-left:20px">'+out.join('')+'</ul>'}
+$('upd').onclick=()=>{const t=$('paste').value.trim();if(!t)return;const rows=t.split(/\r?\n/).map(l=>l.split('\t'));const h=rows[0].map(key);const body=key(h[0])===key(COLS[0])?rows.slice(1):rows;
+ ROWS=body.filter(r=>r[0]&&r[0].trim()).map(r=>{const a=r.slice(0,8);while(a.length<8)a.push('');return a});save();sel=null;draw();$('msg').textContent=`${ROWS.length} quests read.`};
+$('reset').onclick=()=>{ROWS=SHEET.map(r=>r.slice());save();sel=null;draw();$('msg').textContent='Back to the 9 Dec copy.'};
+draw();
+</script>
+</body></html>
