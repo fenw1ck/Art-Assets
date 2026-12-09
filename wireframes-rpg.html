@@ -243,9 +243,14 @@ function drawTile(tx,ty){const t=tile[ty][tx],l=lvl[ty][tx],h=l+(t=='pier'?.3:0)
  if(l>0){// the two faces toward the camera, only where the neighbour is lower
   if(tx+1>=N||lvl[ty][tx+1]<l)poly([b,c,iso(tx+1,ty+1,0),iso(tx+1,ty,0)],'#4a3c2a',show.grid?'rgba(192,138,42,.5)':null);
   if(ty+1>=N||lvl[ty+1][tx]<l)poly([d,c,iso(tx+1,ty+1,0),iso(tx,ty+1,0)],'#3d3122',show.grid?'rgba(192,138,42,.5)':null)}
- let f=COL[t];if(show.levels)f=l?'#9a7fd0':t=='sea'?'#2f5d78':'#6a8f6a';
+ let f=COL[t];if(t=='stairs')f=COL.grass;if(show.levels)f=l?'#9a7fd0':t=='sea'?'#2f5d78':'#6a8f6a';
  poly([a,b,c,d],f,show.grid?'rgba(255,230,180,.18)':null,1);
- if(t=='stairs'){g.strokeStyle='#e9d39a';g.lineWidth=1.2*Z;for(let i=1;i<4;i++){const u=i/4,p=[a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u],q=[d[0]+(c[0]-d[0])*u,d[1]+(c[1]-d[1])*u];g.beginPath();g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);g.stroke()}}}
+ if(t=='stairs'){// four steps climbing the wall: the highest against the lane, each one a small block with its riser showing
+  for(let k=0;k<4;k++){const x0=tx+k/4,x1=tx+(k+1)/4,hh=(4-k)/4;
+   const T=[iso(x0,ty,hh),iso(x1,ty,hh),iso(x1,ty+1,hh),iso(x0,ty+1,hh)];
+   poly([iso(x1,ty,0),iso(x1,ty+1,0),iso(x1,ty+1,hh),iso(x1,ty,hh)],'#6a5a40','#e9d39a',1);// riser facing the camera
+   poly([iso(x0,ty+1,0),iso(x1,ty+1,0),iso(x1,ty+1,hh),iso(x0,ty+1,hh)],'#5a4a34','#c08a2a',1);// side
+   poly(T,'#a08a62','#e9d39a',1)}}}
 function box(o,alpha){const h0=o.l+(o.k=='boat'?-.1:0),h1=h0+o.h,x=o.x,y=o.y,w=o.w,d=o.d;
  const P=(a,b,h)=>iso(a,b,h);g.globalAlpha=alpha;
  const top=[P(x,y,h1),P(x+w,y,h1),P(x+w,y+d,h1),P(x,y+d,h1)];
