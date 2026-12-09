@@ -40,6 +40,8 @@ function wood(wU,lU,ppu,seed){const c=canvas(wU,lU,ppu),g=c.getContext('2d'),R=r
       joints.push(v+L);v+=L}prev=joints}
   return c}
 
+/* the colours a carpet made with this seed uses: [field, border, ivory, gold] (8 Dec 2026, so a room can match them) */
+function carpetPal(seed){const R=rngMulberry(seed*577+5);R();R();return KINDS.carpet[(seed+Math.floor(R()*4))%KINDS.carpet.length].slice()}
 function carpet(wU,lU,ppu,seed){const c=canvas(wU,lU,ppu),g=c.getContext('2d'),R=rngMulberry(seed*577+5),[field,border,ivory,gold]=(R(),R(),KINDS.carpet[(seed+Math.floor(R()*4))%KINDS.carpet.length]),W=c.width,H=c.height,u=ppu;
   const fr=u*.06;g.fillStyle=ivory;g.fillRect(0,0,W,H);
   for(let x=0;x<W;x+=Math.max(2,u*.03)){g.fillStyle='rgba(120,100,70,.35)';g.fillRect(x,0,1,fr);g.fillRect(x,H-fr,1,fr)} /* fringe at both ends */
@@ -59,5 +61,5 @@ function carpet(wU,lU,ppu,seed){const c=canvas(wU,lU,ppu),g=c.getContext('2d'),R
   for(let i=0;i<W*H/60;i++){g.fillStyle=R()<.5?'rgba(0,0,0,.05)':'rgba(255,255,255,.05)';g.fillRect(R()*W,R()*H,1,1)} /* pile */
   return c}
 
-window.FLOORS={stone,wood,carpet,KINDS};
+window.FLOORS={stone,wood,carpet,carpetPal,KINDS};
 })();
