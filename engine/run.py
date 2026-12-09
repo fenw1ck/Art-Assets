@@ -167,13 +167,14 @@ def run(subject, targets=None, samples=40, seed=7, card=256):
             secs = round(time.time() - t, 1)
             passes = style.read_passes(exr)
             for sty in exp["styles"]:
-                img = style.render_style(passes, sty, exp.get("background", "paper"))
+                img = style.render_style(passes, sty, exp.get("background", "paper"), px_per_cm=ppc)
                 imgs[(name, sty)] = img
                 style.save(img, out / f"{name}-{sty}.png")
                 style.save(img, out / "cards" / f"{name}-{sty}.png", size=card)
                 if sty == "plate" and v == 0:
-                    # a game target keeps one scale for all stages, so only the full-grown plant must fill the frame
-                    fill = not exp.get("box_px") or st == "mature"
+                    # every target keeps one scale for all stages (so growth can be compared), so only the
+                    # full-grown plant must fill the frame; a tree's first-year cutting is meant to be small
+                    fill = st == "mature"
                     rows += validate.check_image(name, img, passes, check_fill=fill)
                 files = export_files(img, exp, folder, name, sty)
                 manifest["images"][f"{name}-{sty}" if len(exp["styles"]) > 1 else name] = {
