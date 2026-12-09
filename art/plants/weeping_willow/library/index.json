@@ -1,0 +1,121 @@
+{
+  "subject": "weeping_willow",
+  "target": "library",
+  "schema": "engine/subjects/plants/weeping_willow.json",
+  "engine": "dca105e3ca",
+  "blender": "5.0.1",
+  "setting": "ground",
+  "checks_passed": true,
+  "images": {
+    "seedling-plate": {
+      "stage": "seedling",
+      "variant": 1,
+      "style": "plate",
+      "day": 120,
+      "leaves": 7,
+      "flowers": 0,
+      "files": [
+        "seedling-plate.webp"
+      ]
+    },
+    "seedling-shadow": {
+      "stage": "seedling",
+      "variant": 1,
+      "style": "shadow",
+      "day": 120,
+      "leaves": 7,
+      "flowers": 0,
+      "files": [
+        "seedling-shadow.webp"
+      ]
+    },
+    "young-plate": {
+      "stage": "young",
+      "variant": 1,
+      "style": "plate",
+      "day": 1580,
+      "leaves": 157,
+      "flowers": 0,
+      "files": [
+        "young-plate.webp"
+      ]
+    },
+    "young-shadow": {
+      "stage": "young",
+      "variant": 1,
+      "style": "shadow",
+      "day": 1580,
+      "leaves": 157,
+      "flowers": 0,
+      "files": [
+        "young-shadow.webp"
+      ]
+    },
+    "mature-plate": {
+      "stage": "mature",
+      "variant": 1,
+      "style": "plate",
+      "day": 7425,
+      "leaves": 1863,
+      "flowers": 0,
+      "files": [
+        "mature-plate.webp"
+      ]
+    },
+    "mature-shadow": {
+      "stage": "mature",
+      "variant": 1,
+      "style": "shadow",
+      "day": 7425,
+      "leaves": 1863,
+      "flowers": 0,
+      "files": [
+        "mature-shadow.webp"
+      ]
+    },
+    "past-plate": {
+      "stage": "past",
+      "variant": 1,
+      "style": "plate",
+      "day": 7515,
+      "leaves": 1866,
+      "flowers": 0,
+      "files": [
+        "past-plate.webp"
+      ]
+    },
+    "past-shadow": {
+      "stage": "past",
+      "variant": 1,
+      "style": "shadow",
+      "day": 7515,
+      "leaves": 1866,
+      "flowers": 0,
+      "files": [
+        "past-shadow.webp"
+      ]
+    },
+    "dead-plate": {
+      "stage": "dead",
+      "variant": 1,
+      "style": "plate",
+      "day": 7570,
+      "leaves": 0,
+      "flowers": 0,
+      "files": [
+        "dead-plate.webp"
+      ]
+    },
+    "dead-shadow": {
+      "stage": "dead",
+      "variant": 1,
+      "style": "shadow",
+      "day": 7570,
+      "leaves": 0,
+      "flowers": 0,
+      "files": [
+        "dead-shadow.webp"
+      ]
+    }
+  }
+}
