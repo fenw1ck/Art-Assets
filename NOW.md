@@ -27,6 +27,8 @@ When one is done, record it in README.md (or `art-process-plan.md`) and bring th
 2. Move `garden.js` onto `core.js` the same way.
 3. The owner picks the next art (candidates in `art-process-plan.md` section 6: plant decline and abandoned greenhouses, corridor floors, moving other game art over, a new subject).
 
+Done 9 Dec 2026: RPG wireframes section 14 second pass (owner's review: placeholders, not final): doors on every building and the wagon, the Acorn spiral stair drawn as a helix of treads with stringer, railing and shadow; the first pass stays behind a toggle. Section 15 designs Pirate's Cove (harbour with a cave, huts, stilt boats, cave dwellings, sea-glass windows and fences, a crow's nest above the palms). Previews in `wireframes-rpg/previews/`.
+
 Done 8 Dec 2026 (evening): a Wireframes tab (`wireframes.html`) with the Euclid game's interface as built that day, linked from the site's tabs.
 
 Done 8 Dec 2026: creatures can be drawn as three parallax layers (`CREATURES.draw(..., {par})`: shadow, far-side limbs, near body); `par` 0 or missing is pixel for pixel the old drawing (checked on all 5 creatures × 4 states). The 60-30-10 colour rule for scenes is in the style guide.
