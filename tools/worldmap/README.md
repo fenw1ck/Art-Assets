@@ -56,3 +56,9 @@ continental margins and climate belts.
 - Sea currents are not modelled (cold currents make coastal deserts; warm ones mild winters).
 - Seasons: temperatures are yearly means; the hemispheres' opposite seasons are in the Balance docs.
 - The map is a sheet, not a globe: east and west edges wrap for wind, not yet for land.
+
+## The Grime and the routes (8 Dec 2026)
+
+- `grime.py` (after `world.py`): the day the Grime reaches every land cell, spreading from Coldspot over land, faster in heat, stopped below -6 C, seasons opposite in each hemisphere with a 16-day lag. Its constants are fitted to the story: the summer passage on Year 2, Summer 13 (hit) and Good Road on Year 3, Winter 13 (the model gives Winter 8). Writes `out/grime.png` (day / 4 per cell; 255 never) and `out/grime-days.json`.
+- `routes.py`: roads between towns along the cheapest ground (climbing and high ground cost extra), timed at the agreed scale (Capital to Good Road 20 minutes walking); ships and Bird's pilots by hand. Writes `out/routes.json`.
+- `world.py` also writes the unlabelled web maps and `out/layers.npz`; the world map wireframe (`wireframes-rpg.html`, section 12) reads `wireframes-rpg/`.

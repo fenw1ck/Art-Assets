@@ -305,6 +305,9 @@ def labels(im):
 
 
 labels(Image.fromarray(np.clip(img, 0, 255).astype(np.uint8))).save(OUT / "physical.png")
+WEB = HERE.parent.parent / "wireframes-rpg"  # unlabelled copies for the world map wireframe
+WEB.mkdir(exist_ok=True)
+Image.fromarray(np.clip(img, 0, 255).astype(np.uint8)).resize((1200, 750), Image.LANCZOS).save(WEB / "world-physical.jpg", quality=84)
 bimg = np.array(sea_c, np.float32)
 for i, nm in enumerate(names):
     bimg[code == i + 1] = cols[nm]
@@ -313,6 +316,7 @@ bimg[land2 & (riv_d < 1.0)] = [70, 120, 170]
 img[land2 & (riv_d < 1.0)] = [70, 120, 170]
 bimg[ice_sea] = [238, 243, 247]
 bimg[land2] = bimg[land2] * (0.8 + 0.2 * shade[land2][:, None])
+Image.fromarray(np.clip(bimg, 0, 255).astype(np.uint8)).resize((1200, 750), Image.LANCZOS).save(WEB / "world-biomes.jpg", quality=84)
 bim = labels(Image.fromarray(np.clip(bimg, 0, 255).astype(np.uint8)))
 leg = Image.new("RGB", (bim.width, int(26 * S)), (250, 250, 248))
 dl = ImageDraw.Draw(leg)
@@ -353,3 +357,8 @@ for nm, (x, y) in CITIES.items():
             k_ = np.argmin((ii - 15) ** 2 + (jj - 15) ** 2); i, j = max(0, i - 15) + ii[k_], max(0, j - 15) + jj[k_]
     bn = names[code[i, j] - 1] if code[i, j] else ("sea" if not land2[i, j] else "?")
     print(f"{nm:18s} {LAT[i, j]:5.0f} {T[i, j]:7.1f} {P[i, j]:8.0f} {elev2[i, j]:7.0f}  {bn}")
+
+# Layers for other tools (grime.py, the world map wireframe): every 4th cell, so the file stays small.
+np.savez_compressed(OUT / "layers.npz", land=land2[::4, ::4], temp=T[::4, ::4].astype(np.float32),
+                    elev=elev2[::4, ::4].astype(np.float32), lat=LAT[::4, ::4].astype(np.float32),
+                    river=(river & land2)[::4, ::4], step=4 / S, x0=X0, y0=Y0)
