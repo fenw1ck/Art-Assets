@@ -22,6 +22,7 @@ main{max-width:1200px;margin:0 auto;padding:12px 20px 40px;display:flex;flex-dir
 canvas{display:block;max-width:100%}
 .note{font-size:13px;color:var(--sub)}
 code{background:#eef2f1;padding:0 4px;border-radius:4px;font-size:13px}
+  .chip{display:inline-block;padding:0 6px;border-radius:8px;border:1px dashed;font:600 10px system-ui}
 table{border-collapse:collapse;font-size:14px}td,th{border-top:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}th{color:var(--sub);font-weight:600}
 </style></head><body>
 <header><h1>Art Assets</h1><p>Wireframes for an open-world RPG, as general cases any game can reuse; the first user is the Balance RPG (8 Dec 2026). Isometric 2D first: 2:1 tiles, 1 tile = 1 m, a fixed camera (turning it is on the wishlist), three zoom steps, phones sideways only, built for Godot.</p>
@@ -118,11 +119,91 @@ table{border-collapse:collapse;font-size:14px}td,th{border-top:1px solid var(--l
 <p class="note">Health and energy stand bottom-right as two thin bars (Stardew's place); the hover label names what the pointer is over and what Use would do.</p>
 </section>
 
-<section class="part"><h2>7. Open questions</h2><ul>
-<li>Energy: does the player tire (Stardew's energy bar), or only allies? The wireframes show an energy bar to be decided.</li>
-<li>How many height levels may a chunk use? This sample uses two (beach and lane). Cliffs, docks and multi-storey interiors may need three or four.</li>
-<li>Indoors: does entering a house load a separate interior (Stardew), or does the roof lift off in place? The second keeps the world continuous but needs every house drawn with an interior.</li></ul>
+<section class="part"><h2>7. Decided (8 Dec 2026)</h2><ul>
+<li><b>Health and energy:</b> the player has a health bar and gets tired (an energy bar, as in Stardew Valley).</li>
+<li><b>Height levels:</b> two or more per chunk, probably no more than five.</li>
+<li><b>Interiors are separate views</b>, as in Stardew Valley: a door loads the inside of the house.</li></ul>
 </section>
+
+<section class="part"><h2>8. Title page</h2>
+<div class="row"><div class="scr" style="width:844px;height:390px;background:linear-gradient(#1d2a3a 0%,#3a3a4a 55%,#5a4632 56%,#2a2118 100%)">
+ <div class="z" style="left:300px;top:20px">art: Good Road at night, the glow over the sea</div>
+ <div class="w" style="left:262px;top:44px;width:320px;height:64px;font-size:26px;letter-spacing:.06em">BALANCE</div>
+ <div class="w" style="left:322px;top:134px;width:200px;height:38px;font-size:13px">Continue</div>
+ <div class="z" style="left:530px;top:146px">latest save: Good Road · Summer 13, Year 2</div>
+ <div class="w" style="left:322px;top:180px;width:200px;height:38px;font-size:13px">New game</div>
+ <div class="w" style="left:322px;top:226px;width:200px;height:38px;font-size:13px">Load game</div>
+ <div class="w" style="left:322px;top:272px;width:96px;height:34px">Settings</div><div class="w" style="left:426px;top:272px;width:96px;height:34px">Credits</div>
+ <div class="w d" style="left:14px;top:346px;width:120px;height:30px">v0.1 · cloud ✓</div>
+ <div class="w d" style="left:700px;top:346px;width:130px;height:30px">Quit (browser: none)</div>
+</div></div>
+<ul><li><b>Continue</b> shows only when a save exists, with where and when it was saved. <b>New game</b> leads to naming the character and choosing a cape colour, then the Start quest (the explosion).</li>
+<li>The browser shows the same page in landscape; on a phone it is always sideways.</li></ul>
+</section>
+
+<section class="part"><h2>9. Load game</h2>
+<div class="row"><div class="scr" style="width:844px;height:390px">
+ <div class="w" style="left:14px;top:12px;width:70px;height:30px">‹ Back</div><div class="z" style="left:360px;top:20px">saves, newest first</div>
+ <div class="w" style="left:620px;top:12px;width:210px;height:30px">sort: newest · play time</div>
+ <div class="w" style="left:14px;top:54px;width:816px;height:92px;justify-content:flex-start;gap:12px;padding:0 10px">
+  <div class="w" style="position:relative;width:120px;height:70px">picture: last place</div>
+  <div style="text-align:left;line-height:1.5"><b style="font-size:13px">Wren · Good Road</b><br>Summer 13, Year 2 · 6:40 pm · rain<br>play time 14 h 20 m · $ 1,240 · 6 allies</div>
+  <div class="w" style="position:relative;width:170px;height:56px;margin-left:auto;flex-direction:column">Grime ▮▮▮▯▯ 38%<br>reaches Good Road: Year 3, Winter 13</div>
+  <div class="w" style="position:relative;width:70px;height:56px">Load</div><div class="w d" style="position:relative;width:44px;height:56px">⋯</div></div>
+ <div class="w" style="left:14px;top:154px;width:816px;height:92px;justify-content:flex-start;gap:12px;padding:0 10px;opacity:.75">
+  <div class="w" style="position:relative;width:120px;height:70px">picture</div>
+  <div style="text-align:left;line-height:1.5"><b style="font-size:13px">Wren · Capital</b><br>Spring 2, Year 2 · autosave<br>play time 11 h 05 m · $ 860 · 4 allies</div>
+  <div class="w" style="position:relative;width:70px;height:56px;margin-left:auto">Load</div><div class="w d" style="position:relative;width:44px;height:56px">⋯</div></div>
+ <div class="w d" style="left:14px;top:254px;width:816px;height:60px">empty slot</div>
+ <div class="z" style="left:14px;top:330px">⋯ menu: rename · copy · delete (asks twice) · export</div>
+</div></div>
+<ul><li>Each save shows a <b>picture</b> of the last place, <b>who and where</b>, the <b>calendar date</b>, play time, money and allies, and how far the <b>Grime</b> has spread, with the date it reaches Good Road if left alone.</li>
+<li><b>Autosaves</b> are marked; deleting asks twice; saves sync to the cloud where the platform allows.</li></ul>
+</section>
+
+<section class="part"><h2>10. The bag: tabs within tabs, and the ledger</h2>
+<div class="ctl"><span>Top tab</span><button data-it="bag" class="on">Bag</button><button data-it="wear">Wear</button><button data-it="skills">Skills</button><button data-it="people">People</button><button data-it="quests">Quests</button><button data-it="codex">Codex</button><button data-it="towns">Towns</button><button data-it="map">Map</button></div>
+<div class="stage"><div class="scr" id="inv" style="width:844px;height:390px"></div></div>
+<ul><li><b>Top tabs</b> run down the left edge (thumb-reachable on a phone): Bag, Wear (cape, walking stick, clothes, patches), Skills, People (allies and bonds), Quests, Codex (species, recipes, lore), Towns (homes, town health), Map. Settings stays on the system button.</li>
+<li><b>The Bag has its own tabs</b> along the top: All, Tools, Food, Crops and forage, Fish, Materials, Treasures, Key items. The grid grows with the backpack (16, 24, 32 slots).</li>
+<li><b>The ledger</b> answers "where could this go?" for the selected item: its sell price here and the best market for it, whether an archive or museum still wants it, which allies love or like it, what it cooks or crafts into, and which quests or festival asks need it. Tap a line to go there (mark it on the map, open the recipe, track the quest).</li>
+<li>Tap an item to see its ledger; drag to move it; drag onto the toolbar to equip; hold for Use, Give, Drop.</li></ul>
+</section>
+
+<section class="part"><h2>11. Skills: 9 families, 24 professions</h2>
+<div class="stage"><div class="scr" style="width:844px;height:390px">
+ <div class="w" style="left:14px;top:12px;width:70px;height:30px">‹ Back</div>
+ <div class="z" style="left:100px;top:2px">families (top tabs)</div>
+ <div class="w" style="left:96px;top:12px;width:734px;height:30px;justify-content:space-evenly;font-size:10px"><b style="color:#ffd27a">Land</b><span>Forest</span><span>Water</span><span>Air</span><span>Earth</span><span>Making</span><span>Care</span><span>Knowledge</span><span>Guardians</span></div>
+ <div class="z" style="left:14px;top:50px">professions</div>
+ <div class="w" style="left:14px;top:62px;width:110px;height:36px;border-color:#ffd27a">Farmer · 7</div><div class="w" style="left:14px;top:104px;width:110px;height:36px">Rancher · 3</div><div class="w" style="left:14px;top:146px;width:110px;height:36px">Beekeeper · 2</div><div class="w" style="left:14px;top:188px;width:110px;height:36px">Forager · 4</div>
+ <div class="z" style="left:136px;top:50px">Farmer: the tree, tiers left to right (a readable spine), links to other trees</div>
+ <svg width="560" height="250" style="position:absolute;left:136px;top:64px">
+  <g stroke="#c08a2a" stroke-width="2" fill="none"><path d="M60 125 L170 70 M60 125 L170 180 M170 70 L290 50 M170 70 L290 110 M170 180 L290 180 M290 50 L410 50 M290 110 L410 120 M290 180 L410 200"/>
+  <path d="M290 110 L370 20" stroke="#8fb4f0" stroke-dasharray="4 3"/><path d="M290 180 L370 238" stroke="#8fb4f0" stroke-dasharray="4 3"/></g>
+  <g font-family="system-ui" font-size="10" font-weight="600" fill="#fff3d6" text-anchor="middle">
+  <circle cx="60" cy="125" r="22" fill="#5a4a2a" stroke="#ffd27a" stroke-width="2"/><text x="60" y="129">Hoe</text>
+  <circle cx="170" cy="70" r="22" fill="#5a4a2a" stroke="#ffd27a" stroke-width="2"/><text x="170" y="74">Rows</text>
+  <circle cx="170" cy="180" r="22" fill="#5a4a2a" stroke="#ffd27a" stroke-width="2"/><text x="170" y="184">Water</text>
+  <circle cx="290" cy="50" r="22" fill="#2a2118" stroke="#c08a2a" stroke-width="2"/><text x="290" y="54">Rotate</text>
+  <circle cx="290" cy="110" r="22" fill="#2a2118" stroke="#c08a2a" stroke-width="2"/><text x="290" y="107">Graft</text><text x="290" y="119" font-size="8">growing</text>
+  <circle cx="290" cy="180" r="22" fill="#2a2118" stroke="#c08a2a" stroke-width="2"/><text x="290" y="177">Irrigate</text><text x="290" y="189" font-size="8">joinery</text>
+  <circle cx="410" cy="50" r="22" fill="#2a2118" stroke="#6a5a3a" stroke-width="2"/><text x="410" y="54">Cover</text>
+  <circle cx="410" cy="120" r="22" fill="#2a2118" stroke="#6a5a3a" stroke-width="2"/><text x="410" y="124">Orchard</text>
+  <circle cx="410" cy="200" r="22" fill="#2a2118" stroke="#6a5a3a" stroke-width="2"/><text x="410" y="204">Pumps</text>
+  <text x="372" y="14" fill="#8fb4f0">→ Arborist</text><text x="372" y="248" fill="#8fb4f0">→ Tinker</text></g></svg>
+ <div class="z" style="left:700px;top:50px">abilities</div>
+ <div class="w" style="left:700px;top:62px;width:130px;height:186px;flex-direction:column;align-items:stretch;gap:3px;padding:6px;font-size:9.5px;text-align:left">
+  <span>Timing ▮▮▮▯▯</span><span>Steadiness ▮▮▯▯▯</span><span>Dexterity ▮▮▮▯▯</span><span>Precision ▮▮▯▯▯</span><span>Balance ▮▯▯▯▯</span><span>Endurance ▮▮▮▯▯</span><span>Perception ▮▮▮▮▯</span><span>Spatial ▮▮▯▯▯</span><span>Memory ▮▮▯▯▯</span><span>Reasoning ▮▮▮▯▯</span></div>
+ <div class="w" style="left:700px;top:256px;width:130px;height:66px;flex-direction:column">cape patches<br>🧵 Farmer III · Fisher I</div>
+ <div class="w d" style="left:136px;top:322px;width:540px;height:54px;text-align:left;justify-content:flex-start;padding:0 10px"><span>Graft (tier 2): fruit trees from cuttings. Needs the <b style="color:#8fb4f0">growing</b> technique (shared with Arborist, Beekeeper, Healer). Unlocks: grafting knife.</span></div>
+</div></div>
+<ul><li><b>Families</b> are the top tabs; <b>professions</b> sit down the left with their level; the selected profession's <b>tree</b> reads left to right in tiers (a readable spine, as Civilization's eras do).</li>
+<li><b>Shared techniques</b> (blue) link across trees: a node that needs "growing" also counts toward the Arborist's and Beekeeper's trees; tools unlock at these links.</li>
+<li><b>Abilities</b> (Timing, Steadiness and the rest) rise with use and are shown on the right; the <b>cape patches</b> show what others see.</li>
+<li>Filled gold nodes are learned, outlined are available, dim are locked; tapping a node shows its card at the bottom.</li></ul>
+</section>
+
 
 </main>
 <script>
@@ -248,5 +329,25 @@ function bg(id,scale){const c=$(id),t=c.getContext('2d');const z0=Z;Z=scale;cons
  const keep=[cv.width,cv.height];render();t.drawImage(cv,(cv.width-c.width/1)/2,(cv.height-c.height)/2-20,c.width,c.height,0,0,c.width,c.height);
  t.fillStyle='rgba(0,0,0,.25)';t.fillRect(0,0,c.width,c.height);show=s;Z=z0;labels=1;render()}
 bg('phonebg',1);bg('webbg',.5);
+/* ---------- section 10: the bag ---------- */
+const ITEMS=[{n:'Rainbow trout',t:'Fish',q:'★★',ledger:[['Sell','$ 85 here · $ 120 in the Capital (fish are cheap in Good Road this season)'],['Archive','Good Road species archive: wanted (fish, 3 of 9 donated)'],['Gift','Lee Starbeard loves · Bud Early likes'],['Use','Eat: +25 energy · Cook: trout supper (needs a lemon) · Bait: cut into 4'],['Quests','Closer Look: "Bring Lee a fresh catch" · Summer festival: Bon Chance asks for 2']]},
+ {n:'Iron ore',t:'Materials',q:'',ledger:[['Sell','$ 30 · best in Ruby ($ 34)'],['Archive','not needed'],['Gift','Ida Knot likes'],['Use','Smelt: iron bar (5 ore) · Repair: ax'],['Quests','Repair the Wagon: 10 iron bars']]},
+ {n:'Wild blueberries',t:'Crops and forage',q:'★',ledger:[['Sell','$ 12 · prices fall after 20 sold this season'],['Archive','Codex: species recorded'],['Gift','Bud Early likes · Quinn Tuple dislikes'],['Use','Eat: +8 energy · Cook: blueberry pie · Dry: keeps a season'],['Quests','none']]}];
+let INVTAB='bag',SEL=0;
+function inv(){const el=$('inv');const tabs=['Bag','Wear','Skills','People','Quests','Codex','Towns','Map'];
+ let h=tabs.map((t,i)=>`<div class="w" style="left:10px;top:${10+i*46}px;width:62px;height:40px;font-size:10px;${t.toLowerCase()==INVTAB?'border-color:#ffd27a;color:#ffd27a':''}">${t}</div>`).join('');
+ if(INVTAB=='bag'){const sub=['All','Tools','Food','Crops and forage','Fish','Materials','Treasures','Key items'];
+  h+=`<div class="z" style="left:84px;top:0">bag tabs</div><div class="w" style="left:84px;top:10px;width:440px;height:30px;justify-content:space-evenly;font-size:9.5px">${sub.map((x,i)=>`<span style="${i==0?'color:#ffd27a':''}">${x}</span>`).join('')}</div>`;
+  h+=`<div class="z" style="left:84px;top:44px">24 slots (rucksack)</div>`;
+  for(let r=0;r<4;r++)for(let c=0;c<6;c++){const k=r*6+c,it=ITEMS[k];h+=`<div class="w${it?'':' d'}" data-item="${k}" style="left:${84+c*74}px;top:${56+r*74}px;width:66px;height:66px;font-size:9px;cursor:${it?'pointer':'default'};${k==SEL?'border-color:#ffd27a;box-shadow:0 0 0 2px #ffd27a':''}">${it?it.n+'<br>'+it.q:''}</div>`}
+  const it=ITEMS[SEL];h+=`<div class="z" style="left:534px;top:0">ledger: where could this go?</div><div class="w" style="left:534px;top:10px;width:296px;height:366px;flex-direction:column;align-items:stretch;justify-content:flex-start;gap:6px;padding:8px;text-align:left;font-weight:500">
+   <b style="font-size:13px">${it.n} <span style="color:#ffd27a">${it.q}</span></b><span style="color:#cdb8ff">${it.t}</span>${it.ledger.map(([a,b])=>`<div style="border-top:1px solid rgba(192,138,42,.5);padding-top:4px"><b style="color:#ffd27a">${a}</b><br>${b}</div>`).join('')}
+   <div style="display:flex;gap:6px;margin-top:auto"><span class="chip" style="color:#fff3d6">Use</span><span class="chip" style="color:#fff3d6">Give</span><span class="chip" style="color:#fff3d6">Drop</span><span class="chip" style="color:#fff3d6">Track</span></div></div>`}
+ else{const T={wear:'cape (with patches) · walking stick (speed) · hat · coat · boots · rings',skills:'see section 11',people:'allies: bond level, likes and dislikes, what they are working on, where they are now',quests:'tracked quest · main story · side quests · festival asks · done',codex:'species (with archive status) · recipes · knots and techniques · lore and portals',towns:'each town: homes repaired, people, happiness, health, Grime, quiet or lively',map:'world map (its own wireframe)'};
+  h+=`<div class="w d" style="left:84px;top:10px;width:746px;height:366px;font-size:13px;padding:20px">${INVTAB[0].toUpperCase()+INVTAB.slice(1)}: ${T[INVTAB]}</div>`}
+ el.innerHTML=h;el.querySelectorAll('[data-item]').forEach(d=>d.onclick=()=>{if(ITEMS[+d.dataset.item]){SEL=+d.dataset.item;inv()}})}
+document.querySelectorAll('[data-it]').forEach(b=>b.onclick=()=>{INVTAB=b.dataset.it;document.querySelectorAll('[data-it]').forEach(x=>x.classList.toggle('on',x==b));inv()});
+inv();
+
 </script>
 </body></html>
