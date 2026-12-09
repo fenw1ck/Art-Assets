@@ -8,6 +8,9 @@
    ART_CORE.rngLCG(seed)                  the random numbers plants.js uses (keeps every existing plant the same)
    ART_CORE.rngMulberry(seed)             the random numbers garden.js uses (keeps every existing garden the same)
    ART_CORE.noise(x,y,seed) / fbm(x,y,seed,octaves) / warp(x,y,seed,amount)   smooth noise, layered noise and domain-warped noise, 0..1
+   ART_CORE.perlin(x,y,seed) -1..1 / fbmP(x,y,{seed,octaves,gain,lacunarity}) / ridged(x,y,{..}) / vary(base,spread,key,seed)
+                                          Perlin gradient noise (no blocky grid), fractal with adjustable roughness (gain 0.5 smooth .. 0.68 rocky),
+                                          ridged crests (mountains, veins, cracks) and stable per-item randomised variables. Twin of tools/noise.py.
    ART_CORE.voronoi(x,y,cell,seed)        nearest and second-nearest distances and the cell id: stones, breccia, cracks (edge = d2-d1 small)
    ART_CORE.shadow(ctx,x,y,w)             the soft ground shadow every object sits on
    Factor modules (used by containers.js; plants.js will move onto them):
@@ -105,5 +108,21 @@ const house=(()=>{const mkc=(W,H)=>{const c=document.createElement('canvas');c.w
   const m=ctx.createRadialGradient(x,y,0,x,y,r);m.addColorStop(0,'rgba(232,248,255,.95)');m.addColorStop(.18,'rgba(196,230,244,.6)');m.addColorStop(1,'rgba(196,230,244,0)');ctx.fillStyle=m;ctx.fillRect(0,0,W,H)}
  return{paint,moon}})();
 
-window.ART_CORE={house,view,face,light,shade,ink,weight,lod,hex,rgb,mix,lighten,darken,toHsl,fromHsl,ramp,rngLCG,rngMulberry,noise,fbm,warp,voronoi,shadow,clamp};
+
+/* Perlin gradient noise (8 Dec 2026): 64 gradient directions and a turned lattice per octave, so no grid creases.
+   Same maths as tools/noise.py. The older noise/fbm/warp above stay as they are so existing art does not change. */
+const PG=[];for(let i=0;i<64;i++){const a=i*Math.PI*2/64+.0491;PG.push([Math.cos(a),Math.sin(a)])}
+const PROT=[0,.53,1.37,2.11,2.83,.91,1.73,2.49,.27,1.11,1.93,2.67].map(a=>[Math.cos(a),Math.sin(a)]);
+function phash(x,y,seed){let h=(Math.imul(x|0,0x27d4eb2d)^Math.imul(y|0,0x165667b1)^Math.imul(((seed|0)+0x9e3779b9)|0,0x85ebca6b))>>>0;h=Math.imul(h^h>>>15,0x2c1b3c6d)>>>0;h=Math.imul(h^h>>>12,0x297a2d39)>>>0;return((h^h>>>15)>>>7)&63}
+function pfade(t){return t*t*t*(t*(t*6-15)+10)}
+function perlin(x,y,seed){seed=seed||0;const xi=Math.floor(x),yi=Math.floor(y),xf=x-xi,yf=y-yi;
+ const g=(ix,iy,dx,dy)=>{const v=PG[phash(ix,iy,seed)];return v[0]*dx+v[1]*dy};
+ const n00=g(xi,yi,xf,yf),n10=g(xi+1,yi,xf-1,yf),n01=g(xi,yi+1,xf,yf-1),n11=g(xi+1,yi+1,xf-1,yf-1),u=pfade(xf),v=pfade(yf);
+ const a=n00+u*(n10-n00),b=n01+u*(n11-n01);return a+v*(b-a)}
+function fbmP(x,y,o){o=o||{};const seed=o.seed||0,oct=o.octaves||6,gain=o.gain==null?.5:o.gain,lac=o.lacunarity||2;let t=0,amp=1,norm=0,f=1;
+ for(let i=0;i<oct;i++){const[c,s]=PROT[i%PROT.length];t+=amp*perlin((x*c-y*s)*f+3.7*i,(x*s+y*c)*f+1.9*i,seed+101*i);norm+=amp;amp*=gain;f*=lac}return t/norm}
+function ridged(x,y,o){o=o||{};const seed=o.seed||0,oct=o.octaves||6,gain=o.gain==null?.5:o.gain,lac=o.lacunarity||2;let t=0,amp=1,norm=0,f=1;
+ for(let i=0;i<oct;i++){const[c,s]=PROT[i%PROT.length];const r=1-Math.abs(perlin((x*c-y*s)*f+3.7*i,(x*s+y*c)*f+1.9*i,seed+101*i));t+=amp*r*r;norm+=amp;amp*=gain;f*=lac}return t/norm}
+function vary(base,spread,key,seed){return base*(1+spread*Math.max(-1,Math.min(1,perlin((key||0)*.618+.5,.37,seed||0)*1.4)))}
+window.ART_CORE={house,view,face,light,shade,ink,weight,lod,hex,rgb,mix,lighten,darken,toHsl,fromHsl,ramp,rngLCG,rngMulberry,noise,fbm,warp,perlin,fbmP,ridged,vary,voronoi,shadow,clamp};
 })();

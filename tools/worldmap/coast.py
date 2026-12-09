@@ -12,6 +12,8 @@ octaves than sedimentary ones (marsh, estuary: close to 1.0).
 import math, random, sys
 from pathlib import Path
 HERE = Path(__file__).parent
+sys.path.insert(0, str(HERE.parent))
+import noise as NZ
 OUT = HERE / 'out'
 OUT.mkdir(exist_ok=True)
 import numpy as np
@@ -127,7 +129,13 @@ lt = np.clip(dist_land / 25, 0, 1)[..., None]
 img = np.where(land[..., None], lc0 * (1 - lt) + lc1 * lt, img)
 edge = land & (ndimage.binary_erosion(land, iterations=max(1, int(S / 3))) == 0)
 img[edge] = [0.36, 0.47, 0.28]
-ice = uy < (76 + 4 * np.sin(ux / 30) + fbm((h, w), 20, 6, np.full((h, w), 0.6, np.float32), 9) * 0.8)
+# polar ice edges get the coastline treatment too: a height field (distance past the ice line plus
+# fractal noise, warped) cut at zero, so the pack-ice margin breaks into floes and leads
+ice_n = NZ.fbm(ux / 14.0, uy / 14.0, 31, octaves=9, gain=0.7) * 12.0
+ice_w = NZ.fbm(ux / 45.0 + 7.1, uy / 45.0, 33, octaves=4) * 55.0
+ice = ((80 + ice_w) - uy + ice_n) > 0
+south = (uy - (412 + ice_w * 0.6) + ice_n * 0.8) > 0       # southern polar sea ice
+ice = ice | (south & ~land)
 img[ice] = [0.96, 0.975, 0.985]
 Image.fromarray((img * 255).astype(np.uint8)).save(OUT / 'coast.png')
 # coast length at two rulers: the coastline paradox, measured
