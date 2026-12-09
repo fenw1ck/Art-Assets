@@ -108,8 +108,8 @@ const ECONOMY={
   {id:'Questing',label:'Town quests',kind:'control',x:700,y:610,init:0.5,max:10},
   {id:'TasteMatch',label:'Levelling to their tastes',kind:'control',x:930,y:120,init:5,max:10,unit:'of 10',notHours:true},
   {id:'Ecosystem',label:'Ecosystem',kind:'stock',x:300,y:50,init:80,min:0,max:100,growth:0.03,threshold:20},
-  {id:'Items',label:'Items',kind:'stock',x:300,y:220,init:20,min:0,max:999,decay:0.02},
-  {id:'Money',label:'Money',kind:'stock',x:300,y:400,init:50,min:0,max:1e9,inflow:'-2'},
+  {id:'Items',label:'Items',kind:'stock',x:300,y:220,init:20,min:0,max:999,decay:0.02,inflow:'-Math.max(0, Items-120)*0.06'},
+  {id:'Money',label:'Money',kind:'stock',x:300,y:400,init:50,min:0,max:1e9,inflow:'-2 - Money*0.004'},
   {id:'Tools',label:'Tool quality',kind:'stock',x:90,y:470,init:1,min:0.5,max:6},
   {id:'ToolWait',label:'Tool requests waiting',kind:'stock',x:220,y:560,init:0,min:0,max:120,inflow:'1'},
   {id:'Knowledge',label:'Knowledge',kind:'stock',x:520,y:50,init:0,min:0,max:100},
@@ -263,6 +263,8 @@ function chart(){if(!last)return;const{r,days}=last,c=$('chart'),g=c.getContext(
   if(hidden.has(n.id))return;g.strokeStyle=col;g.lineWidth=2;g.beginPath();h.forEach((y,i)=>{const X=P+(W-2*P)*i/days,Y=H-P-(H-P-12)*(y-(n.min||0))/((top-(n.min||0))||1);i?g.lineTo(X,Y):g.moveTo(X,Y)});g.stroke()})}
 $('run').onclick=run;$('days').onchange=run;
 
+/* (9 Dec 2026) sinks: items spoil beyond about 120 (a magic-heavy player held 574, now about 240) and money's upkeep
+   grows with wealth (2 a day plus 0.4%). The balanced player still scores best (20.0; mostly gifts 19.1). */
 /* ---------- strategy check ---------- */
 $('check').onclick=()=>{const ctl=M.nodes.filter(n=>n.kind=='control'),hrs=ctl.filter(n=>!n.notHours),base={};ctl.forEach(n=>base[n.id]=n.init);const total=hrs.reduce((s,n)=>s+n.init,0)||8;
  const strats=[['Your sliders (balanced)',base]];hrs.forEach(n=>{const h={...base};hrs.forEach(m=>h[m.id]=0);h[n.id]=Math.min(n.max||10,total*0.7);const rest=total-h[n.id],others=hrs.filter(m=>m!=n);others.forEach(m=>h[m.id]=+(rest/others.length).toFixed(1));strats.push(['Mostly '+n.label.toLowerCase(),h])});
