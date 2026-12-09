@@ -37,10 +37,9 @@ import noise as NZ  # noqa: E402
 
 OUT = HERE / "out"
 OUT.mkdir(exist_ok=True)
-src = (HERE / "outline.py").read_text()
-ns = {}
-exec(src.split("out={")[0], ns)
-W, E, B, U = ns["W"], ns["E"], ns["B"], ns["U"]
+sys.path.insert(0, str(HERE))
+import outline as OL  # noqa: E402
+W, E, B, U = OL.W, OL.E, OL.B, OL.U
 
 S = float(sys.argv[1]) if len(sys.argv) > 1 else 2.5          # pixels per map unit
 X0, Y0, X1, Y1 = 20, 30, 660, 430
@@ -52,12 +51,16 @@ LAT = 90 * (250 - uy) / 216.0                                   # equator at y =
 RANGES = {  # designer mountain ranges: points (map units), peak height factor, half-width (units)
     "western spine": ([(178, 92), (174, 140), (169, 190), (166, 228), (170, 248)], 1.0, 8),
     "northern range": ([(236, 93), (270, 91), (305, 95), (332, 113), (344, 140), (349, 176), (348, 206)], 0.95, 7),
-    "untouched diagonal": ([(522, 92), (538, 160), (553, 240), (576, 340)], 0.85, 8),
+    "untouched diagonal": ([(530, 206), (548, 262), (566, 318), (584, 372)], 0.85, 8),  # continues the line from the pole through Bird
+    "untouched north": ([(540, 90), (560, 120), (590, 140)], 0.55, 7),
 }
-RIDGE = [(440, 40), (434, 150), (447, 240), (437, 330), (445, 440)]  # mid-ocean ridge in the far ocean
-CITIES = {"Acorn": (92, 222), "Cotyledon": (118, 272), "Ruby": (182, 172), "Crystal": (222, 116),
-          "Capital": (220, 236), "Good Road": (214, 396), "Research Station": (282, 116), "Basket": (302, 175),
-          "Bird": (348, 206), "Tidal": (290, 282), "Coldspot": (284, 396), "Pirate's Cove": (248, 283)}
+RIDGE = [(418, 40), (414, 140), (426, 240), (418, 330), (424, 440)]  # mid-ocean ridge in the far ocean
+CITIES = {"Acorn": (90, 226), "Cotyledon": (112, 264), "Ruby": (182, 172), "Crystal": (226, 116),
+          "Capital": (222, 236), "Good Road": (214, 398), "Research Station": (276, 116), "Basket": (304, 175),
+          "Bird": (354, 206), "Tidal": (293, 281), "Coldspot": (284, 400), "Pirate's Cove": (246, 283)}
+# designer rivers: Cotyledon's river rises on the wet, windward side of the spine and crosses the dry
+# rain-shadow plain to a delta at Cotyledon, a green ribbon of irrigated farmland like the Nile's
+RIVERS = {"Cotyledon river": OL.fractal([(169, 198), (160, 210), (152, 226), (140, 240), (129, 254), (114, 264)], 4, 0.22, 41)}  # meanders
 
 
 def px(pts):
@@ -87,9 +90,9 @@ def smooth(t):
 print("1 continents")
 mask = Image.new("L", (w, h), 0)
 d = ImageDraw.Draw(mask)
-for poly in (W, E, B, U, isl(418, 140, 9, 1), isl(424, 330, 8, 2), isl(634, 352, 6, 3)):
+for poly in [W, E, B, U] + OL.ISLANDS:
     d.polygon(px(poly), fill=255)
-cx, cy = 248, 283
+cx, cy = OL.CRESCENT
 d.ellipse([(cx - 12 - X0) * S, (cy - 12 - Y0) * S, (cx + 12 - X0) * S, (cy + 12 - Y0) * S], fill=255)
 d.ellipse([(cx - 13 - X0) * S, (cy - 8 - Y0) * S, (cx + 3 - X0) * S, (cy + 8 - Y0) * S], fill=0)
 m = np.asarray(mask) > 0
@@ -120,6 +123,19 @@ for name, (pts, hf, wd) in RANGES.items():
     elev += hf * (3600 * np.exp(-(dr / wd) ** 2) * (0.45 + 0.55 * rid) + 700 * np.exp(-(dr / (2.6 * wd)) ** 2))
 elev -= 520 * blob(212, 276, 12) + 300 * blob(290, 284, 10)    # the marsh and Tidal's estuary are low and flat
 elev = np.maximum(elev * smooth(dist_in / 4 + 0.15), 2)
+riv_d = np.full((h, w), 1e9, np.float32)
+for pts in RIVERS.values():
+    dr = line_dist(pts)
+    riv_d = np.minimum(riv_d, dr)
+    # a valley floor that falls steadily to the sea, so the water must follow the designer's course
+    t = np.clip((ux - pts[-1][0]) / max(1, pts[0][0] - pts[-1][0]), 0, 1)
+    floor = 15 + 900 * t
+    elev = np.where(dr < 6, np.minimum(elev, floor + 60 * dr), elev)
+    for k, ang in enumerate((-0.5, 0.0, 0.55)):  # delta: three distributaries fanning to the sea
+        mx, my = pts[-1]
+        dl = line_dist([(mx + 8, my - 4), (mx - 6 * math.cos(ang) - 2, my + 6 * math.sin(ang))])
+        elev = np.where(dl < 1.5, np.minimum(elev, 8), elev)
+        riv_d = np.minimum(riv_d, dl)
 
 print("3 seafloor")
 dist_sea = ndimage.distance_transform_edt(~land) / S
@@ -224,11 +240,11 @@ print("6 biomes")
 P, T = precip, temp
 biome = np.full((h, w), "", object)
 names = ["ice", "tundra", "taiga", "cold desert", "grassland", "temperate forest", "temperate rainforest",
-         "hot desert", "savanna", "tropical seasonal forest", "tropical rainforest", "alpine", "wetland"]
+         "hot desert", "savanna", "tropical seasonal forest", "tropical rainforest", "alpine", "wetland", "river farmland"]
 cols = {"ice": (240, 244, 247), "tundra": (190, 196, 170), "taiga": (96, 124, 96), "cold desert": (200, 188, 150),
         "grassland": (196, 196, 120), "temperate forest": (110, 150, 80), "temperate rainforest": (70, 130, 90),
         "hot desert": (226, 200, 140), "savanna": (200, 180, 100), "tropical seasonal forest": (120, 160, 70),
-        "tropical rainforest": (50, 120, 60), "alpine": (160, 150, 140), "wetland": (100, 140, 120)}
+        "tropical rainforest": (50, 120, 60), "alpine": (160, 150, 140), "wetland": (100, 140, 120), "river farmland": (90, 160, 60)}
 code = np.zeros((h, w), np.int16)
 
 
@@ -253,6 +269,8 @@ setb(hot & (P >= 2100), "tropical rainforest")
 setb(land2 & (elev2 > 2600) & (T > -8), "alpine")
 slope = np.hypot(*np.gradient(ndimage.gaussian_filter(elev2, 2))) * S
 setb(land2 & (elev2 < 60) & (slope < 6) & (acc_full > 15), "wetland")
+dry = np.isin(code, [names.index(nm) + 1 for nm in ("hot desert", "savanna", "grassland", "cold desert")])
+setb(land2 & dry & (riv_d < 4.5 + 3 * smooth((120 - ux) / 12)), "river farmland")  # flood plain, wider at the delta
 
 print("render")
 lx, ly = np.gradient(ndimage.gaussian_filter(np.where(land2, elev2, 0), 1.2))
@@ -271,6 +289,7 @@ img[drowned] = sea_c[drowned] * 0.95
 img[ice_sea] = [238, 243, 247]
 img[land2 & (T < -8)] = [244, 247, 250]
 img[river & land2] = [70, 120, 170]
+img[land2 & (riv_d < 1.0)] = [70, 120, 170]
 coast = land2 & ~ndimage.binary_erosion(land2)
 img[coast] = img[coast] * 0.55
 font = ImageFont.truetype("DejaVuSans.ttf", int(5.5 * S)) if Path("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf").exists() else ImageFont.load_default()
@@ -290,6 +309,8 @@ bimg = np.array(sea_c, np.float32)
 for i, nm in enumerate(names):
     bimg[code == i + 1] = cols[nm]
 bimg[river & land2] = [70, 120, 170]
+bimg[land2 & (riv_d < 1.0)] = [70, 120, 170]
+img[land2 & (riv_d < 1.0)] = [70, 120, 170]
 bimg[ice_sea] = [238, 243, 247]
 bimg[land2] = bimg[land2] * (0.8 + 0.2 * shade[land2][:, None])
 bim = labels(Image.fromarray(np.clip(bimg, 0, 255).astype(np.uint8)))

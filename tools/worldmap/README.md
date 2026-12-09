@@ -11,8 +11,17 @@ what nature would. Run from the repo root:
 
 ## Designer inputs (`outline.py`, `world.py`)
 
-Continent outlines, mountain ranges (`RANGES`: points, height, width), the mid-ocean ridge (`RIDGE`)
-and city positions (`CITIES`). Everything else is generated.
+Continent outlines, mountain ranges (`RANGES`: points, height, width), the mid-ocean ridge (`RIDGE`),
+designer rivers (`RIVERS`) and city positions (`CITIES`). Everything else is generated.
+
+- **Torn coasts share one curve** (`outline.py`): coasts that were once joined are built from the same
+  fractal curve, one copy moved by the drift, so they still fit like torn paper (the western and eastern
+  continents' facing coasts, with the bite Pirate's Cove left; the eastern continent's east coast and the
+  untouched continent's west coast across the ocean). Free coasts get their own curves, so the three
+  continents differ in shape.
+- **Designer rivers** are carved into a valley that falls steadily to the sea, so the generated water
+  follows them. Where they cross dry land they get a ribbon of floodplain farmland (Cotyledon's river,
+  like the Nile), widening into a delta.
 
 ## How real worlds do it, and what the tools copy
 
