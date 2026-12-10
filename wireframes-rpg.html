@@ -288,9 +288,15 @@ table{border-collapse:collapse;font-size:14px}td,th{border-top:1px solid var(--l
 <h3 style="margin:6px 0 0;font-size:16px">Capital: a square at street level</h3>
 <p>Like Salamanca, there are squares everywhere: shops under the arcades, flats above with iron balconies, an alley leading off. Lamps, a fountain, market stalls and a crowd. The board shows the Capital's rule: every kind of shop is open at any hour, though no single shop is, because there are several grocers, bakers and so on.</p>
 <div class="stage"><svg id="t4square" viewBox="0 0 960 600" style="width:100%;max-width:960px;border-radius:8px"></svg></div>
-<h3 style="margin:6px 0 0;font-size:16px">Coldspot: one great front carved into the ice</h3>
-<p>A single, intricate temple front, in the spirit of Al-Khazneh at Petra but taller. Massive doors at ground level open into the great hall. Above them a tree of life is sculpted into the ice, and its trunk, branches and leaves are the windows, with little balconies. The explosion left a ragged, roughly round hole two thirds of the way up, in the middle of the face. The room behind it held the old gateway, now a broken ring the player must repair to fast travel from Coldspot. Inside, residents cross the great hall and climb the left or right stairs at the back. The stairs stay dark until lighting is added. They sit behind the rooms carved along the face, so the windows belong to separate homes and shared rooms.</p>
+<h3 style="margin:6px 0 0;font-size:16px">Coldspot: the great front, before the explosion</h3>
+<p>One colossal front carved into the glacier over generations, after Al-Khazneh at Petra: six columns and a gable below, two pavilions under half gables and a round kiosk (tholos) above. A tree of life runs through all of it. Bark twines up every column into capitals of ice leaves, roots spill from the great door, a vine runs along every frieze, a tree fills the gable, and the tholos roof is a crown of leaves whose branches spread across the top. The deeper the ice is cut, the darker it is. The people at the door show the scale. Windows come next; the carving gives many places for them.</p>
+<div class="stage"><svg id="t4coldA" viewBox="0 0 960 600" style="width:100%;max-width:960px;border-radius:8px"></svg></div>
+<h3 style="margin:6px 0 0;font-size:16px">Coldspot: the explosion, as a layer on top</h3>
+<p>The same front with the blast laid over it: ragged and roughly round, two thirds of the way up in the middle, through the tholos. The room behind it held the old gateway, now a broken ring the player repairs to fast travel from Coldspot.</p>
 <div class="stage"><svg id="t4cold" viewBox="0 0 960 600" style="width:100%;max-width:960px;border-radius:8px"></svg></div>
+<h3 style="margin:6px 0 0;font-size:16px">Coldspot: inside</h3>
+<p>Residents cross the great hall and climb the left or right stairs at the back, dark until lighting is added. The stairs sit behind the rooms carved along the front, so the windows belong to separate homes and shared rooms.</p>
+<div class="stage"><svg id="t4coldPlan" viewBox="0 0 960 600" style="width:100%;max-width:960px;border-radius:8px"></svg></div>
 <h3 style="margin:6px 0 0;font-size:16px">Good Road: a run-down fishing village</h3>
 <p>Cheap and not built to code: sagging roofs, patched boards, mismatched windows, a lean-to on every wall. Very well insulated: thick seaweed thatch, stuffed walls, sod banked against the north side. Net sheds, a broken pier, an upturned boat for a roof.</p>
 <div class="stage"><svg id="t4road" viewBox="0 0 960 600" style="width:100%;max-width:960px;border-radius:8px"></svg></div>
@@ -793,7 +799,7 @@ function drawTowns(v){const D=v==1?TD:v==2?TD2:Object.assign({},TD2,TD3,{stilts:
 drawTowns(3);
 ['twV1','twV2','twV3'].forEach((id,i)=>$(id).onclick=()=>{drawTowns(i+1);['twV1','twV2','twV3'].forEach(j=>$(j).classList.toggle('on',j==id))});
 $('coveBig').innerHTML=coveScene();
-[['t4capital','capitalCity'],['t4square','capitalSquare'],['t4cold','coldspotPetra'],['t4road','goodRoadScene'],['t4crystal','crystalScene'],['t4acorn','acornScene'],['t4domes','domesScene'],['t4wagon','wagonScene'],['t4bird','birdScene']].forEach(([id,f])=>{if(typeof window[f]=='function')$(id).innerHTML=window[f]()});
+[['t4coldA','coldspotBefore'],['t4coldPlan','coldspotPlan'],['t4capital','capitalCity'],['t4square','capitalSquare'],['t4cold','coldspotPetra'],['t4road','goodRoadScene'],['t4crystal','crystalScene'],['t4acorn','acornScene'],['t4domes','domesScene'],['t4wagon','wagonScene'],['t4bird','birdScene']].forEach(([id,f])=>{if(typeof window[f]=='function')$(id).innerHTML=window[f]()});
 [['t3ship',shipScene],['t3tidal',tidalScene],['t3coty',cotyledonScene],['t3basket',basketScene],['t3ruby',rubyScene],['t3cold',coldspotScene]].forEach(([id,f])=>$(id).innerHTML=f());
 </script>
 </body></html>

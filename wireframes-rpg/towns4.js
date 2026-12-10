@@ -135,81 +135,122 @@ function capitalSquare(){ // street level: an arcaded square, tall ornate fronts
  s+=lab(480,30,'a square: market stalls under the arcades, flats above, the museum beyond',{s:14,a:'middle'});
  return s}
 
-/* ================= Coldspot: facades carved into the ice, like Al-Khazneh ================= */
-function iceFacade(x,y,w,h,o={}){ // carved temple front, shallow relief; y = base, w = width
- const c='#e4f2fa',dk='#8ab8d8',mid='#c4e0f0';let s=`<rect x="${x-w*.06}" y="${y-h-h*.04}" width="${w*1.12}" height="${h*1.04}" fill="${dk}" opacity=".55"/>`;// the carved-back recess
- const lo=h*.5; // lower storey: columns, entablature, pediment
- s+=`<rect x="${x}" y="${y-lo}" width="${w}" height="${lo}" fill="${mid}"/>`;
- const nc=o.cols||6;for(let k=0;k<nc;k++){const cx=x+w*(k+.5)/nc,cw=w/nc*.42;s+=`<rect x="${T3(cx-cw/2)}" y="${T3(y-lo*.82)}" width="${T3(cw)}" height="${T3(lo*.82)}" fill="${c}"/><rect x="${T3(cx+cw*.15)}" y="${T3(y-lo*.82)}" width="${T3(cw*.35)}" height="${T3(lo*.82)}" fill="${dk}" opacity=".5"/><rect x="${T3(cx-cw*.7)}" y="${T3(y-lo*.86)}" width="${T3(cw*1.4)}" height="${T3(lo*.05)}" fill="${c}"/><rect x="${T3(cx-cw*.65)}" y="${T3(y-lo*.03)}" width="${T3(cw*1.3)}" height="${T3(lo*.03)}" fill="${c}"/>`}
- s+=`<rect x="${x-w*.03}" y="${y-lo-lo*.1}" width="${w*1.06}" height="${lo*.12}" fill="${c}"/><polygon points="${x+w*.18},${y-lo-lo*.1} ${x+w*.5},${y-lo-lo*.36} ${x+w*.82},${y-lo-lo*.1}" fill="${c}" stroke="${dk}"/>`;
- // the door: dark, with warm light deep inside and steps
- const dw=w/nc*.55;s+=`<rect x="${T3(x+w/2-dw/2)}" y="${T3(y-lo*.62)}" width="${T3(dw)}" height="${T3(lo*.62)}" fill="#2a4a6a"/><rect x="${T3(x+w/2-dw/2+dw*.2)}" y="${T3(y-lo*.5)}" width="${T3(dw*.6)}" height="${T3(lo*.5)}" fill="#ffd98a" opacity=".55"/>`+[0,1,2].map(k=>`<rect x="${T3(x+w*.3-k*6)}" y="${T3(y+k*5)}" width="${T3(w*.4+k*12)}" height="5" fill="${mid}" stroke="${dk}" stroke-width=".6"/>`).join('');
- if(o.upper!==false){const uy=y-lo-lo*.36,uh=h-lo-lo*.36; // upper storey: broken pediment halves and a round kiosk (tholos) in the middle
-  [[x,x+w*.3],[x+w*.7,x+w]].forEach(([a,b],i)=>{s+=`<rect x="${a}" y="${uy-uh*.8}" width="${b-a}" height="${uh*.8}" fill="${mid}"/>`+[0,1].map(k=>`<rect x="${T3(a+(b-a)*(k*.6+.12))}" y="${T3(uy-uh*.72)}" width="${T3((b-a)*.16)}" height="${T3(uh*.72)}" fill="${c}"/>`).join('')+`<polygon points="${i?a:a-4},${uy-uh*.8} ${i?a:b},${uy-uh*.8-(i?uh*.2:0)} ${i?b+4:b},${uy-uh*.8-(i?0:uh*.2)}" fill="${c}" stroke="${dk}"/>`});
-  const tx=x+w/2,tw=w*.26;s+=`<rect x="${T3(tx-tw/2)}" y="${T3(uy-uh*.8)}" width="${T3(tw)}" height="${T3(uh*.8)}" fill="${mid}"/>`+[-.38,-.13,.13,.38].map(f=>`<rect x="${T3(tx+tw*f-tw*.06)}" y="${T3(uy-uh*.76)}" width="${T3(tw*.12)}" height="${T3(uh*.76)}" fill="${c}"/>`).join('')+`<path d="M${T3(tx-tw*.58)},${T3(uy-uh*.8)} Q${tx},${T3(uy-uh*1.12)} ${T3(tx+tw*.58)},${T3(uy-uh*.8)} Z" fill="${c}" stroke="${dk}"/><rect x="${tx-3}" y="${T3(uy-uh*1.24)}" width="6" height="${T3(uh*.14)}" fill="${c}"/><circle cx="${tx}" cy="${T3(uy-uh*1.26)}" r="5" fill="${c}"/>`}
- // light caught in the ice: a glow round the door
- s+=`<ellipse cx="${x+w/2}" cy="${y-lo*.3}" rx="${w*.3}" ry="${lo*.3}" fill="#fff6c8" opacity=".14"/>`;
+/* ================= Coldspot: the great front, carved over generations ================= */
+// palette: light from the upper left; the deeper the cut, the darker the ice
+const ICE={lit:'#f2fafe',hi:'#e2f1fa',mid:'#c6e0f0',sh:'#98c0dc',deep:'#5f8cb6',abyss:'#2c5482'};
+function iceLeaf(x,y,l,a,c=ICE.hi){return `<g transform="rotate(${T3(a)} ${T3(x)} ${T3(y)})"><path d="M${T3(x)},${T3(y)} Q${T3(x+l*.45)},${T3(y-l*.35)} ${T3(x+l)},${T3(y)} Q${T3(x+l*.45)},${T3(y+l*.35)} ${T3(x)},${T3(y)} Z" fill="${c}" stroke="${ICE.sh}" stroke-width=".7"/><line x1="${T3(x)}" y1="${T3(y)}" x2="${T3(x+l*.9)}" y2="${T3(y)}" stroke="${ICE.sh}" stroke-width=".6"/></g>`}
+function leafSpray(x,y,n,l,a0,spread,seed=0){let s='';for(let k=0;k<n;k++){const a=a0-spread/2+spread*k/Math.max(1,n-1)+(R4(k,seed)-.5)*14;s+=iceLeaf(x,y,l*(.75+R4(k,seed+1)*.4),a,R4(k,seed+2)<.5?ICE.hi:ICE.lit)}return s}
+function barkColumn(x,yb,yt,w,seed=0){ // a fluted shaft wound with twining bark, with a base and a capital of leaves
+ let s=`<rect x="${x-w/2-6}" y="${yb-14}" width="${w+12}" height="14" fill="${ICE.mid}"/><rect x="${x-w/2-6}" y="${yb-14}" width="${(w+12)*.45}" height="14" fill="${ICE.hi}"/><path d="M${x-w/2-3},${yb-14} q${w/2+3},-10 ${w+6},0" fill="${ICE.hi}" stroke="${ICE.sh}" stroke-width=".8"/>`;
+ s+=`<rect x="${x-w/2}" y="${yt}" width="${w}" height="${yb-yt-18}" fill="${ICE.mid}"/><rect x="${x-w/2}" y="${yt}" width="${w*.38}" height="${yb-yt-18}" fill="${ICE.lit}"/><rect x="${x+w*.18}" y="${yt}" width="${w*.32}" height="${yb-yt-18}" fill="${ICE.sh}"/>`;
+ for(let k=1;k<6;k++)s+=`<line x1="${T3(x-w/2+w*k/6)}" y1="${yt}" x2="${T3(x-w/2+w*k/6)}" y2="${yb-18}" stroke="${ICE.sh}" stroke-width=".7" opacity=".7"/>`;
+ // two bark strands spiral round the shaft, crossing; leaves bud where they cross
+ const H=yb-18-yt,turns=Math.max(2,Math.round(H/70));[0,Math.PI,Math.PI*.5].forEach((ph,j)=>{const bw=[6,4.5,2.4][j];let front='',back='';for(let t=0;t<=1.0001;t+=1/80){const a=t*turns*6.283+ph+seed,xx=x+Math.sin(a)*w*.5,yy=yb-18-t*H;const seg=`${T3(xx)},${T3(yy)}`;if(Math.cos(a)>0)front+=(front?' L':'M')+seg;else{if(front){s+=`<path d="${front}" fill="none" stroke="${ICE.deep}" stroke-width="${bw+2.5}" stroke-linecap="round"/><path d="${front}" fill="none" stroke="${j==1?ICE.hi:ICE.lit}" stroke-width="${bw}" stroke-linecap="round"/>`;front=''}}}
+  if(front)s+=`<path d="${front}" fill="none" stroke="${ICE.deep}" stroke-width="${bw+2.5}" stroke-linecap="round"/><path d="${front}" fill="none" stroke="${j==1?ICE.hi:ICE.lit}" stroke-width="${bw}" stroke-linecap="round"/>`});
+ for(let k=1;k<turns*2;k++){const yy=yb-18-H*k/(turns*2);s+=leafSpray(x+(k%2?w*.5:-w*.5),yy,3,w*.42,k%2?-25:205,70,seed+k)+`<ellipse cx="${T3(x+(k%2?-1:1)*w*.12)}" cy="${T3(yy+8)}" rx="3" ry="2.2" fill="${ICE.deep}" opacity=".6"/>`}
+ // capital: rings of leaves curling outward (an ice acanthus)
+ s+=`<path d="M${x-w/2},${yt} L${x-w/2-12},${yt-30} L${x+w/2+12},${yt-30} L${x+w/2},${yt} Z" fill="${ICE.mid}"/>`+leafSpray(x-w*.2,yt-4,4,w*.55,-130,70,seed+20)+leafSpray(x+w*.2,yt-4,4,w*.55,-50,70,seed+30)+leafSpray(x,yt-14,5,w*.45,-90,140,seed+40);
+ s+=`<rect x="${x-w/2-14}" y="${yt-36}" width="${w+28}" height="7" fill="${ICE.hi}" stroke="${ICE.sh}" stroke-width=".8"/>`;
  return s}
-function coldspotPetra(){ // one great front carved into the glacier, like Al-Khazneh but taller; blown out on the left a third of the way up
- let s=`<defs><linearGradient id="p4sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8b8e0"/><stop offset="1" stop-color="#f4d8d0"/></linearGradient><linearGradient id="p4ice" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6aa0c8"/><stop offset=".5" stop-color="#9ccce6"/><stop offset="1" stop-color="#6aa0c8"/></linearGradient></defs>`;
- s+=`<rect width="960" height="600" fill="url(#p4sky)"/><path d="M0,30 Q240,14 480,26 Q720,12 960,28 L960,570 L0,570 Z" fill="url(#p4ice)"/><path d="M0,30 Q240,14 480,26 Q720,12 960,28 L960,40 Q720,26 480,40 Q240,28 0,44 Z" fill="#fff"/>`;
- for(let k=0;k<30;k++){const x=R4(k,50)*960;s+=`<path d="M${T3(x)},${T3(44+R4(k,51)*20)} q${T3(R4(k,52)*10-5)},160 ${T3(R4(k,53)*8-4)},${T3(260+R4(k,54)*200)}" fill="none" stroke="#fff" stroke-width="${T3(.6+R4(k,55)*1.2)}" opacity=".3"/>`}
- const X0=60,X1=700,G=570,W=X1-X0,c='#e8f4fb',mid='#c8e2f2',dk='#86b4d4',lit='#ffd98a';
- const L=(x,y,w,h,o={})=>`<rect x="${x-1.5}" y="${y-1.5}" width="${w+3}" height="${h+3}" fill="${dk}"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${o.dark?'#2a4a6a':lit}"/>`+(o.arch?`<path d="M${x-1.5},${y} A${(w+3)/2},${(w+3)/2} 0 0 1 ${x+w+1.5},${y} Z" fill="${dk}"/><path d="M${x},${y} A${w/2},${w/2} 0 0 1 ${x+w},${y} Z" fill="${o.dark?'#2a4a6a':lit}"/>`:'')+`<line x1="${x+w/2}" y1="${y-(o.arch?w/2:0)}" x2="${x+w/2}" y2="${y+h}" stroke="${dk}" stroke-width="1.2"/>`;
- const balc=(x,y,w)=>`<rect x="${x-6}" y="${y}" width="${w+12}" height="5" fill="${c}" stroke="${dk}" stroke-width=".8"/>`+Array.from({length:Math.floor((w+8)/7)},(_,k)=>`<rect x="${x-4+k*7}" y="${y-14}" width="3" height="14" fill="${c}"/>`).join('')+`<rect x="${x-6}" y="${y-16}" width="${w+12}" height="3" fill="${c}" stroke="${dk}" stroke-width=".6"/>`;
- // the carved-back recess, then the whole face
- s+=`<rect x="${X0-24}" y="40" width="${W+48}" height="${G-40}" fill="${dk}" opacity=".6"/><rect x="${X0}" y="58" width="${W}" height="${G-58}" fill="${mid}"/>`;
- // ground storey: eight columns, the great doors in the middle, tall windows in the side bays
- const gy=380;for(let k=0;k<8;k++){const cx=X0+W*(k+.5)/8;s+=`<rect x="${cx-12}" y="${gy+14}" width="24" height="${G-gy-14}" fill="${c}"/><rect x="${cx+3}" y="${gy+14}" width="9" height="${G-gy-14}" fill="${dk}" opacity=".45"/><rect x="${cx-17}" y="${gy+8}" width="34" height="8" fill="${c}"/><path d="M${cx-17},${gy+8} q-6,-6 0,-10 M${cx+17},${gy+8} q6,-6 0,-10" fill="none" stroke="${c}" stroke-width="3"/><rect x="${cx-16}" y="${G-8}" width="32" height="8" fill="${c}"/>`}
- for(const b of [1,2,5,6])s+=L(X0+W*b/8+16,gy+50,W/8-32,110,{arch:true});
- const dx=X0+W*3/8+14,dw=W/4-28;s+=`<path d="M${dx-10},${G} V${gy+70} A${dw/2+10},${dw/2+10} 0 0 1 ${dx+dw+10},${gy+70} V${G} Z" fill="${dk}"/><path d="M${dx},${G} V${gy+70} A${dw/2},${dw/2} 0 0 1 ${dx+dw},${gy+70} V${G} Z" fill="#3f5a78"/>`;
- s+=`<path d="M${dx+6},${gy+70} A${dw/2-6},${dw/2-6} 0 0 1 ${dx+dw-6},${gy+70} Z" fill="${lit}"/>`+[1,2,3].map(k=>`<line x1="${dx+dw/2}" y1="${gy+70}" x2="${T3(dx+dw/2+(dw/2-6)*Math.cos(Math.PI*(1+k/4)))}" y2="${T3(gy+70+(dw/2-6)*Math.sin(Math.PI*(1+k/4)))}" stroke="${dk}" stroke-width="1.5"/>`).join('');
- s+=`<line x1="${dx+dw/2}" y1="${gy+72}" x2="${dx+dw/2}" y2="${G}" stroke="#2a3a52" stroke-width="3"/>`+[0,1].map(k=>`<rect x="${dx+8+k*dw/2}" y="${gy+86}" width="${dw/2-16}" height="${G-gy-100}" fill="none" stroke="#5a7a98" stroke-width="2"/>`).join('')+`<circle cx="${dx+dw/2-8}" cy="${G-70}" r="3" fill="#e6b54a"/><circle cx="${dx+dw/2+8}" cy="${G-70}" r="3" fill="#e6b54a"/>`;
- s+=`<rect x="${X0-10}" y="${gy-6}" width="${W+20}" height="20" fill="${c}" stroke="${dk}"/>`+Array.from({length:40},(_,k)=>`<rect x="${X0-8+k*16.4}" y="${gy+8}" width="8" height="5" fill="${dk}" opacity=".5"/>`).join('');
- // above the doors: a tree of life carved into the ice; the windows are its trunk, branches and leaves
- const cx=X0+W/2,leaf=(x,y,l,a,on=true)=>`<g transform="rotate(${a} ${x} ${y})"><path d="M${x},${y-l} Q${x+l*.8},${y} ${x},${y+l} Q${x-l*.8},${y} ${x},${y-l} Z" fill="${dk}"/><path d="M${x},${y-l+4} Q${x+l*.68},${y} ${x},${y+l-4} Q${x-l*.68},${y} ${x},${y-l+4} Z" fill="${on?lit:'#2a4a6a'}"/><line x1="${x}" y1="${y-l+6}" x2="${x}" y2="${y+l-6}" stroke="${dk}" stroke-width="1.6"/>`+[-.4,0,.4].map(f=>`<path d="M${x},${T3(y+f*l)} l${T3(l*.22)},${T3(-l*.18)} M${x},${T3(y+f*l)} l${T3(-l*.22)},${T3(-l*.18)}" stroke="${dk}" stroke-width="1"/>`).join('')+`</g>`;
- const branch=(pts,w)=>{const d=`M${pts[0].join(',')} Q${pts[1].join(',')} ${pts[2].join(',')}`;return `<path d="${d}" fill="none" stroke="${dk}" stroke-width="${w+5}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="${lit}" stroke-width="${Math.max(2,w*.28)}" stroke-linecap="round" stroke-dasharray="${w*2} ${w*1.4}" opacity=".9"/>`};
- // the trunk, its bark and its slit windows
- s+=`<path d="M${cx-40},${gy-4} Q${cx-18},${gy-80} ${cx-22},${gy-210} L${cx+22},${gy-210} Q${cx+18},${gy-80} ${cx+40},${gy-4} Z" fill="${c}" stroke="${dk}" stroke-width="3"/>`+[-12,-4,4,12].map(o=>`<path d="M${cx+o*1.6},${gy-8} Q${cx+o},${gy-100} ${cx+o*.9},${gy-206}" fill="none" stroke="${dk}" stroke-width="1" opacity=".6"/>`).join('');
- [[gy-70,40],[gy-130,40]].forEach(([y,h])=>s+=`<path d="M${cx-6},${y} Q${cx},${y-h-8} ${cx+6},${y} L${cx+6},${y+h*.2} L${cx-6},${y+h*.2} Z" fill="${lit}" stroke="${dk}" stroke-width="2"/>`);
- // branches sweep out and up across the face; their cores are long glazed slits
- [[[cx-20,gy-60],[cx-150,gy-70],[X0+50,gy-130]],[[cx+20,gy-60],[cx+150,gy-70],[X1-50,gy-130]],[[cx-20,gy-130],[cx-120,gy-150],[X0+110,gy-205]],[[cx+20,gy-130],[cx+120,gy-150],[X1-110,gy-205]],[[cx-14,gy-190],[cx-60,gy-220],[cx-170,gy-236]],[[cx+14,gy-190],[cx+60,gy-220],[cx+170,gy-236]]].forEach((p,i)=>s+=branch(p,i<2?18:i<4?14:11));
- // leaf windows along the branches, some with little ice balconies
- const leaves=[[X0+40,gy-160,26,-30],[X0+110,gy-110,22,-60],[X0+190,gy-96,24,-20],[X0+250,gy-60,18,-70],[X1-40,gy-160,26,30],[X1-110,gy-110,22,60],[X1-190,gy-96,24,20],[X1-250,gy-60,18,70],[X0+90,gy-228,24,-25],[X0+170,gy-180,20,-50],[X1-90,gy-228,24,25],[X1-170,gy-180,20,50],[cx-200,gy-262,20,-15],[cx+200,gy-262,20,15],[cx-110,gy-250,18,-40],[cx+110,gy-250,18,40]];
- leaves.forEach(([x,y,l0,a],k)=>{const l=l0*1.5;s+=leaf(x,y,l,a,R4(k,70)>.2);if(k%3==0)s+=`<path d="M${x-18},${y+l+4} Q${x},${y+l+14} ${x+18},${y+l+4}" fill="none" stroke="${c}" stroke-width="5"/>`+[-12,-4,4,12].map(o=>`<line x1="${x+o}" y1="${y+l+8}" x2="${x+o}" y2="${y+l-2}" stroke="${c}" stroke-width="2"/>`).join('')});
- s+=`<polygon points="${X0+W*.32},${gy-6} ${X0+W*.5},${gy-34} ${X0+W*.68},${gy-6}" fill="${c}" stroke="${dk}" stroke-width="2"/><circle cx="${X0+W*.5}" cy="${gy-16}" r="8" fill="${lit}" stroke="${dk}" stroke-width="2"/>`;
- // the crown: broken pediments on each side, a round kiosk (tholos) in the middle with a carved urn
- const ty=160;[[X0,X0+W*.32],[X0+W*.68,X1]].forEach(([a,b],i)=>{s+=`<rect x="${a}" y="${ty-70}" width="${b-a}" height="70" fill="${mid}"/>`+[0,1,2].map(k=>`<rect x="${T3(a+(b-a)*(.1+k*.36))}" y="${ty-66}" width="14" height="66" fill="${c}"/>`).join('')+L(a+(b-a)*.25,ty-56,24,34,{arch:true})+L(a+(b-a)*.6,ty-56,24,34,{arch:true});
-  s+=`<polygon points="${i?a:a-8},${ty-70} ${i?a:b},${ty-70-(i?28:0)} ${i?b+8:b},${ty-70-(i?0:28)}" fill="${c}" stroke="${dk}" stroke-width="2"/>`});
- const tx=X0+W/2,tw=W*.26;s+=`<rect x="${tx-tw/2}" y="${ty-74}" width="${tw}" height="74" fill="${mid}"/>`+[-.4,-.15,.15,.4].map(f=>`<rect x="${T3(tx+tw*f-7)}" y="${ty-70}" width="14" height="70" fill="${c}"/>`).join('')+L(tx-14,ty-58,28,40,{arch:true})+`<path d="M${tx-tw*.58},${ty-74} Q${tx},${ty-112} ${tx+tw*.58},${ty-74} Z" fill="${c}" stroke="${dk}" stroke-width="2"/><rect x="${tx-5}" y="${ty-122}" width="10" height="16" fill="${c}"/><ellipse cx="${tx}" cy="${ty-124}" rx="10" ry="7" fill="${c}" stroke="${dk}"/>`;
- // snow, steps up to the doors, people, light caught in the ice
- s+=`<rect y="${G}" width="960" height="${600-G}" fill="#eef4f8"/>`+[0,1,2].map(k=>`<rect x="${dx-30-k*14}" y="${G+k*8}" width="${dw+60+k*28}" height="8" fill="${c}" stroke="${dk}" stroke-width=".8"/>`).join('');
- s+=person(dx-60,596,1,'#3f6a8a')+person(dx+dw+50,594,1,'#c8503a',{wave:1})+`<ellipse cx="${dx+dw/2}" cy="${G-80}" rx="${dw}" ry="100" fill="#fff6c8" opacity=".1"/>`;
- // the explosion: ragged but round, centred two thirds of the way up the middle of the face.
- // The room it opened is the old gateway: a broken ring the player repairs to fast travel from Coldspot.
- const ex=X0+W/2,ey=G-(G-58)*2/3,pts=[];for(let k=0;k<26;k++){const a=k/26*6.283,r=74+(R4(k,80)-.5)*34+(k%2?-8:6);pts.push(`${T3(ex+r*Math.cos(a))},${T3(ey+r*Math.sin(a)*.92)}`)}
- const hole=`M${pts.join(' L')} Z`;
- s+=`<path d="${hole}" fill="none" stroke="#5a5068" stroke-width="20" stroke-linejoin="round" opacity=".35"/><path d="${hole}" fill="#1a2434"/>`;
- for(let k=0;k<12;k++){const a=k/12*6.283+R4(k,81),r0=80,r1=104+R4(k,82)*36;s+=`<path d="M${T3(ex+r0*Math.cos(a))},${T3(ey+r0*Math.sin(a))} l${T3((r1-r0)*.5*Math.cos(a+.2))},${T3((r1-r0)*.5*Math.sin(a+.2))} l${T3((r1-r0)*.5*Math.cos(a-.15))},${T3((r1-r0)*.5*Math.sin(a-.15))}" fill="none" stroke="#3a5a7a" stroke-width="1.8"/>`}
- // inside: the floor, and the gateway ring in pieces with a faint glow where it is still whole
- s+=`<path d="M${ex-70},${ey+34} L${ex+66},${ey+30} L${ex+70},${ey+40} L${ex-70},${ey+44} Z" fill="#6a8aa8"/>`;
- s+=`<circle cx="${ex}" cy="${ey-4}" r="38" fill="none" stroke="#7fe0e8" stroke-width="16" opacity=".12"/>`+[[200,320],[340,370],[20,90],[110,160]].map(([a,b])=>{const A=a/57.3,B=b/57.3;return `<path d="M${T3(ex+38*Math.cos(A))},${T3(ey-4+38*Math.sin(A))} A38,38 0 0 1 ${T3(ex+38*Math.cos(B))},${T3(ey-4+38*Math.sin(B))}" fill="none" stroke="#9a9ab0" stroke-width="9"/><path d="M${T3(ex+38*Math.cos(A))},${T3(ey-4+38*Math.sin(A))} A38,38 0 0 1 ${T3(ex+38*Math.cos(B))},${T3(ey-4+38*Math.sin(B))}" fill="none" stroke="#7fe0e8" stroke-width="2" opacity=".7"/>`}).join('');
- s+=`<path d="M${ex+22},${ey+30} q12,-6 22,2" fill="none" stroke="#9a9ab0" stroke-width="9"/><rect x="${ex-52}" y="${ey+24}" width="16" height="8" fill="#9a9ab0" transform="rotate(20 ${ex-44} ${ey+28})"/>`;
- // shards blown out across the face and onto the snow
- s+=[[ex-130,ey+60,20,-30],[ex+120,ey-70,16,40],[ex+140,ey+50,14,10],[ex-110,ey-80,12,-50],[ex-170,G-6,34,8],[ex+180,G-4,28,-12],[ex+60,G-2,22,20]].map(([x,y,w,r])=>`<rect x="${x}" y="${y}" width="${w}" height="${w*.4}" rx="3" fill="#cfe6f4" stroke="${dk}" transform="rotate(${r} ${x} ${y})"/>`).join('');
- s+=lab(ex+96,ey-96,'the old gateway: a broken ring;',{s:12})+lab(ex+96,ey-80,'repair it to fast travel from here',{s:12});
- // insets: the ground-floor plan and a section through the face
- const ix=724,iy=70,iw=220;let p=`<rect x="${ix-8}" y="${iy-22}" width="${iw+16}" height="190" rx="6" fill="#fff" opacity=".93" stroke="#8ab"/>`+lab(ix,iy-6,'Ground floor (plan)',{s:11});
- const py=iy+6,ph=130;p+=`<rect x="${ix}" y="${py}" width="${iw}" height="${ph}" fill="#cfe6f4"/><rect x="${ix+70}" y="${py+8}" width="80" height="${ph-8}" fill="#f4e4c0"/>`+lab(ix+110,py+70,'great hall',{s:10,a:'middle'});
- [[ix+8,'left stairs'],[ix+iw-58,'right stairs']].forEach(([x,t])=>{p+=`<rect x="${x}" y="${py+8}" width="50" height="46" fill="#2a3442"/>`+Array.from({length:7},(_,k)=>`<line x1="${x+2}" y1="${py+12+k*6}" x2="${x+48}" y2="${py+12+k*6}" stroke="#4a5a6a"/>`).join('')+lab(x+25,py+66,t,{s:9,a:'middle'})});
- p+=`<path d="M${ix+70},${py+30} H${ix+58} M${ix+150},${py+30} H${ix+162}" stroke="#c8503a" stroke-width="2"/><line x1="${ix}" y1="${py+ph}" x2="${ix+iw}" y2="${py+ph}" stroke="#2a6a9a" stroke-width="4"/><rect x="${ix+92}" y="${py+ph-3}" width="36" height="6" fill="#3f5a78"/>`+lab(ix+110,py+ph+14,'the face; great doors',{s:9,a:'middle'});
- const sy=iy+196;p+=`<rect x="${ix-8}" y="${sy-22}" width="${iw+16}" height="196" rx="6" fill="#fff" opacity=".93" stroke="#8ab"/>`+lab(ix,sy-6,'Section (front on the left)',{s:11});
- const fh=26;p+=`<rect x="${ix}" y="${sy}" width="14" height="${fh*5}" fill="#86b4d4"/>`;
- for(let f=0;f<5;f++){const y=sy+f*fh;if(f==4){p+=`<rect x="${ix+14}" y="${y}" width="${iw-14}" height="${fh}" fill="#f4e4c0"/>`+lab(ix+80,y+17,'great hall',{s:9})}
-  else{p+=`<rect x="${ix+14}" y="${y+2}" width="120" height="${fh-4}" fill="${f==1?'#3a4458':f==2?'#e8d0f0':'#f4dca8'}"/><rect x="${ix+4}" y="${y+7}" width="10" height="11" fill="${lit}"/><rect x="${ix+138}" y="${y+2}" width="${iw-138}" height="${fh-4}" fill="#2a3442"/><line x1="${ix+142}" y1="${y+fh-3}" x2="${ix+iw-4}" y2="${y+3}" stroke="#4a5a6a" stroke-width="2"/>`+lab(ix+20,y+17,f==1?'old gateway (broken)':f==2?'shared room':'home',{s:9})}}
- p+=lab(ix+178,sy+fh*5+14,'stairs: dark until lit',{s:9,a:'middle'});
- s+=p;
+function cornice(x0,x1,y,h,o={}){ // architrave, frieze with a running vine, cornice with dentils and an overhang shadow
+ let s=`<rect x="${x0}" y="${y}" width="${x1-x0}" height="${h}" fill="${ICE.mid}"/><rect x="${x0}" y="${y+h*.62}" width="${x1-x0}" height="${h*.38}" fill="${ICE.hi}"/><line x1="${x0}" y1="${y+h*.62}" x2="${x1}" y2="${y+h*.62}" stroke="${ICE.sh}"/><line x1="${x0}" y1="${y+h*.8}" x2="${x1}" y2="${y+h*.8}" stroke="${ICE.sh}" stroke-width=".7"/>`;
+ // the frieze: a vine scroll
+ let d=`M${x0},${y+h*.4}`;for(let x=x0;x<x1;x+=28)d+=` q7,-${h*.18} 14,0 q7,${h*.18} 14,0`;s+=`<path d="${d}" fill="none" stroke="${ICE.sh}" stroke-width="2"/>`;for(let x=x0+7;x<x1;x+=14)s+=iceLeaf(x,y+h*.4+((x-x0)%28<14?-h*.1:h*.1),h*.16,(x-x0)%28<14?-60:60,ICE.lit);
+ // the cornice and its dentils, with a cast shadow below the overhang
+ s+=`<rect x="${x0-10}" y="${y-10}" width="${x1-x0+20}" height="10" fill="${ICE.lit}" stroke="${ICE.sh}" stroke-width=".8"/>`+Array.from({length:Math.floor((x1-x0+16)/9)},(_,k)=>`<rect x="${x0-8+k*9}" y="${y}" width="5" height="5" fill="${ICE.sh}"/>`).join('')+`<rect x="${x0}" y="${y+5}" width="${x1-x0}" height="3" fill="${ICE.deep}" opacity=".35"/>`;
  return s}
+function pediment(x0,x1,yb,h,o={}){ // a triangular gable whose tympanum holds a carved tree; o.broken: 'L' or 'R' keeps only that half
+ const xm=(x0+x1)/2;let s='';
+ const tri=o.broken=='L'?`${x0},${yb} ${xm-20},${yb-h*(xm-20-x0)/(xm-x0)} ${xm-20},${yb}`:o.broken=='R'?`${xm+20},${yb} ${xm+20},${yb-h*(x1-xm-20)/(x1-xm)} ${x1},${yb}`:`${x0},${yb} ${xm},${yb-h} ${x1},${yb}`;
+ s+=`<polygon points="${tri}" fill="${ICE.sh}"/>`;
+ if(!o.broken){s+=`<path d="M${xm},${yb} Q${xm-3},${yb-h*.4} ${xm},${yb-h*.62}" fill="none" stroke="${ICE.hi}" stroke-width="6"/>`;for(let k=0;k<5;k++){const t=k/5,y=yb-h*(.15+t*.45),L=(x1-x0)*.36*(1-t);s+=`<path d="M${xm},${T3(y)} q${T3(-L*.5)},${T3(-6)} ${T3(-L)},${T3(-2)} M${xm},${T3(y)} q${T3(L*.5)},${T3(-6)} ${T3(L)},${T3(-2)}" fill="none" stroke="${ICE.hi}" stroke-width="${T3(3-t*2)}"/>`+leafSpray(xm-L,y-2,3,8,180,80,k)+leafSpray(xm+L,y-2,3,8,0,80,k+9)}}
+ // raking cornices with dentils
+ const edge=(ax,ay,bx,by)=>`<line x1="${T3(ax)}" y1="${T3(ay)}" x2="${T3(bx)}" y2="${T3(by)}" stroke="${ICE.lit}" stroke-width="9" stroke-linecap="square"/><line x1="${T3(ax)}" y1="${T3(ay+5)}" x2="${T3(bx)}" y2="${T3(by+5)}" stroke="${ICE.sh}" stroke-width="2" stroke-dasharray="4 4"/>`;
+ if(o.broken!='R')s+=edge(x0-8,yb,o.broken=='L'?xm-20:xm,o.broken=='L'?yb-h*(xm-20-x0+8)/(xm-x0):yb-h);
+ if(o.broken!='L')s+=edge(o.broken=='R'?xm+20:xm,o.broken=='R'?yb-h*(x1-xm-20+8)/(x1-xm):yb-h,x1+8,yb);
+ s+=`<rect x="${o.broken=='R'?xm+20:x0-8}" y="${yb-4}" width="${o.broken?(x1-xm-20+8+(o.broken=='L'?0:8)):x1-x0+16}" height="8" fill="${ICE.lit}" stroke="${ICE.sh}" stroke-width=".7"/>`;
+ return s}
+function recess(x,y,w,h,depth=1,o={}){ // a deep-cut niche: arched, dark, a lit sill, a shadowed lintel; o.relief: a carved sapling inside
+ const r=Math.min(w/2,h*.3),arch=`M${x},${y+h} V${y+r} A${w/2},${r} 0 0 1 ${x+w},${y+r} V${y+h} Z`;
+ let s=`<path d="M${x-5},${y+h} V${y+r} A${w/2+5},${r+5} 0 0 1 ${x+w+5},${y+r} V${y+h} Z" fill="${ICE.hi}" stroke="${ICE.sh}" stroke-width=".8"/><path d="${arch}" fill="${depth>1?ICE.abyss:ICE.deep}"/><path d="M${x+w*.78},${y+h} V${y+r*.6} A${w/2},${r} 0 0 1 ${x+w},${y+r} V${y+h} Z" fill="#1a3258" opacity=".45"/><rect x="${x}" y="${y+h-4}" width="${w}" height="4" fill="${ICE.mid}"/>`;
+ if(o.relief){const mx=x+w/2,b=y+h-6,t=y+r*.7;s+=`<path d="M${mx},${b} C${mx-6},${b-(b-t)*.4} ${mx+6},${b-(b-t)*.6} ${mx},${t+10}" fill="none" stroke="${ICE.sh}" stroke-width="${T3(w*.09)}"/>`;
+  for(let k=0;k<4;k++){const yy=b-(b-t)*(.35+k*.17),L=w*(.34-k*.05);s+=`<path d="M${mx},${T3(yy)} q${T3(-L*.6)},-6 ${T3(-L)},-14 M${mx},${T3(yy)} q${T3(L*.6)},-6 ${T3(L)},-14" fill="none" stroke="${ICE.sh}" stroke-width="2"/>`+iceLeaf(mx-L,yy-14,w*.16,-140,ICE.mid)+iceLeaf(mx+L,yy-14,w*.16,-40,ICE.mid)}
+  s+=iceLeaf(mx,t+10,w*.18,-90,ICE.mid)}
+ return s}
+function coldspotFacade(o={}){
+ let s=`<defs><linearGradient id="k5sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9aaed8"/><stop offset="1" stop-color="#f2d8d4"/></linearGradient><linearGradient id="k5cliff" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7aaad0"/><stop offset=".5" stop-color="#a6d0ea"/><stop offset="1" stop-color="#6e9ec6"/></linearGradient></defs>`;
+ const G=578,X0=96,X1=864,cx=480;
+ s+=`<rect width="960" height="600" fill="url(#k5sky)"/><rect y="0" width="960" height="${G}" fill="url(#k5cliff)"/>`;
+ for(let k=0;k<26;k++){const x=R4(k,90)*960;if(x>X0-30&&x<X1+30)continue;s+=`<path d="M${T3(x)},0 q${T3(R4(k,91)*12-6)},${T3(200)} ${T3(R4(k,92)*10-5)},${G}" fill="none" stroke="#fff" stroke-width="${T3(.6+R4(k,93))}" opacity=".3"/>`}
+ s+=`<g transform="translate(480,${G}) scale(.9) translate(-480,${-G})">`;
+ // the cut: the whole front sits back in the cliff, under a deep overhang
+ s+=`<path d="M${X0-30},${G} V24 Q${cx},4 ${X1+30},24 V${G} Z" fill="${ICE.deep}"/><path d="M${X0-30},24 Q${cx},4 ${X1+30},24 L${X1+16},40 Q${cx},22 ${X0-16},40 Z" fill="${ICE.abyss}"/><path d="M${X1+30},24 V${G} L${X1+12},${G} V40 Z" fill="${ICE.abyss}" opacity=".6"/><path d="M${X0-30},24 V${G} L${X0-14},${G} V40 Z" fill="${ICE.sh}"/>`;
+ // ---- lower storey: six columns, the great door, a gable with a carved tree ----
+ const LB=G,LT=412,cols=[150,270,370,590,690,810];
+ s+=`<rect x="${X0}" y="${LT-40}" width="${X1-X0}" height="${LB-LT+40}" fill="${ICE.mid}"/>`;
+ // deep niches between the outer columns, a second, deeper cut behind the inner pair
+ s+=recess(180,432,60,132,1,{relief:true})+recess(720,432,60,132,1,{relief:true})+recess(298,420,44,150,2)+recess(618,420,44,150,2);
+ // carved roots spill from the door across the floor of the portico
+ for(let k=0;k<8;k++){const f=k<4?-1:1,j=k%4;s+=`<path d="M${cx+f*60},${LB-30} q${f*(30+j*20)},${10+j*3} ${f*(70+j*40)},${26}" fill="none" stroke="${ICE.hi}" stroke-width="${6-j}" stroke-linecap="round"/>`}
+ // the great door: stepped frames cut deeper and deeper, then the dark
+ [[0,ICE.hi],[12,ICE.mid],[24,ICE.sh],[36,ICE.deep]].forEach(([i,c])=>s+=`<path d="M${404+i},${LB} V${430+i} Q${cx},${370+i} ${556-i},${430+i} V${LB} Z" fill="${c}"/>`);
+ s+=`<path d="M446,${LB} V470 Q${cx},440 514,470 V${LB} Z" fill="${ICE.abyss}"/><path d="M446,${LB} V470 Q${cx},440 514,470 V${LB}" fill="none" stroke="#1a2e52" stroke-width="2"/>`;
+ // bark twisting up both jambs, meeting in leaves at the arch's crown
+ [[410,1],[550,-1]].forEach(([x,f])=>{let d=`M${x},${LB}`;for(let y=LB;y>440;y-=20)d+=` q${f*8},-10 0,-20`;s+=`<path d="${d}" fill="none" stroke="${ICE.lit}" stroke-width="5"/>`});
+ s+=leafSpray(cx,392,9,26,-90,200,5)+leafSpray(cx,400,6,18,-90,140,7);
+ cols.forEach((x,i)=>s+=barkColumn(x,LB,LT,40,i*1.3));
+ s+=cornice(X0,X1,LT-74,38);
+  // ---- upper storey: a pavilion each side under half gables; the round kiosk (tholos) in the middle, its roof a crown of leaves ----
+ const UB=LT-140,UT=72;
+ s+=`<rect x="${X0}" y="${UB-14}" width="${X1-X0}" height="14" fill="${ICE.hi}" stroke="${ICE.sh}" stroke-width=".8"/>`;
+ // deep shadowed bays between the pavilions and the tholos, with stair-cut niches in them
+ s+=recess(300,UT-20,100,UB-UT+6,2)+recess(560,UT-20,100,UB-UT+6,2)+recess(326,UT+50,48,110,1,{relief:true})+recess(586,UT+50,48,110,1,{relief:true});
+ [[X0,300],[660,X1]].forEach(([a,b],i)=>{s+=`<rect x="${a}" y="${UT}" width="${b-a}" height="${UB-UT-14}" fill="${ICE.mid}"/>`+recess(a+(b-a)*.32,UT+34,(b-a)*.36,UB-UT-60,1,{relief:true});
+  [a+30,b-30].forEach((x,j)=>s+=barkColumn(x,UB-14,UT+34,30,i*3+j));
+  s+=cornice(a,b,UT-6,30)+pediment(a,b,UT-16,52,{broken:i?'R':'L'});
+  // the gable's broken end sprouts a branch that reaches toward the tholos
+  const ex=i?b-104:a+104,ey=UT-40;s+=`<path d="M${ex},${ey} q${i?-30:30},-24 ${i?-80:80},-30" fill="none" stroke="${ICE.hi}" stroke-width="7" stroke-linecap="round"/>`+leafSpray(i?ex-80:ex+80,ey-30,6,18,i?160:20,120,i*9)});
+ s+=pediment(230,730,LT-84,64);
+ // the tholos: drum and columns wound in bark, frieze, conical roof of overlapping leaves, a seed-shaped finial
+ const TX0=400,TX1=560,TB=LT-84-64;s+=`<rect x="${TX0}" y="${UT-4}" width="${TX1-TX0}" height="${TB-UT+4}" fill="${ICE.sh}"/><rect x="${TX0+10}" y="${UT+20}" width="${TX1-TX0-20}" height="${TB-UT-30}" fill="${ICE.deep}"/><rect x="${TX0-6}" y="${TB-8}" width="${TX1-TX0+12}" height="10" fill="${ICE.hi}" stroke="${ICE.sh}" stroke-width=".8"/>`;
+ [TX0+16,TX0+60,TX1-60,TX1-16].forEach((x,j)=>s+=barkColumn(x,TB-6,UT+26,24,j*2+7));
+ s+=cornice(TX0-10,TX1+10,UT-10,24);
+ for(let r=0;r<5;r++){const y=UT-14-r*11,hw=(TX1-TX0)/2+14-r*16;for(let k=-hw;k<=hw;k+=14)s+=`<path d="M${T3(cx+k-7)},${T3(y)} q7,-12 14,0" fill="${r%2?ICE.hi:ICE.lit}" stroke="${ICE.sh}" stroke-width=".8"/>`}
+ s+=`<ellipse cx="${cx}" cy="${UT-76}" rx="10" ry="14" fill="${ICE.lit}" stroke="${ICE.sh}"/>`+leafSpray(cx,UT-86,5,12,-90,160,33);
+ // great branches spread from the crown over both bays, the tree's top across the whole front
+ [[1],[-1]].forEach(([f])=>{s+=`<path d="M${cx+f*30},${UT-40} C${cx+f*90},${UT-64} ${cx+f*190},${UT-30} ${cx+f*300},${UT-44}" fill="none" stroke="${ICE.deep}" stroke-width="13" stroke-linecap="round"/><path d="M${cx+f*30},${UT-40} C${cx+f*90},${UT-64} ${cx+f*190},${UT-30} ${cx+f*300},${UT-44}" fill="none" stroke="${ICE.hi}" stroke-width="9" stroke-linecap="round"/>`;
+  for(let k=1;k<9;k++){const t=k/9,x=cx+f*(30+270*t),y=UT-40-24*Math.sin(t*Math.PI)-4*t;s+=leafSpray(x,y,3,14,f>0?-60:-120,110,k*3+(f>0?0:50))}});
+ // vines trailing down the pavilions' outer edges
+ [[X0+6,1],[X1-6,-1]].forEach(([x,f])=>{let d=`M${x},${UT-20}`;for(let y=UT-20;y<UB;y+=24)d+=` q${f*10},12 0,24`;s+=`<path d="${d}" fill="none" stroke="${ICE.hi}" stroke-width="3"/>`;for(let y=UT;y<UB;y+=24)s+=iceLeaf(x,y,12,f>0?20:160)});
+ s+=`</g>`;
+ // tiny people at the door, for scale
+ s+=`<rect y="${G}" width="960" height="${600-G}" fill="#eef4f8"/>`+[0,1,2].map(k=>`<rect x="${380-k*12}" y="${G+k*6}" width="${200+k*24}" height="6" fill="${ICE.hi}" stroke="${ICE.sh}" stroke-width=".6"/>`).join('');
+ s+=person(452,596,.42,'#3f6a8a')+person(470,597,.42,'#c8503a',{wave:1})+person(560,597,.42,'#4a8a4a');
+ if(o.blast)s+=coldspotBlast(cx,T3(G-(G-(UT+40))*.9));
+ return s}
+function coldspotBlast(ex,ey){ // the explosion, as a layer over the finished front: ragged, roughly round; the old gateway's broken ring inside
+ const pts=[];for(let k=0;k<26;k++){const a=k/26*6.283,r=86+(R4(k,80)-.5)*36+(k%2?-9:7);pts.push(`${T3(ex+r*Math.cos(a))},${T3(ey+r*Math.sin(a)*.92)}`)}
+ const hole=`M${pts.join(' L')} Z`;let s=`<path d="${hole}" fill="none" stroke="#5a5068" stroke-width="22" stroke-linejoin="round" opacity=".35"/><path d="${hole}" fill="#16203a"/>`;
+ for(let k=0;k<12;k++){const a=k/12*6.283+R4(k,81),r0=88,r1=112+R4(k,82)*40;s+=`<path d="M${T3(ex+r0*Math.cos(a))},${T3(ey+r0*Math.sin(a))} l${T3((r1-r0)*.5*Math.cos(a+.2))},${T3((r1-r0)*.5*Math.sin(a+.2))} l${T3((r1-r0)*.5*Math.cos(a-.15))},${T3((r1-r0)*.5*Math.sin(a-.15))}" fill="none" stroke="#3a5a7a" stroke-width="1.8"/>`}
+ s+=`<path d="M${ex-74},${ey+40} L${ex+70},${ey+36} L${ex+74},${ey+46} L${ex-74},${ey+50} Z" fill="#6a8aa8"/><circle cx="${ex}" cy="${ey-4}" r="42" fill="none" stroke="#7fe0e8" stroke-width="16" opacity=".12"/>`;
+ s+=[[200,320],[340,370],[20,90],[110,160]].map(([a,b])=>{const A=a/57.3,B=b/57.3,P=(t,r)=>`${T3(ex+r*Math.cos(t))},${T3(ey-4+r*Math.sin(t))}`;return `<path d="M${P(A,42)} A42,42 0 0 1 ${P(B,42)}" fill="none" stroke="#9a9ab0" stroke-width="9"/><path d="M${P(A,42)} A42,42 0 0 1 ${P(B,42)}" fill="none" stroke="#7fe0e8" stroke-width="2" opacity=".7"/>`}).join('');
+ s+=[[ex-150,ey+70,20,-30],[ex+140,ey-60,16,40],[ex+160,ey+60,14,10],[ex-130,ey-80,12,-50],[ex-200,590,34,8],[ex+210,592,28,-12],[ex+80,594,22,20]].map(([x,y,w,r])=>`<rect x="${x}" y="${y}" width="${w}" height="${w*.4}" rx="3" fill="#cfe6f4" stroke="${ICE.sh}" transform="rotate(${r} ${x} ${y})"/>`).join('');
+ return s}
+function coldspotPlan(){ // the inside, as diagrams: ground-floor plan and a section through the front
+ let s=`<rect width="960" height="600" fill="#f4f8fa"/>`;const lit='#ffd98a';
+ s+=lab(40,50,'Ground floor (plan)',{s:16});const ix=40,py=70,iw=420,ph=420;
+ s+=`<rect x="${ix}" y="${py}" width="${iw}" height="${ph}" fill="#cfe6f4"/><rect x="${ix+140}" y="${py+20}" width="140" height="${ph-20}" fill="#f4e4c0"/>`+lab(ix+210,py+220,'great hall',{s:14,a:'middle'});
+ [[ix+20,'left stairs'],[ix+iw-120,'right stairs']].forEach(([x,t])=>{s+=`<rect x="${x}" y="${py+20}" width="100" height="120" fill="#2a3442"/>`+Array.from({length:12},(_,k)=>`<line x1="${x+4}" y1="${py+28+k*9}" x2="${x+96}" y2="${py+28+k*9}" stroke="#4a5a6a"/>`).join('')+lab(x+50,py+160,t,{s:12,a:'middle'})+lab(x+50,py+176,'(dark until lit)',{s:11,a:'middle'})});
+ s+=`<path d="M${ix+140},${py+80} H${ix+120} M${ix+280},${py+80} H${ix+300}" stroke="#c8503a" stroke-width="3"/><line x1="${ix}" y1="${py+ph}" x2="${ix+iw}" y2="${py+ph}" stroke="#2a6a9a" stroke-width="6"/><rect x="${ix+175}" y="${py+ph-5}" width="70" height="10" fill="#2c5482"/>`+lab(ix+210,py+ph+24,'the carved front; the great doors',{s:12,a:'middle'});
+ s+=lab(520,50,'Section (front on the left)',{s:16});const sx=520,sy=70,sw=400,fh=78;
+ s+=`<rect x="${sx}" y="${sy}" width="24" height="${fh*5}" fill="#86b4d4"/>`;
+ ['home','old gateway (broken ring)','shared room','home','great hall'].forEach((t,f)=>{const y=sy+f*fh;if(f==4)s+=`<rect x="${sx+24}" y="${y}" width="${sw-24}" height="${fh}" fill="#f4e4c0"/>`+lab(sx+150,y+44,t,{s:13});
+  else s+=`<rect x="${sx+24}" y="${y+4}" width="230" height="${fh-8}" fill="${f==1?'#3a4458':f==2?'#e8d0f0':'#f4dca8'}"/><rect x="${sx+6}" y="${y+24}" width="18" height="26" fill="${lit}"/><rect x="${sx+258}" y="${y+4}" width="${sw-258}" height="${fh-8}" fill="#2a3442"/><line x1="${sx+264}" y1="${y+fh-8}" x2="${sx+sw-6}" y2="${y+8}" stroke="#4a5a6a" stroke-width="3"/>`+lab(sx+36,y+44,t,{s:13,c:f==1?'#fff':'#1c2422',h:f==1?'rgba(0,0,0,.4)':'rgba(255,255,255,.85)'})});
+ s+=lab(sx+330,sy+fh*5+24,'stairs: dark until lit',{s:12,a:'middle'})+lab(40,560,'Windows come next: the carving gives many places for them.',{s:14});
+ return s}
+
+function coldspotPetra(){return coldspotFacade({blast:true})}
+function coldspotBefore(){return coldspotFacade({})}
 
 /* ================= Good Road: a run-down fishing village ================= */
 function shackHouse(x,y,w,h,o={}){ // cheap, patched, heavily insulated; y = ground
@@ -414,7 +455,7 @@ const T4S={capital:capitalCity,coldspot:coldspotPetra,goodroad:goodRoadScene,cry
 Object.entries(T4S).forEach(([k,f])=>TD3[k]=()=>`<svg x="0" y="0" width="240" height="150" viewBox="0 0 960 600">${f().replace(/<text[^>]*>[^<]*<\/text>/g,'').replace(/<line [^>]*opacity=".7"\/><circle [^>]*r="2"[^>]*\/>/g,'')}</svg>`);
 Object.assign(TOWNS3,{
  capital:{style:'an old European city: concentric walls climbing to a castle; tall houses with elaborate gables packed tight; squares everywhere with market stalls under the arcades and flats above; a museum and a university as grand as cathedrals (no cross plan, no religious signs); little parks and alleys. Every kind of shop is open at any hour, though no single shop is',mat:'limestone, plaster in many colours, slate and copper roofs',set:true},
- coldspot:{style:'one great, intricate temple front carved into the ice, like Al-Khazneh at Petra: massive doors at ground level into the great hall, a tree of life sculpted into the ice whose trunk, branches and leaves are the windows; a ragged round blast hole two thirds up the middle, where the old gateway (a broken ring to repair for fast travel) stood; stairs at the back of the hall, dark until lit, behind the homes and shared rooms along the face',mat:'glacial ice, carved',set:true},
+ coldspot:{style:'one colossal front carved into the ice over generations, like Al-Khazneh at Petra: columns and gables wound with a tree of life (twining bark, leaf capitals, roots at the great doors, a crown of leaves), darker where cut deeper; windows still to place; a ragged round blast hole two thirds up the middle, where the old gateway (a broken ring to repair for fast travel) stood; stairs at the back of the hall, dark until lit, behind the homes and shared rooms along the face',mat:'glacial ice, carved',set:true},
  goodroad:{style:'an old fishing village, cheap, run-down and not built to code, but very well insulated: sagging seaweed-thatch roofs, patched boards, stuffed walls, sod banked on the north side; net sheds and a broken pier',mat:'salvaged boards, seaweed thatch, sod, tin',set:true},
  crystal:{style:'bright Norwegian colours on A-frame houses in a row along a stone flood wall: steep roofs to the ground, glazed gable ends, white trim',mat:'painted wood, shingle roofs, stone',set:true},
  acorn:{style:'redwood-sized trees with spiral staircases rising through a hatch onto a railed platform that rings the trunk, with the canopy houses standing on it; homes in the great buttress roots below, their doors against the trunk',mat:'living wood, round doors',set:true},
