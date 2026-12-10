@@ -2,7 +2,7 @@
 
 The quick read. Read this first; open the longer notes only for the part your work touches.
 
-Updated: 8 Dec 2026 (creature layers, 60-30-10)
+Updated: 9 Dec 2026 (five towns, third pass)
 
 ## Goal
 
@@ -26,6 +26,8 @@ When one is done, record it in README.md (or `art-process-plan.md`) and bring th
 1. Move `plants.js` onto `core.js`'s shared helpers, checked pixel for pixel with `contact-sheet.py --compare`.
 2. Move `garden.js` onto `core.js` the same way.
 3. The owner picks the next art (candidates in `art-process-plan.md` section 6: plant decline and abandoned greenhouses, corridor floors, moving other game art over, a new subject).
+
+Done 9 Dec 2026 (later): RPG wireframes section 16, five towns third pass (owner's notes on the second pass): a reusable seaworthy ship (`ship()` in `wireframes-rpg/towns3.js`: keel, rudder, planked hull, copper bottom, two masts, rigging) and Tidal as that ship lived in on stilts; Cotyledon's hanging gardens; Basket's farmhouses far apart (wraparound porches, arches between posts, rocking chairs, gable windows) and its false-front store street, prairie-dog holes removed; Ruby in a blown-out volcanic cone (ledges, lava-tube slides, stalactites, mine mouth at the floor, a hidden tube to the deep mines); Coldspot carved into the glacier (blast zone, dogleg entrances, light shafts). Section 14's cards show these as a third pass. Previews in `wireframes-rpg/previews/`.
 
 Done 9 Dec 2026: RPG wireframes section 14 second pass (owner's review: placeholders, not final): doors on every building and the wagon, the Acorn spiral stair drawn as a helix of treads with stringer, railing and shadow; the first pass stays behind a toggle. Section 15 designs Pirate's Cove (harbour with a cave, huts, stilt boats, cave dwellings, sea-glass windows and fences, a crow's nest above the palms). Previews in `wireframes-rpg/previews/`.
 

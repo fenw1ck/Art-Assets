@@ -242,7 +242,7 @@ table{border-collapse:collapse;font-size:14px}td,th{border-top:1px solid var(--l
 <section class="part"><h2>14. Towns: a building style for each, told apart at a glance</h2>
 <p>Every town's buildings look different (agreed 9 Dec 2026), so a player knows where they are from one screen. Each style has a <b>silhouette</b> (the shape against the sky), a <b>material</b> and a <b>colour</b> that no other town shares. The owner set six; the rest are proposals (marked) drawn from each town's feel (Balance-RPG docs/world.md, City feel).</p>
 <p class="note">Second pass (9 Dec 2026), after the owner's review of the first: the first drawings were fine as placeholders but not final; they had no doors, and Acorn's spiral stairs read as a vine. Now every building and the wagon has a door, the Acorn stair is a real helix of treads with a stringer, railing and shadow (its back half passes behind the trunk), and Pirate's Cove is designed (section 15). Still wireframes: the finished art follows the architecture style ("the sublime").</p>
-<div class="ctl">Show: <button id="twV2" class="on">second pass</button><button id="twV1">first pass</button></div>
+<div class="ctl">Show: <button id="twV3" class="on">third pass</button><button id="twV2">second pass</button><button id="twV1">first pass</button></div>
 <div id="towns" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px"></div>
 </section>
 <section class="part"><h2>15. Pirate's Cove: a harbour with a cave</h2>
@@ -259,6 +259,28 @@ table{border-collapse:collapse;font-size:14px}td,th{border-top:1px solid var(--l
 <tr><td><b>The beach</b></td><td>Bunting between huts, a hammock between two palms, a fire pit, an open chest of coins and sea glass.</td><td>Savouring the moment between voyages.</td></tr></table>
 <p class="note">Colour (60-30-10): about 60% sea and sky (turquoise to deep blue), 30% warm sand, thatch and timber, 10% accent kept for the sea glass and the red pennant, so the eye goes to windows, the crow's nest and the dare ledge. Gameplay hooks suggested by the drawing, to agree later: climbing the crow's nest (a lookout that reveals the map), the zipline as a shortcut, the dare ledge as a repeatable challenge with a record board, and sea glass as a collectable that the town trades for.</p>
 </section>
+<section class="part"><h2>16. Five towns, third pass: Tidal, Cotyledon, Basket, Ruby, Coldspot</h2>
+<p>The owner's notes (9 Dec 2026) on the second pass, drawn here. These five are now set by the owner, not proposals. Still wireframes: shapes, materials and layout to agree before the finished art.</p>
+<h3 style="margin:6px 0 0;font-size:16px">The ship (a reusable asset)</h3>
+<p>First a ship that could really cross an ocean: a keel and stem, a rudder on hinges, a planked hull with a wale band and a copper bottom, a stern castle with cabin windows, two masts with yards, shrouds and ratlines, a bowsprit and jib. Tidal builds on it, and Pirate's Cove's stilt boats and any sailing route can use the same drawing.</p>
+<div class="stage"><svg id="t3ship" viewBox="0 0 960 600" style="width:100%;max-width:960px;border-radius:8px"></svg></div>
+<h3 style="margin:6px 0 0;font-size:16px">Tidal: that ship, lived in, on stilts</h3>
+<p>The same ship, nine times over, raised on braced pilings over the estuary so the tide and floods pass underneath. A deck house between the masts, sea-glass portholes, laundry between the masts, pots on the deck, a skiff at the foot of each ladder, rope bridges and gangplanks to landings with fish-drying racks. The masts stay: in a flood the town could, in principle, sail.</p>
+<div class="stage"><svg id="t3tidal" viewBox="0 0 960 600" style="width:100%;max-width:960px;border-radius:8px"></svg></div>
+<h3 style="margin:6px 0 0;font-size:16px">Cotyledon: hanging gardens</h3>
+<p>The roofs are gardens (raised beds, fruit trees, vine pergolas), every window has a box, and vines spill down every wall. The houses step up in terraces, so from a distance the town is a green, stepped mound rather than a row of boxes. A water wheel lifts canal water to a cistern on the tallest roof; channels carry it down terrace by terrace (the valley is irrigated like the Nile).</p>
+<div class="stage"><svg id="t3coty" viewBox="0 0 960 600" style="width:100%;max-width:960px;border-radius:8px"></svg></div>
+<h3 style="margin:6px 0 0;font-size:16px">Basket: farmhouses far apart, and the store street</h3>
+<p>Homes stand far apart on the prairie, a long walk down the fence line from each other. Each has steep gables with gable windows and dormers, fish-scale shingles in the front gable, and a porch that wraps round the corner with an arch between every pair of posts and rocking chairs along it. The stores sit together on one street: false fronts, a boardwalk, hitching rails and a water tower. The prairie-dog holes are gone.</p>
+<div class="stage"><svg id="t3basket" viewBox="0 0 960 600" style="width:100%;max-width:960px;border-radius:8px"></svg></div>
+<h3 style="margin:6px 0 0;font-size:16px">Ruby: a town in a blown-out volcanic cone</h3>
+<p>Granite homes are carved into ledges round the crater's inner walls, joined by switchback ramps; one side of the rim is blown out. Lava tubes are optional slides from a higher ledge to a lower one. Stalactites hang under every ledge and stalagmites rise from the floor. The mine mouth is at the crater floor, already at the foot of the mountain, a head start on every other mine. Below the floor, a lava tube hidden behind rubble leads deeper into the mines; the player finds it as mining improves.</p>
+<div class="stage"><svg id="t3ruby" viewBox="0 0 960 600" style="width:100%;max-width:960px;border-radius:8px"></svg></div>
+<h3 style="margin:6px 0 0;font-size:16px">Coldspot: carved into the glacier</h3>
+<p>Inside the blast radius the ice is shattered and the rooms are collapsed and empty. Outside it, homes sit deep in the ice: each door on the glacier face opens into a dogleg tunnel that turns twice before reaching the rooms, so the wind can't follow anyone in. Light shafts from the surface bounce daylight off polished ice mirrors down into the deepest rooms.</p>
+<div class="stage"><svg id="t3cold" viewBox="0 0 960 600" style="width:100%;max-width:960px;border-radius:8px"></svg></div>
+<p class="note">To agree later: whether the lava-tube slides cost anything (a mat? a skill?), what the hidden Ruby tube needs to open (a mining level or a quest), and whether Tidal's ships can ever sail.</p>
+</section>
 </main>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <linearGradient id="t2Bark" x1="0" x2="1"><stop offset="0" stop-color="#3a2010"/><stop offset=".35" stop-color="#7a4a2c"/><stop offset=".55" stop-color="#8a5634"/><stop offset="1" stop-color="#2e180a"/></linearGradient>
@@ -270,6 +292,7 @@ table{border-collapse:collapse;font-size:14px}td,th{border-top:1px solid var(--l
 <radialGradient id="cvCave" cx=".5" cy=".55" r=".6"><stop offset="0" stop-color="#14262a"/><stop offset=".8" stop-color="#22302e"/><stop offset="1" stop-color="#3a3830"/></radialGradient>
 <linearGradient id="cvSea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#5fd0c8"/><stop offset=".45" stop-color="#2fa8b8"/><stop offset="1" stop-color="#1f6f8a"/></linearGradient>
 </defs></svg>
+<script src="wireframes-rpg/towns3.js"></script>
 <script>
 const TW=64,TH=32,LH=32;
 const $=id=>document.getElementById(id);
@@ -736,10 +759,10 @@ function coveScene(){
   [[150,540],[600,510],[810,580],[410,590]].map(([x,y])=>`<path d="M${x},${y-5} L${x+1.5},${y-1.5} L${x+5},${y} L${x+1.5},${y+1.5} L${x},${y+5} L${x-1.5},${y+1.5} L${x-5},${y} L${x-1.5},${y-1.5} Z" fill="#fff"/>`).join('');
  return s}
 
-function drawTowns(v){$('towns').innerHTML=TOWNS.map(t=>`<div style="border:1px solid var(--line);border-radius:10px;padding:8px"><svg viewBox="0 0 240 150" style="width:100%;background:#cfe2ea;border-radius:6px">${(v==1?TD:TD2)[t.draw](t.col)}</svg><b>${t.n}</b> ${t.set?'':'<span class="chip" style="color:var(--lab)">proposed</span>'}<br><span class="note">${t.style}</span><br><span style="font-size:13px">Material: ${t.mat} · <span style="display:inline-block;width:10px;height:10px;background:${t.col};border:1px solid #999"></span></span></div>`).join('')}
-drawTowns(2);
-$('twV1').onclick=()=>{drawTowns(1);$('twV1').classList.add('on');$('twV2').classList.remove('on')};
-$('twV2').onclick=()=>{drawTowns(2);$('twV2').classList.add('on');$('twV1').classList.remove('on')};
+function drawTowns(v){const D=v==1?TD:v==2?TD2:Object.assign({},TD2,TD3,{stilts:TD3.tidal});$('towns').innerHTML=TOWNS.map(t0=>{const t=v==3&&TOWNS3[t0.draw]?Object.assign({},t0,TOWNS3[t0.draw]):t0;return `<div style="border:1px solid var(--line);border-radius:10px;padding:8px"><svg viewBox="0 0 240 150" style="width:100%;background:#cfe2ea;border-radius:6px">${D[t.draw](t.col)}</svg><b>${t.n}</b> ${t.set?'':'<span class="chip" style="color:var(--lab)">proposed</span>'}<br><span class="note">${t.style}</span><br><span style="font-size:13px">Material: ${t.mat} · <span style="display:inline-block;width:10px;height:10px;background:${t.col};border:1px solid #999"></span></span></div>`}).join('')}
+drawTowns(3);
+['twV1','twV2','twV3'].forEach((id,i)=>$(id).onclick=()=>{drawTowns(i+1);['twV1','twV2','twV3'].forEach(j=>$(j).classList.toggle('on',j==id))});
 $('coveBig').innerHTML=coveScene();
+[['t3ship',shipScene],['t3tidal',tidalScene],['t3coty',cotyledonScene],['t3basket',basketScene],['t3ruby',rubyScene],['t3cold',coldspotScene]].forEach(([id,f])=>$(id).innerHTML=f());
 </script>
 </body></html>
