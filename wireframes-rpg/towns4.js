@@ -152,6 +152,14 @@ function barkColumn(x,yb,yt,w,seed=0){ // a fluted shaft wound with twining bark
  s+=`<path d="M${x-w/2},${yt} L${x-w/2-12},${yt-30} L${x+w/2+12},${yt-30} L${x+w/2},${yt} Z" fill="${ICE.mid}"/>`+leafSpray(x-w*.2,yt-4,4,w*.55,-130,70,seed+20)+leafSpray(x+w*.2,yt-4,4,w*.55,-50,70,seed+30)+leafSpray(x,yt-14,5,w*.45,-90,140,seed+40);
  s+=`<rect x="${x-w/2-14}" y="${yt-36}" width="${w+28}" height="7" fill="${ICE.hi}" stroke="${ICE.sh}" stroke-width=".8"/>`;
  return s}
+function iceCanopy(x,y,rx,ry,seed=0){ // a column's crown of ice leaves: a domed mass whose ends droop over the neighbouring arches
+ let s='';const P=(u,v)=>[x+u*rx,y-v*ry*(1-u*u*.45)+u*u*ry*.75];
+ // the mass behind the leaves, darker where it turns away from the light
+ let top=[],bot=[];for(let k=0;k<=20;k++){const u=-1+k/10;const[a,b]=P(u,1),[c,d]=P(u,-.25);top.push(`${T3(a)},${T3(b)}`);bot.push(`${T3(c)},${T3(d)}`)}
+ s+=`<polygon points="${top.join(' ')} ${bot.reverse().join(' ')}" fill="${ICE.sh}"/>`;
+ const n=Math.round(rx*ry/26);for(let k=0;k<n;k++){const u=(R4(k,seed)-.5)*2,v=R4(k,seed+1)*1.15-.2,[px,py]=P(u,v),a=Math.atan2(py-(y+ry*.2),px-x)*57.3+(R4(k,seed+2)-.5)*40;
+  s+=iceLeaf(px,py,8+R4(k,seed+3)*7,a,u>.35?ICE.mid:v>.6&&u<0?ICE.lit:ICE.hi)}
+ return s}
 function cornice(x0,x1,y,h,o={}){ // architrave, frieze with a running vine, cornice with dentils and an overhang shadow
  let s=`<rect x="${x0}" y="${y}" width="${x1-x0}" height="${h}" fill="${ICE.mid}"/><rect x="${x0}" y="${y+h*.62}" width="${x1-x0}" height="${h*.38}" fill="${ICE.hi}"/><line x1="${x0}" y1="${y+h*.62}" x2="${x1}" y2="${y+h*.62}" stroke="${ICE.sh}"/><line x1="${x0}" y1="${y+h*.8}" x2="${x1}" y2="${y+h*.8}" stroke="${ICE.sh}" stroke-width=".7"/>`;
  // the frieze: a vine scroll
@@ -200,6 +208,7 @@ function coldspotFacade(o={}){
  s+=leafSpray(cx,392,9,26,-90,200,5)+leafSpray(cx,400,6,18,-90,140,7);
  cols.forEach((x,i)=>s+=barkColumn(x,LB,LT,40,i*1.3));
  s+=cornice(X0,X1,LT-74,38);
+ [[150,68],[270,62],[370,70],[590,70],[690,62],[810,68]].forEach(([x,r],i)=>s+=iceCanopy(x,LT-14,r,30,i*11+3));
   // ---- upper storey: a pavilion each side under half gables; the round kiosk (tholos) in the middle, its roof a crown of leaves ----
  const UB=LT-140,UT=72;
  s+=`<rect x="${X0}" y="${UB-14}" width="${X1-X0}" height="14" fill="${ICE.hi}" stroke="${ICE.sh}" stroke-width=".8"/>`;
@@ -207,7 +216,7 @@ function coldspotFacade(o={}){
  s+=recess(300,UT-20,100,UB-UT+6,2)+recess(560,UT-20,100,UB-UT+6,2)+recess(326,UT+50,48,110,1,{relief:true})+recess(586,UT+50,48,110,1,{relief:true});
  [[X0,300],[660,X1]].forEach(([a,b],i)=>{s+=`<rect x="${a}" y="${UT}" width="${b-a}" height="${UB-UT-14}" fill="${ICE.mid}"/>`+recess(a+(b-a)*.32,UT+34,(b-a)*.36,UB-UT-60,1,{relief:true});
   [a+30,b-30].forEach((x,j)=>s+=barkColumn(x,UB-14,UT+34,30,i*3+j));
-  s+=cornice(a,b,UT-6,30)+pediment(a,b,UT-16,52,{broken:i?'R':'L'});
+  s+=cornice(a,b,UT-6,30)+pediment(a,b,UT-16,52,{broken:i?'R':'L'})+[a+30,b-30].map((x,j)=>iceCanopy(x,UT+44,j==(i?0:1)?70:52,24,i*7+j*3+40)).join('');
   // the gable's broken end sprouts a branch that reaches toward the tholos
   const ex=i?b-104:a+104,ey=UT-40;s+=`<path d="M${ex},${ey} q${i?-30:30},-24 ${i?-80:80},-30" fill="none" stroke="${ICE.hi}" stroke-width="7" stroke-linecap="round"/>`+leafSpray(i?ex-80:ex+80,ey-30,6,18,i?160:20,120,i*9)});
  s+=pediment(230,730,LT-84,64);
@@ -215,6 +224,7 @@ function coldspotFacade(o={}){
  const TX0=400,TX1=560,TB=LT-84-64;s+=`<rect x="${TX0}" y="${UT-4}" width="${TX1-TX0}" height="${TB-UT+4}" fill="${ICE.sh}"/><rect x="${TX0+10}" y="${UT+20}" width="${TX1-TX0-20}" height="${TB-UT-30}" fill="${ICE.deep}"/><rect x="${TX0-6}" y="${TB-8}" width="${TX1-TX0+12}" height="10" fill="${ICE.hi}" stroke="${ICE.sh}" stroke-width=".8"/>`;
  [TX0+16,TX0+60,TX1-60,TX1-16].forEach((x,j)=>s+=barkColumn(x,TB-6,UT+26,24,j*2+7));
  s+=cornice(TX0-10,TX1+10,UT-10,24);
+ [TX0+16,TX0+60,TX1-60,TX1-16].forEach((x,j)=>s+=iceCanopy(x,UT+36,j==0||j==3?36:28,18,j*5+60));
  for(let r=0;r<5;r++){const y=UT-14-r*11,hw=(TX1-TX0)/2+14-r*16;for(let k=-hw;k<=hw;k+=14)s+=`<path d="M${T3(cx+k-7)},${T3(y)} q7,-12 14,0" fill="${r%2?ICE.hi:ICE.lit}" stroke="${ICE.sh}" stroke-width=".8"/>`}
  s+=`<ellipse cx="${cx}" cy="${UT-76}" rx="10" ry="14" fill="${ICE.lit}" stroke="${ICE.sh}"/>`+leafSpray(cx,UT-86,5,12,-90,160,33);
  // great branches spread from the crown over both bays, the tree's top across the whole front
