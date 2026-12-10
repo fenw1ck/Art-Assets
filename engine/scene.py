@@ -631,14 +631,57 @@ def build_subject(P, plant, rng, offset=(0.0, 0.0, 0.0), index_offset=0):
             ob.pass_index += index_offset
 
 
-def export_glb(path):
-    """Save the plant as a glTF binary for game engines (Godot): metres, y up (the exporter turns
-    Blender's z-up into glTF's y-up). The engine works in centimetres, so the plant is scaled by
-    0.01 for the export and put back afterwards."""
-    obs = [ob for ob in bpy.data.objects if ob.type == "MESH" and not ob.is_shadow_catcher]
-    if not obs:
-        return
-    # one mesh (with one slot per material) instead of thousands: a game draws it in a few calls
+GAME_LEAVES = 70000      # leaves kept in a game model (each as one two-triangle diamond)
+GAME_LEAF_WIDEN = 1.8    # kept leaves are widened a little to make up for the ones left out
+GAME_WOOD_TRIS = 60000   # wood and twigs are decimated to about this many triangles
+
+
+def _game_leaves(obs):
+    """Rebuild leaf meshes for a game model. A rendered leaf is 15 vertices and 8 quads (a keeled,
+    tapered blade); a game needs thousands of leaves, not a few detailed ones, so each kept leaf becomes
+    one diamond (base, left, tip, right) in its own colour, and leaves are thinned evenly to the budget.
+    (Decimating the full leaves instead left a willow with a few hundred shreds of leaf.)"""
+    total = sum(len(ob.data.vertices) // 15 for ob in obs)
+    keep_every = max(1, int(math.ceil(total / GAME_LEAVES))) if total else 1
+    for ob in obs:
+        me = ob.data
+        n = len(me.vertices)
+        if n == 0 or n % 15:
+            continue
+        co = np.empty(n * 3, np.float32)
+        me.vertices.foreach_get("co", co)
+        co = co.reshape(-1, 15, 3)[::keep_every]
+        col = None
+        if "col" in me.color_attributes:
+            c = np.empty(n * 4, np.float32)
+            me.color_attributes["col"].data.foreach_get("color", c)
+            col = c.reshape(-1, 15, 4)[::keep_every][:, 7]
+        base, tip, mid = co[:, 1], co[:, 13], co[:, 7]
+        left = mid + (co[:, 6] - mid) * GAME_LEAF_WIDEN
+        right = mid + (co[:, 8] - mid) * GAME_LEAF_WIDEN
+        V = np.stack([base, left, tip, right], 1).reshape(-1, 3)
+        m = len(base)
+        F = (np.arange(m)[:, None] * 4 + np.array([0, 1, 2, 3])[None, :]).astype(np.int32)
+        new = bpy.data.meshes.new(me.name + "_game")
+        new.vertices.add(len(V))
+        new.vertices.foreach_set("co", V.ravel())
+        new.loops.add(F.size)
+        new.loops.foreach_set("vertex_index", F.ravel())
+        new.polygons.add(m)
+        new.polygons.foreach_set("loop_start", np.arange(0, F.size, 4, dtype=np.int32))
+        new.polygons.foreach_set("loop_total", np.full(m, 4, dtype=np.int32))
+        new.update()
+        if col is not None:
+            a = new.color_attributes.new("col", "FLOAT_COLOR", "POINT")
+            a.data.foreach_set("color", np.repeat(col, 4, axis=0).ravel())
+            new.color_attributes.active_color = a  # the glTF exporter writes only the active colours
+            new.color_attributes.render_color_index = 0
+        for mat in me.materials:
+            new.materials.append(mat)
+        ob.data = new
+
+
+def _join(obs, name):
     bpy.ops.object.select_all(action="DESELECT")
     for ob in obs:
         ob.select_set(True)
@@ -646,15 +689,40 @@ def export_glb(path):
     if len(obs) > 1:
         bpy.ops.object.join()
     ob = bpy.context.view_layer.objects.active
-    ob.name = Path(str(path)).stem
-    tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
-    if tris > 60000:  # a game model, not a close-up: keep it under about 60,000 triangles
-        mod = ob.modifiers.new("game", "DECIMATE")
-        mod.ratio = 60000 / tris
-    ob.location = tuple(c * 0.01 for c in ob.location)
-    ob.scale = tuple(c * 0.01 for c in ob.scale)
+    ob.name = name
+    return ob
+
+
+def export_glb(path):
+    """Save the plant as a glTF binary for game engines (Godot): metres, y up (the exporter turns
+    Blender's z-up into glTF's y-up). The engine works in centimetres, so the plant is scaled by
+    0.01 for the export and put back afterwards. Leaves are kept in bulk as simple diamonds
+    (_game_leaves); only the wood is decimated."""
+    obs = [ob for ob in bpy.data.objects if ob.type == "MESH" and not ob.is_shadow_catcher]
+    if not obs:
+        return
+    stem = Path(str(path)).stem
+    leaves = [ob for ob in obs if ob.name.startswith("leaves")]
+    rest = [ob for ob in obs if ob not in leaves]
+    parts = []
+    if leaves:
+        _game_leaves(leaves)
+        parts.append(_join(leaves, stem + "_leaves"))
+    if rest:  # one mesh (with one slot per material) instead of thousands: a game draws it in a few calls
+        ob = _join(rest, stem)
+        tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
+        if tris > GAME_WOOD_TRIS:
+            mod = ob.modifiers.new("game", "DECIMATE")
+            mod.ratio = GAME_WOOD_TRIS / tris
+        parts.append(ob)
+    bpy.ops.object.select_all(action="DESELECT")
+    for ob in parts:
+        ob.location = tuple(c * 0.01 for c in ob.location)
+        ob.scale = tuple(c * 0.01 for c in ob.scale)
+        ob.select_set(True)
     bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", use_selection=True, export_apply=True,
-                              export_cameras=False, export_lights=False)
+                              export_cameras=False, export_lights=False,
+                              export_vertex_color="NAME", export_vertex_color_name="col", export_all_vertex_colors=False)
 
 
 def build_and_render(P, plant, out_exr, res=1024, samples=48, seed=7, glb=None):

@@ -316,6 +316,11 @@ table{border-collapse:collapse;font-size:14px}td,th{border-top:1px solid var(--l
 <p>Ladders run up to the cliff top; only one goes down to the waterline, to a small landing. Paths along the outside of the cliff join neighbouring rooms, and the rooms join up inside the rock (dashed). Puffins on little ledges and wind-bent pines in the cracks dress the face of the cliff, not its top.</p>
 <div class="stage"><svg id="t4bird" viewBox="0 0 960 600" style="width:100%;max-width:960px;border-radius:8px"></svg></div>
 </section>
+<section class="part"><h2>18. Using plants: forage, harvest, cut, plant, archive</h2>
+<p>How the plant families of section 13 are used, as phone screens (sideways). Every action starts the same way: walk up, the plant's ring shows its state (green ready, grey growing, gold wanted by a quest or the archive), and the Use button names what you can do; hold it for the other actions. What changes is saved in the chunk's living layer.</p>
+<div id="puStrips"></div>
+<p class="note">To agree: how much energy each action costs, whether wild patches really keep half, and which tools speed which actions.</p>
+</section>
 </main>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <linearGradient id="t2Bark" x1="0" x2="1"><stop offset="0" stop-color="#3a2010"/><stop offset=".35" stop-color="#7a4a2c"/><stop offset=".55" stop-color="#8a5634"/><stop offset="1" stop-color="#2e180a"/></linearGradient>
@@ -329,6 +334,7 @@ table{border-collapse:collapse;font-size:14px}td,th{border-top:1px solid var(--l
 </defs></svg>
 <script src="wireframes-rpg/towns3.js"></script>
 <script src="wireframes-rpg/towns4.js"></script>
+<script src="wireframes-rpg/plants-use.js"></script>
 <script>
 const TW=64,TH=32,LH=32;
 const $=id=>document.getElementById(id);
@@ -799,6 +805,7 @@ function drawTowns(v){const D=v==1?TD:v==2?TD2:Object.assign({},TD2,TD3,{stilts:
 drawTowns(3);
 ['twV1','twV2','twV3'].forEach((id,i)=>$(id).onclick=()=>{drawTowns(i+1);['twV1','twV2','twV3'].forEach(j=>$(j).classList.toggle('on',j==id))});
 $('coveBig').innerHTML=coveScene();
+$('puStrips').innerHTML=puDraw();
 [['t4coldA','coldspotBefore'],['t4coldPlan','coldspotPlan'],['t4capital','capitalCity'],['t4square','capitalSquare'],['t4cold','coldspotPetra'],['t4road','goodRoadScene'],['t4crystal','crystalScene'],['t4acorn','acornScene'],['t4domes','domesScene'],['t4wagon','wagonScene'],['t4bird','birdScene']].forEach(([id,f])=>{if(typeof window[f]=='function')$(id).innerHTML=window[f]()});
 [['t3ship',shipScene],['t3tidal',tidalScene],['t3coty',cotyledonScene],['t3basket',basketScene],['t3ruby',rubyScene],['t3cold',coldspotScene]].forEach(([id,f])=>$(id).innerHTML=f());
 </script>

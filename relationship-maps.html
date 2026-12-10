@@ -35,7 +35,7 @@ code{background:#eef2f1;padding:0 4px;border-radius:4px;font-size:13px}
 </style></head><body>
 <header><h1>Art Assets</h1><p>Relationship maps: draw how a game's resources, quests or skills feed each other, find the loops, and run a stock-and-flow simulation to catch runaway loops and dominant strategies before players do. A general tool; the first map is the Balance RPG economy (9 Dec 2026).</p>
 <nav class="tabs"><a href="index.html">Art library</a><a href="engine.html">Game engine</a><a href="wireframes.html">Wireframes</a><a href="relationship-maps.html" aria-current="page">Relationship maps</a><a href="botanical-renderer.html">Botanical Renderer</a></nav>
-<nav class="sub"><button class="on" data-map="economy">Economy</button><button data-map="quests">Quests</button><button disabled title="after quests">Skill trees (next)</button><button disabled title="later">Friendships (later)</button></nav></header>
+<nav class="sub"><button class="on" data-map="economy">Economy</button><button data-map="quests">Quests</button><button data-map="skills">Skill trees</button><button disabled title="later">Friendships (later)</button></nav></header>
 <main>
 
 <section class="part eco"><h2>1. The map</h2>
@@ -89,7 +89,16 @@ A quest named in <i>needs</i> or <i>next</i> that does not exist yet is added as
 <div class="ctl"><button id="qPaste">paste rows from the Sheet</button><button id="qCopy">copy for the Sheet</button><button id="qJson">export JSON</button><button id="qReset">reset to the Sheet and Miro quests</button></div>
 <textarea id="qText" style="display:none;width:100%;height:180px;font:12px ui-monospace,monospace"></textarea></section>
 
+<section class="part skl" hidden><h2>Skill trees: professions, the techniques they share, the abilities they train</h2>
+<p class="note">From Balance-RPG <code>docs/skills.md</code>: 24 professions in 9 families, built on shared techniques, which train abilities everyone has. Solid lines come from skills.md. Dashed lines and the abilities each technique trains are proposals for the new professions (Forager, Mason, Weaver, Warden, Remediator) and wait for your review. Choose any box to see what it connects to.</p>
+<div class="ctl"><span>Family</span><span id="skFam"></span></div>
+<svg id="skMap" viewBox="0 0 1240 540"></svg>
+<div class="grid"><div id="skInfo" class="insp"></div><div><h3 style="margin:0 0 4px">Checks</h3><div id="skChecks" class="note"></div></div></div>
+<div class="ctl"><button id="skJson">export JSON</button><button id="skReset">reset to skills.md</button></div>
+<textarea id="skText" style="display:none;width:100%;height:160px;font:12px ui-monospace,monospace"></textarea></section>
+
 </main>
+<script src="relationship-maps-skills.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 /* ---------- the Balance RPG economy (docs/economy.md in Balance-RPG) ---------- */
@@ -345,7 +354,7 @@ $('qPaste').onclick=()=>{const t=$('qText');if(t.style.display=='none'||!t.value
 $('qCopy').onclick=()=>{const t=$('qText');t.style.display='block';t.value=[QCOLS.join('\t')].concat(Q.filter(q=>!q.stub).map(q=>QKEYS.map(k=>String(q[k]||'').replace(/[\t\n]/g,' ')).join('\t'))).join('\n');t.select();try{navigator.clipboard.writeText(t.value)}catch(e){}};
 $('qJson').onclick=()=>{const t=$('qText');t.style.display='block';t.value=JSON.stringify(Q,null,1);t.select()};
 $('qReset').onclick=()=>{if(confirm('Replace your quests with the ones from the Sheet and Miro?')){Q=JSON.parse(JSON.stringify(QSEED));qsel=null;qsave();qdraw()}};
-document.querySelectorAll('nav.sub [data-map]').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav.sub [data-map]').forEach(x=>x.classList.toggle('on',x==b));const q=b.dataset.map=='quests';document.querySelectorAll('.eco').forEach(s=>s.hidden=q);document.querySelectorAll('.qst').forEach(s=>s.hidden=!q);if(q)qdraw();try{history.replaceState(null,'',q?'#quests':'#economy')}catch(e){}});
-if(location.hash=='#quests')document.querySelector('nav.sub [data-map=quests]').click();
+document.querySelectorAll('nav.sub [data-map]').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav.sub [data-map]').forEach(x=>x.classList.toggle('on',x==b));const m=b.dataset.map;document.querySelectorAll('.eco').forEach(s=>s.hidden=m!='economy');document.querySelectorAll('.qst').forEach(s=>s.hidden=m!='quests');document.querySelectorAll('.skl').forEach(s=>s.hidden=m!='skills');if(m=='quests')qdraw();if(m=='skills')skinit();try{history.replaceState(null,'','#'+m)}catch(e){}});
+if(location.hash=='#quests'||location.hash=='#skills')document.querySelector('nav.sub [data-map='+location.hash.slice(1)+']').click();
 </script>
 </body></html>

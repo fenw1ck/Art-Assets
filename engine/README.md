@@ -106,3 +106,7 @@ shade as dark as leaves and their inner lines are lighter.
 3. **Fungi**: a new class (mushroom fruiting bodies and bracket fungi on wood).
 4. Cosmos (upright branching), the 10 fruit trees on the tree habit, the rest of the garden list.
 5. Euclid: load these images (anchor + `px_per_cm` from `index.json`); linked plants share one scale.
+
+## Game models (glTF)
+
+Each stage's first variant is also saved as `art/plants/<id>/gltf/<stage>.glb` (metres, y up) for Godot. Leaves are kept in bulk as simple two-triangle diamonds (up to `GAME_LEAVES` = 70,000, widened a little to make up for the ones left out) and only the wood is decimated (to about 60,000 triangles). Before 10 Dec 2026 the whole model was decimated, which left the willow with a few hundred shreds of leaf. The vertex colours are exported by name (`col`).
