@@ -109,4 +109,12 @@ shade as dark as leaves and their inner lines are lighter.
 
 ## Game models (glTF)
 
-Each stage's first variant is also saved as `art/plants/<id>/gltf/<stage>.glb` (metres, y up) for Godot. Leaves are kept in bulk as simple two-triangle diamonds (up to `GAME_LEAVES` = 40,000, widened a little to make up for the ones left out) and only the wood is decimated (to about 60,000 triangles). The crown is then filled the way games fake foliage: cluster cards (one textured quad carrying many leaves, cut out with alpha) as crossed hanging strands down every leafy branchlet and tufts along the limbs from the base up, shaded darker toward the inside of the crown as a baked ambient occlusion (`_game_canopy`; textures painted in `_card_texture`). Before 10 Dec 2026 the whole model was decimated, which left the willow with a few hundred shreds of leaf. The vertex colours are exported by name (`col`).
+Each stage's first variant is also saved as `art/plants/<id>/gltf/<stage>.glb` (metres, y up) for Godot. Every model has a fixed budget by growth habit (`GAME_RULES` in `scene.py`; owner, 10 Dec 2026: interactable plants must be cheap enough for mixed woods): tree 500 KB and 6,000 triangles, shrub 250 KB, climber and trailing 200 KB, herb and colony 100 KB. The exporter reports any file over budget.
+
+How the budget is met (the way games fake foliage):
+- **Leaf-cluster cards**: one textured, cut-out card carries many leaves (`_card_texture` paints them). Weeping trees get crossed pairs of three-strand cards hanging along each branchlet and from the limbs; winter and dead stages get bare-twig cards.
+- **Crown tufts** along the limbs from the base up, so the top and inside of the crown are leafy, in the same colours as the strands.
+- **Darker inside**: card colours darken slightly toward the inside and bottom of the crown, a baked ambient occlusion.
+- **Thinning to budget**: cards are dropped a whole branchlet at a time (so no strand hangs loose) and the kept ones widened; single leaves, hair-thin twigs and fallen-leaf litter are left out; the wood is decimated to its own budget.
+
+Results (10 Dec 2026): willow 34 to 470 KB a stage (was up to 13 MB); haircap moss 34 to 220 KB (was 5.4 MB; still over its 100 KB budget in three stages).

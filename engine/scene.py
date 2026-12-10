@@ -635,14 +635,37 @@ GAME_LEAVES = 40000      # leaves kept in a game model (each as one two-triangle
 GAME_LEAF_WIDEN = 1.8    # kept leaves are widened a little to make up for the ones left out
 GAME_WOOD_TRIS = 60000   # wood and twigs are decimated to about this many triangles
 
+# The game-model rules, per growth habit (owner, 10 Dec 2026: many trees on screen at once, e.g. Acorn's
+# mixed woods, so every plant must be cheap to store and draw). A schema can override any of these in a
+# "game" block. cards: the leaf-cluster card kind; leaves: single leaves kept beside the cards (0: none);
+# wood_tris: the wood's triangle budget; every: use every n-th leafy shoot for cards (wider cards make up);
+# darken: how much darker the inside of the crown is (0: none, 1: strong).
+# Budgets (owner, 10 Dec 2026: an interactable living-layer object gets a fixed maximum size, small next to
+# the whole game). tris: the whole model's triangle budget; budget_kb: the largest .glb allowed; the exporter
+# thins the cards (and widens the ones it keeps) until the model fits, and reports any file over budget.
+GAME_RULES = {
+    "tree": {"cards": "strands", "leaves": 0, "wood_tris": 2400, "tris": 6000, "every": 2, "darken": 0.25, "budget_kb": 500},
+    "climbing": {"cards": "strands", "leaves": 0, "wood_tris": 600, "tris": 2000, "every": 1, "darken": 0.15, "budget_kb": 200},
+    "trailing": {"cards": "strands", "leaves": 0, "wood_tris": 600, "tris": 2000, "every": 1, "darken": 0.15, "budget_kb": 200},
+    "shrub": {"cards": "strands", "leaves": 0, "wood_tris": 1000, "tris": 3000, "every": 1, "darken": 0.2, "budget_kb": 250},
+    "herb": {"cards": "strands", "leaves": 200, "wood_tris": 400, "tris": 1000, "every": 1, "darken": 0.1, "budget_kb": 100},
+    "colony": {"cards": "none", "leaves": 200, "wood_tris": 500, "tris": 1000, "every": 1, "darken": 0.0, "budget_kb": 100},
+}
 
-def _game_leaves(obs):
+
+def game_rules(P):
+    r = dict(GAME_RULES.get(P.get("habit", {}).get("type", ""), GAME_RULES["tree"]))
+    r.update(P.get("game", {}))
+    return r
+
+
+def _game_leaves(obs, budget=None):
     """Rebuild leaf meshes for a game model. A rendered leaf is 15 vertices and 8 quads (a keeled,
     tapered blade); a game needs thousands of leaves, not a few detailed ones, so each kept leaf becomes
     one diamond (base, left, tip, right) in its own colour, and leaves are thinned evenly to the budget.
     (Decimating the full leaves instead left a willow with a few hundred shreds of leaf.)"""
     total = sum(len(ob.data.vertices) // 15 for ob in obs)
-    keep_every = max(1, int(math.ceil(total / GAME_LEAVES))) if total else 1
+    keep_every = max(1, int(math.ceil(total / (budget or GAME_LEAVES)))) if total else 1
     for ob in obs:
         me = ob.data
         n = len(me.vertices)
@@ -681,7 +704,7 @@ def _game_leaves(obs):
         ob.data = new
 
 
-GAME_STRAND = (26.0, 110.0)   # a hanging-strand card: width and length, cm
+GAME_STRAND = (70.0, 160.0)   # a hanging-strand card: width and length, cm
 GAME_TUFT = 90.0               # a tuft card on the inner limbs, cm across
 
 
@@ -689,7 +712,7 @@ def _card_texture(kind, path):
     """Paint a leaf-cluster texture (RGBA): 'strand' is a hanging willow twig with its leaves, 'tuft' a
     clump of leaves. Cluster cards carry many leaves on one quad, the way games fake a full crown."""
     from PIL import Image, ImageDraw
-    W, H = (128, 512) if kind == "strand" else (256, 256)
+    W, H = (256, 512) if kind == "strand" else (256, 256)
     im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     d = ImageDraw.Draw(im)
     r = random.Random(11 if kind == "strand" else 23)
@@ -707,15 +730,19 @@ def _card_texture(kind, path):
         d.polygon(pts, fill=(int(g * 0.62), g, int(g * 0.28), 255))
         d.line([(x, y), (x + ca * L * 0.9, y + sa * L * 0.9)], fill=(int(g * 0.5), int(g * 0.85), int(g * 0.2), 255), width=1)
 
-    if kind == "strand":
-        cx = W / 2
-        d.line([(cx, 0), (cx + 3, H)], fill=(120, 110, 40, 255), width=2)
-        y = 6
-        while y < H - 8:
-            side = 1 if int(y / 9) % 2 else -1
-            ang = math.radians(90 - side * r.uniform(25, 50))  # leaves point down and out
-            leaf(cx + y / H * 3, y, ang, r.uniform(26, 42), r.uniform(3.5, 5), r.random())
-            y += r.uniform(6, 10)
+    if kind == "twigs":  # winter: three bare hanging twigs, golden like the willow's winter shoots
+        for cx, end in ((W * 0.2, H * 0.8), (W * 0.5, H - 8), (W * 0.8, H * 0.65)):
+            for k in range(3):
+                d.line([(cx + k * 3 - 3, 0), (cx + k * 5 - 5 + r.uniform(-4, 4), end - k * 20)], fill=(196, 164, 70, 255), width=2)
+    elif kind == "strand":  # three hanging twigs side by side, of different lengths: one card, many leaves
+        for cx, end in ((W * 0.2, H * 0.8), (W * 0.5, H - 8), (W * 0.8, H * 0.65)):
+            d.line([(cx, 0), (cx + 3, end)], fill=(120, 110, 40, 255), width=2)
+            y = 6 + r.uniform(0, 10)
+            while y < end - 8:
+                side = 1 if int(y / 9) % 2 else -1
+                ang = math.radians(90 - side * r.uniform(25, 50))  # leaves point down and out
+                leaf(cx + y / H * 3, y, ang, r.uniform(22, 36), r.uniform(3.2, 4.6), r.random())
+                y += r.uniform(6, 10)
     else:
         for i in range(70):
             a = r.uniform(0, 2 * math.pi)
@@ -793,14 +820,18 @@ def _game_canopy(P, plant):
     base up (the inside and top of the crown, which real branchlets leave bare in a model this coarse).
     Cards are shaded darker toward the inside of the crown (a baked ambient occlusion), so the crown
     reads as a mass with depth rather than a mesh of separate leaves."""
-    if plant.get("season") == "winter" or plant.get("dead") or "leaf" not in P:
+    if "leaf" not in P:
         return []
+    bare = plant.get("season") == "winter" or plant.get("dead")
     shoots = plant["shoots"]
     allp = np.array([p for s in shoots for p in s["points"]], np.float32)
     if len(allp) == 0:
         return []
     R = float(np.max(np.hypot(allp[:, 0], allp[:, 1]))) or 1.0
     Htop = float(np.max(allp[:, 2])) or 1.0
+    rules_dark = game_rules(P)["darken"]
+    if game_rules(P)["cards"] == "none":
+        return []
     top = np.array(P["leaf"]["colour_top"], np.float32)
     if plant.get("season") == "autumn":
         top = top * (1 - plant.get("season_t", 0)) + np.array(P["leaf"].get("colour_autumn", top), np.float32) * plant.get("season_t", 0)
@@ -810,8 +841,9 @@ def _game_canopy(P, plant):
         hz = min(1.0, max(0.0, p[2] / Htop))
         # the texture carries the leaf colour; the vertex colour only darkens toward the inside and bottom,
         # with a little of the species' own tint (top / its brightest channel)
-        tint = 0.75 + 0.25 * top / max(float(np.max(top)), 1e-6)
-        return np.clip(tint * (0.5 + 0.45 * out + 0.2 * hz) * inner, 0, 1)
+        tint = (np.ones(3, np.float32) if bare else 0.75 + 0.25 * top / max(float(np.max(top)), 1e-6))
+        dk = rules_dark
+        return np.clip(tint * ((1 - dk) + dk * (0.5 * out + 0.5 * hz) + 0.08) * inner, 0, 1)
 
     def walk(pts, step):
         pts = np.asarray(pts, np.float32)
@@ -823,38 +855,72 @@ def _game_canopy(P, plant):
             yield pts[i] + (pts[i + 1] - pts[i]) * f, (pts[i + 1] - pts[i]) / max(seg[i], 1e-6)
 
     rng = random.Random(5)
-    strands, tufts = [], []
+    rules = game_rules(P)
+    groups, tufts = [], []  # groups: one list of cards per branchlet or limb, kept or dropped whole
     w, L = GAME_STRAND
+    w = w * (1 + 0.35 * (rules["every"] - 1))  # fewer, wider cards keep the same fullness
+
+    def hang(p, tg, out):
+        down = np.array([0, 0, -1.0], np.float32) * 0.7 + tg * 0.3
+        down /= np.linalg.norm(down)
+        radial = np.array([p[0], p[1], 0], np.float32)
+        radial = radial / (np.linalg.norm(radial) + 1e-6)
+        side1 = np.cross(down, radial)
+        side1 /= np.linalg.norm(side1) + 1e-6
+        for side in (side1, radial):  # a crossed pair, so the strand has volume from every side
+            a, b = p - side * w / 2, p + side * w / 2
+            e = down * L
+            out.append(([a, b, b + e, a + e], [(0, 1), (1, 1), (1, 0), (0, 0)], shade(p + e / 2)))
+
+    k = 0
     for s in shoots:
-        if s.get("order") == 9 and s.get("leafy"):  # hanging branchlets: strand cards down their length
-            for p, tg in walk(s["points"], L * 0.95):
-                down = np.array([0, 0, -1.0], np.float32) * 0.7 + tg * 0.3
-                down /= np.linalg.norm(down)
-                radial = np.array([p[0], p[1], 0], np.float32)
-                radial = radial / (np.linalg.norm(radial) + 1e-6)
-                side1 = np.cross(down, radial)
-                side1 /= np.linalg.norm(side1) + 1e-6
-                for side in (side1, radial):
-                    a, b = p - side * w / 2, p + side * w / 2
-                    e = down * L
-                    strands.append(([a, b, b + e, a + e], [(0, 1), (1, 1), (1, 0), (0, 0)], shade(p + e / 2)))
-        elif s.get("order") in (1, 2, 3):  # limbs and side branches: tufts the whole way along
-            for p, tg in walk(s["points"], GAME_TUFT * 0.55):
-                c = shade(p, 0.8)
-                for k in range(3):
-                    ang = k * math.pi / 3 + rng.uniform(0, 0.5)
-                    u = np.array([math.cos(ang), math.sin(ang), rng.uniform(-0.3, 0.3)], np.float32)
-                    u /= np.linalg.norm(u)
-                    v = np.cross(u, np.array([0, 0, 1.0], np.float32))
-                    v = v / (np.linalg.norm(v) + 1e-6) * 0.4 + np.array([0, 0, 1.0], np.float32) * 0.6
-                    v /= np.linalg.norm(v)
-                    h = GAME_TUFT / 2
-                    tufts.append(([p - u * h - v * h, p + u * h - v * h, p + u * h + v * h, p - u * h + v * h],
-                                  [(0, 0), (1, 0), (1, 1), (0, 1)], c))
+        g = []
+        if s.get("order") == 9 and (s.get("leafy") or bare):  # hanging branchlets: a chain of strand cards
+            k += 1
+            if k % rules["every"]:
+                continue
+            for p, tg in walk(s["points"], L * 0.9):
+                hang(p, tg, g)
+        elif s.get("order") in (1, 2, 3):  # limbs and side branches: strands hang from them too
+            for p, tg in walk(s["points"], L * 1.3):
+                hang(p, tg, g)
+            if not bare:  # and tufts the whole way along, so the crown's top and inside are leafy
+                for p, tg in walk(s["points"], GAME_TUFT * 0.6):
+                    c = shade(p)
+                    for j in range(3):
+                        ang = j * math.pi / 3 + rng.uniform(0, 0.5)
+                        u = np.array([math.cos(ang), math.sin(ang), rng.uniform(-0.3, 0.3)], np.float32)
+                        u /= np.linalg.norm(u)
+                        v = np.cross(u, np.array([0, 0, 1.0], np.float32))
+                        v = v / (np.linalg.norm(v) + 1e-6) * 0.4 + np.array([0, 0, 1.0], np.float32) * 0.6
+                        v /= np.linalg.norm(v)
+                        h = GAME_TUFT / 2
+                        tufts.append(([p - u * h - v * h, p + u * h - v * h, p + u * h + v * h, p - u * h + v * h],
+                                      [(0, 0), (1, 0), (1, 1), (0, 1)], c))
+        if g:
+            groups.append(g)
+    # fit the budget: tufts get up to a third of the room; strands the rest, dropping whole chains
+    room = max(200, (rules["tris"] - rules["wood_tris"]) // 2)  # quads the cards may use
+    if len(tufts) > room // 3:
+        tufts = tufts[::int(math.ceil(len(tufts) / (room // 3)))]
+    left = room - len(tufts)
+    n = sum(len(g) for g in groups)
+    strands = []
+    if n > left:
+        stride = int(math.ceil(n / left))
+        grow = min(1.6, stride ** 0.5)
+        for g in groups[::stride]:
+            for (q, uv, c) in g:
+                mid, e = (q[0] + q[1]) / 2, q[3] - q[0]
+                a2, b2 = mid + (q[0] - mid) * grow, mid + (q[1] - mid) * grow
+                strands.append(([a2, b2, b2 + e, a2 + e], uv, c))
+    else:
+        strands = [q for g in groups for q in g]
     out = Path(__file__).parent / "out" / "cards"
     obs = []
     if strands:
-        obs.append(_cards_mesh("cards_strands", strands, _card_material("leaf_strand", _card_texture("strand", out / "strand.png"))))
+        kind = "twigs" if bare else "strand"
+        obs.append(_cards_mesh("cards_strands", strands, _card_material("leaf_" + kind, _card_texture(kind, out / f"{kind}.png"))))
     if tufts:
         obs.append(_cards_mesh("cards_tufts", tufts, _card_material("leaf_tuft", _card_texture("tuft", out / "tuft.png"))))
     return [o for o in obs if o]
@@ -882,18 +948,31 @@ def export_glb(path, P=None, plant=None):
         return
     stem = Path(str(path)).stem
     cards = _game_canopy(P, plant) if P is not None and plant is not None else []
+    litter = [o for o in obs if o.name.startswith("litter")]
+    obs = [o for o in obs if not o.name.startswith("litter")]
+    for ob in litter:
+        bpy.data.objects.remove(ob, do_unlink=True)
     leaves = [ob for ob in obs if ob.name.startswith("leaves")]
-    rest = [ob for ob in obs if ob not in leaves]
+    if cards:  # the thin twigs vanish under the cards at game distances: leave them out
+        for ob in [o for o in obs if o.name.startswith("twigs")]:
+            bpy.data.objects.remove(ob, do_unlink=True)
+        obs = [o for o in bpy.data.objects if o.type == "MESH" and not o.is_shadow_catcher and o not in cards]
+    rest = [ob for ob in obs if ob not in leaves and ob not in cards]
     parts = list(cards)
+    rules = game_rules(P) if P is not None else {"leaves": 0, "wood_tris": GAME_WOOD_TRIS}
+    if leaves and rules["leaves"] == 0 and cards:  # the cards carry the foliage
+        for ob in leaves:
+            bpy.data.objects.remove(ob, do_unlink=True)
+        leaves = []
     if leaves:
-        _game_leaves(leaves)
+        _game_leaves(leaves, rules["leaves"] or GAME_LEAVES)
         parts.append(_join(leaves, stem + "_leaves"))
     if rest:  # one mesh (with one slot per material) instead of thousands: a game draws it in a few calls
         ob = _join(rest, stem)
         tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
-        if tris > GAME_WOOD_TRIS:
+        if tris > rules["wood_tris"]:
             mod = ob.modifiers.new("game", "DECIMATE")
-            mod.ratio = GAME_WOOD_TRIS / tris
+            mod.ratio = rules["wood_tris"] / tris
         parts.append(ob)
     bpy.ops.object.select_all(action="DESELECT")
     for ob in parts:
@@ -903,6 +982,9 @@ def export_glb(path, P=None, plant=None):
     bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", use_selection=True, export_apply=True,
                               export_cameras=False, export_lights=False,
                               export_vertex_color="NAME", export_vertex_color_name="col", export_all_vertex_colors=False)
+    kb = Path(str(path)).stat().st_size / 1024
+    if P is not None and kb > rules.get("budget_kb", 1e9):
+        print(f"OVER BUDGET: {path} is {kb:.0f} KB (budget {rules['budget_kb']} KB)")
 
 
 def build_and_render(P, plant, out_exr, res=1024, samples=48, seed=7, glb=None):

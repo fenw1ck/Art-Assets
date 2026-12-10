@@ -8,7 +8,7 @@ const SK_SEED={
  abilities:['Timing','Steadiness','Dexterity','Precision','Reaction','Balance','Endurance','Strength','Perception','Spatial sense','Memory','Reasoning','Communication'],
  // technique: [professions from skills.md (old names mapped to the agreed 24), proposed additions, abilities it trains (proposed)]
  techniques:{
-  'Knots and rope':[['Sailor','Fisher','Arborist','Lumberjack','Rancher','Miner','Healer','Carpenter','Cutter'],['Weaver','Pilot'],['Dexterity','Steadiness','Memory']],
+  'Knots and rope':[['Sailor','Fisher','Arborist','Lumberjack','Rancher','Miner','Healer','Carpenter','Cutter'],['Weaver','Pilot'],['Dexterity','Memory','Strength','Balance']],
   'Edges':[['Lumberjack','Chef','Blacksmith','Carpenter','Cutter','Farmer','Healer','Jeweler'],['Warden','Forager'],['Precision','Steadiness']],
   'Fire and heat':[['Blacksmith','Chef','Jeweler','Tinker','Beekeeper','Cutter','Researcher'],['Remediator'],['Timing','Endurance']],
   'Weather reading':[['Farmer','Sailor','Fisher','Pilot','Beekeeper','Cutter','Rancher'],['Forager'],['Perception','Reasoning']],
@@ -16,15 +16,47 @@ const SK_SEED={
   'Reading animals':[['Rancher','Beekeeper','Fisher','Pilot','Healer'],['Forager','Warden'],['Perception','Reaction']],
   'Preserving food':[['Chef','Merchant','Fisher','Cutter','Farmer','Beekeeper'],['Forager'],['Memory','Reasoning']],
   'Measuring and mixing':[['Chef','Healer','Researcher','Tinker','Blacksmith','Jeweler','Farmer'],['Remediator','Mason'],['Precision','Reasoning']],
-  'Joinery and building':[['Carpenter','Lumberjack','Tinker','Miner','Sailor'],['Mason'],['Spatial sense','Precision','Strength']],
+  'Joinery and building':[['Carpenter','Lumberjack','Tinker','Miner','Sailor'],['Mason'],['Spatial sense','Precision','Strength','Balance']],
   'Mending and stitching':[['Sailor','Healer','Rancher','Tinker','Bard'],['Weaver'],['Dexterity','Steadiness']],
   'Growing':[['Farmer','Arborist','Beekeeper','Healer'],['Forager','Remediator'],['Perception','Endurance']],
   'Rhythm and performance':[['Bard','Sailor','Blacksmith','Chef'],[],['Timing','Communication']],
-  'Bargaining and reading people':[['Merchant','Bard','Sailor','Healer','Researcher'],[],['Communication','Perception']],
-  'Grime handling':[[],['Remediator','Researcher','Warden','Miner'],['Steadiness','Reasoning','Endurance']]}};
-let SK=(()=>{try{const v=JSON.parse(localStorage.getItem('rm-skills')||'null');if(v&&v.techniques)return v}catch(e){}return JSON.parse(JSON.stringify(SK_SEED))})();
-const sksave=()=>{try{localStorage.setItem('rm-skills',JSON.stringify(SK))}catch(e){}};
+  'Bargaining and reading people':[['Merchant','Bard','Sailor','Healer','Researcher'],[],['Communication','Perception','Reaction']],
+  'Grime handling':[[],['Remediator','Researcher','Warden','Miner'],['Steadiness','Reasoning','Endurance','Strength']]}};
+let SK=(()=>{try{const v=JSON.parse(localStorage.getItem('rm-skills-2')||'null');if(v&&v.techniques)return v}catch(e){}return JSON.parse(JSON.stringify(SK_SEED))})();
+const sksave=()=>{try{localStorage.setItem('rm-skills-2',JSON.stringify(SK))}catch(e){}};
 let sksel=null,skfam='all';
+/* Where the points go (proposal, 10 Dec 2026). Using a technique earns its experience; each level gives a
+   point to spend on that technique's ladder, in order. Abilities rise with use too, and each rank gives a
+   point for one of its perks. Professions are what you do; the points live in techniques and abilities. */
+const LADDERS={
+ 'Knots and rope':['Square and bowline: tie up boats and bundles','Hitches: haul logs and crates (Strength)','Climbing rope: climb trees and shafts (Balance)','Block and tackle: lift twice your weight','Splicing: make rope that never fails'],
+ 'Edges':['Whetstone: tools keep their edge longer','Honing: one fewer swing to fell a tree','Filleting: more from each fish and harvest','Fine edge: carve and prune without damage','Master edge: tools never dull below half'],
+ 'Fire and heat':['Kindling: fires light first time','Banked fire: fires last the night','Forge heat: work iron','Kiln: fire pottery and glass','White heat: work starmetal'],
+ 'Weather reading':['Clouds: tomorrow\'s weather in the morning','Wind: best days to sail and fly','Frost: warnings before a cold night','Storms: two days\' warning','Seasons: the year\'s first and last frost'],
+ 'Navigation':['Compass: the map shows north and your heading','Landmarks: open the next map section of each road','Sextant: your position at sea; open the sea routes','Star charts: travel by night; open the far coasts','Lighthouses: open the lighthouse routes'],
+ 'Reading animals':['Tracks: see animal trails','Calm: animals don\'t flee at first sight','Moods: know when stock are hungry or sick','Taming: befriend a wild animal (Forager)','Partnership: a mount or dog that helps'],
+ 'Preserving food':['Drying: dried food keeps a season','Salting: fish and meat keep a year','Smoking: better prices for smoked goods','Ice house: anything keeps (Coldspot ice)','Cellar: food gains value as it ages'],
+ 'Measuring and mixing':['Scales: exact amounts, no waste','Recipes: cook from a card without the minigame','Remedies: mix basic medicines','Alloys: bronze and better metals','Reagents: the safer-Magic mixes (Remediator)'],
+ 'Joinery and building':['Pegs and joints: repair fences and doors','Framing: build sheds and coops','Shoring: open collapsed mine shafts','Roofs and scaffolds: work at height (Balance)','Halls: build and upgrade town buildings'],
+ 'Mending and stitching':['Patch: repair clothes and nets','Sailcloth: repair sails','Stitches: treat wounds faster','Tack: make harness and saddles','Tailoring: make clothes others want'],
+ 'Growing':['Soil: see what a tile needs','Watering: a can that waters three tiles','Pruning: shrubs fruit more','Grafting: two fruits on one tree','Seed saving: keep seed from your best plants'],
+ 'Rhythm and performance':['Work song: tasks tire you less in a group','Tune: play at the tavern for tips','Cadence: forge and row with timing bonuses','Ballad: a town\'s mood rises after a show','Festival: lead a town festival'],
+ 'Bargaining and reading people':['Haggle: better prices','Tells: see when someone is hiding something (Reaction)','Favours: gifts count for more','Contracts: standing orders with shops','Trade routes: open a route between towns'],
+ 'Grime handling':['Gloves: touch Grime without harm','Sealing: carry Grime safely (Strength)','Tracing: see where Grime is spreading','Plumbing: pipe Grime away from homes','Cleansing: turn Grime ground back to soil']};
+const RANKS={
+ 'Timing':'each rank widens the sweet spot of every timing bar',
+ 'Steadiness':'each rank steadies aim and tracing under strain',
+ 'Dexterity':'each rank speeds hand work (tying, sewing, sorting)',
+ 'Precision':'each rank tightens the target of aimed and measured work',
+ 'Reaction':'each rank gives more time to answer a surprise (a strike, a lie, a slip)',
+ 'Balance':'each rank: steadier on ledges, rigging and roofs; carry more without slowing on slopes',
+ 'Endurance':'each rank: energy lasts longer on long jobs',
+ 'Strength':'each rank: carry one more heavy item; one fewer swing to chop or mine',
+ 'Perception':'each rank: spot hidden things (forage, ores, tracks) from farther away',
+ 'Spatial sense':'each rank: placing and building shows more options; the minimap shows more',
+ 'Memory':'each rank: remember more recipes, routes and names (fewer trips to the codex)',
+ 'Reasoning':'each rank: one more clue in mysteries and research',
+ 'Communication':'each rank: conversations open up more; persuasion succeeds more often'};
 const FAMCOL=['#4a8a3a','#2f6a3a','#2f6a9a','#6a8ac8','#8a6a4a','#b0643a','#b04a7a','#6a5aa8','#5a6a6a'];
 function famOf(p){return SK.families.findIndex(([,ps])=>ps.includes(p))}
 function skEdges(){const e=[];Object.entries(SK.techniques).forEach(([t,[doc,prop,ab]])=>{doc.forEach(p=>e.push({a:p,b:t,kind:'doc'}));prop.forEach(p=>e.push({a:p,b:t,kind:'proposed'}));ab.forEach(x=>e.push({a:t,b:x,kind:'trains'}))});return e}
@@ -52,9 +84,9 @@ function skinfo(){const el=$('skInfo');if(!sksel){el.innerHTML='<p class="note">
  const T=SK.techniques;let h=`<h3 style="margin:0">${sksel}</h3>`;
  if(famOf(sksel)>=0){const ts=Object.entries(T).filter(([,v])=>v[0].includes(sksel)||v[1].includes(sksel));
   h+=`<p class="note">${SK.families[famOf(sksel)][0]} family</p><table><tr><th>Technique</th><th>Trains</th><th>Shared with</th></tr>`+ts.map(([t,v])=>`<tr><td>${t}${v[1].includes(sksel)?' <span class="warn">(proposed)</span>':''}</td><td>${v[2].join(', ')}</td><td>${[...v[0],...v[1]].filter(p=>p!=sksel).join(', ')}</td></tr>`).join('')+'</table>';
-  const abs=[...new Set(ts.flatMap(([,v])=>v[2]))];h+=`<p><b>Abilities trained:</b> ${abs.join(', ')||'none yet'}</p>`}
- else if(T[sksel]){const v=T[sksel];h+=`<p><b>Professions (skills.md):</b> ${v[0].join(', ')||'none'}</p><p><b>Proposed:</b> ${v[1].join(', ')||'none'}</p><p><b>Trains:</b> ${v[2].join(', ')}</p><p class="note">One technique, learned once, helps all ${v[0].length+v[1].length} of these.</p>`}
- else{const ts=Object.entries(T).filter(([,v])=>v[2].includes(sksel)).map(([t])=>t);h+=`<p><b>Trained by:</b> ${ts.join(', ')||'nothing yet'}</p><p class="note">Abilities rise slowly with use and are shared by every profession (skills.md, layer 1).</p>`}
+  const abs=[...new Set(ts.flatMap(([,v])=>v[2]))];h+=`<p><b>Abilities trained:</b> ${abs.join(', ')||'none yet'}</p><p class="note">A profession has no points of its own: its level is how far you have climbed the ladders of its techniques. Choose a technique to see its ladder.</p>`+(sksel=='Jeweler'||sksel=='Cutter'?`<p class="warn">Open question: should Jeweler become Cutter's gem branch (Cutter: ice, peat, gems), with setting metal moving to Blacksmith?</p>`:'')}
+ else if(T[sksel]){const v=T[sksel];h+=`<p><b>Professions (skills.md):</b> ${v[0].join(', ')||'none'}</p><p><b>Proposed:</b> ${v[1].join(', ')||'none'}</p><p><b>Trains:</b> ${v[2].join(', ')}</p><p class="note">One technique, learned once, helps all ${v[0].length+v[1].length} of these.</p>`+(LADDERS[sksel]?`<h4 style="margin:6px 0 2px">Where your points go</h4><p class="note">Using the technique earns its experience; each level gives a point, spent on the next step:</p><ol>${LADDERS[sksel].map(x=>`<li>${x}</li>`).join('')}</ol>`:'')}
+ else{const ts=Object.entries(T).filter(([,v])=>v[2].includes(sksel)).map(([t])=>t);h+=`<p><b>Trained by:</b> ${ts.join(', ')||'nothing yet'}</p><p class="note">Abilities rise slowly with use and are shared by every profession (skills.md, layer 1).</p><h4 style="margin:6px 0 2px">Where your points go</h4><p>${RANKS[sksel]||''}. Five ranks.</p>`}
  // editing: add or remove a link from the selected profession
  if(famOf(sksel)>=0)h+=`<div class="ctl"><select id="skT">${Object.keys(T).map(t=>`<option>${t}</option>`).join('')}</select><button id="skAdd">link this technique</button><button id="skRem">unlink</button></div>`;
  el.innerHTML=h;
@@ -63,7 +95,8 @@ function skinfo(){const el=$('skInfo');if(!sksel){el.innerHTML='<p class="note">
 function skchecks(){const T=SK.techniques,profs=SK.families.flatMap(([,ps])=>ps),out=[];
  profs.forEach(p=>{const n=Object.values(T).filter(v=>v[0].includes(p)).length,m=Object.values(T).filter(v=>v[1].includes(p)).length;if(n+m<2)out.push(`<span class="warn">${p}</span> calls on ${n+m} technique${n+m==1?'':'s'}: too few to overlap with others.`);else if(n==0)out.push(`${p} is new: all ${m} of its techniques are proposals.`)});
  Object.entries(T).forEach(([t,v])=>{if(v[0].length+v[1].length<2)out.push(`<span class="warn">${t}</span> is used by fewer than two professions, so it isn't shared.`);if(v[0].length==0)out.push(`${t} is new (proposed): not in skills.md yet.`)});
- SK.abilities.forEach(a=>{if(!Object.values(T).some(v=>v[2].includes(a)))out.push(`<span class="warn">${a}</span> is trained by no technique (it may come from fighting, hazards or play itself).`)});
+ SK.abilities.forEach(a=>{const n=Object.values(T).filter(v=>v[2].includes(a)).length;if(n<2)out.push(`<span class="warn">${a}</span> is trained by ${n} technique${n==1?'':'s'}: give it two or more, or remove it.`);if(n>4)out.push(`${a} is trained by ${n} techniques: it may rise too easily.`)});
+ const ab=SK.abilities.map(a=>`${a} ${Object.values(T).filter(v=>v[2].includes(a)).length}`);out.push(`Techniques per ability: ${ab.join(', ')}.`);
  const share=Object.entries(T).map(([t,v])=>[t,v[0].length+v[1].length]).sort((a,b)=>b[1]-a[1]);
  $('skChecks').innerHTML=`<p><b>Most shared:</b> ${share.slice(0,4).map(([t,n])=>`${t} (${n})`).join(', ')}.</p><ul>${out.map(x=>`<li>${x}</li>`).join('')}</ul>`}
 function skinit(){$('skFam').innerHTML=`<button data-f="all" class="on">all</button>`+SK.families.map(([f],k)=>`<button data-f="${k}">${f}</button>`).join('');

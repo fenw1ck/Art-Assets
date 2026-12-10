@@ -44,6 +44,19 @@
       "hides_player": true,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "climber",
+      "max_kb": 200,
+      "max_tris": 2000,
+      "texture_px": 256,
+      "cards": "strands",
+      "crown_tufts": false,
+      "crown_darkening": 0.15,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -89,6 +102,19 @@
       "hides_player": true,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "climber",
+      "max_kb": 200,
+      "max_tris": 2000,
+      "texture_px": 256,
+      "cards": "strands",
+      "crown_tufts": false,
+      "crown_darkening": 0.15,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -133,6 +159,19 @@
       "hides_player": true,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "shrub",
+      "max_kb": 250,
+      "max_tris": 3000,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": true,
+      "crown_darkening": 0.2,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -175,6 +214,19 @@
       "hides_player": false,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "shrub",
+      "max_kb": 250,
+      "max_tris": 3000,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": true,
+      "crown_darkening": 0.2,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -219,6 +271,19 @@
       "hides_player": false,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "shrub",
+      "max_kb": 250,
+      "max_tris": 3000,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": true,
+      "crown_darkening": 0.2,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -261,6 +326,19 @@
       "hides_player": false,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "groundcover",
+      "max_kb": 150,
+      "max_tris": 1500,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": false,
+      "crown_darkening": 0.15,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -306,6 +384,19 @@
       "hides_player": false,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "groundcover",
+      "max_kb": 150,
+      "max_tris": 1500,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": false,
+      "crown_darkening": 0.15,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -350,6 +441,19 @@
       "hides_player": false,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "herb",
+      "max_kb": 100,
+      "max_tris": 1000,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": false,
+      "crown_darkening": 0.1,
+      "single_leaves": 200,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -390,6 +494,19 @@
       "hides_player": false,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "herb",
+      "max_kb": 100,
+      "max_tris": 1000,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": false,
+      "crown_darkening": 0.1,
+      "single_leaves": 200,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -433,6 +550,19 @@
       "hides_player": false,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "herb",
+      "max_kb": 100,
+      "max_tris": 1000,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": false,
+      "crown_darkening": 0.1,
+      "single_leaves": 200,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -477,6 +607,19 @@
       "hides_player": false,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "herb",
+      "max_kb": 100,
+      "max_tris": 1000,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": false,
+      "crown_darkening": 0.1,
+      "single_leaves": 200,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -520,6 +663,19 @@
       "hides_player": false,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "herb",
+      "max_kb": 100,
+      "max_tris": 1000,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": false,
+      "crown_darkening": 0.1,
+      "single_leaves": 200,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -564,6 +720,19 @@
       "hides_player": false,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "herb",
+      "max_kb": 100,
+      "max_tris": 1000,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": false,
+      "crown_darkening": 0.1,
+      "single_leaves": 200,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -607,6 +776,19 @@
       "hides_player": false,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "groundcover",
+      "max_kb": 150,
+      "max_tris": 1500,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": false,
+      "crown_darkening": 0.15,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -647,6 +829,19 @@
       "hides_player": false,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "groundcover",
+      "max_kb": 150,
+      "max_tris": 1500,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": false,
+      "crown_darkening": 0.15,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -691,6 +886,19 @@
       "hides_player": false,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "groundcover",
+      "max_kb": 150,
+      "max_tris": 1500,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": false,
+      "crown_darkening": 0.15,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -732,6 +940,19 @@
       "hides_player": false,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "shrub",
+      "max_kb": 250,
+      "max_tris": 3000,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": true,
+      "crown_darkening": 0.2,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -773,6 +994,19 @@
       "hides_player": false,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "shrub",
+      "max_kb": 250,
+      "max_tris": 3000,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": true,
+      "crown_darkening": 0.2,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -817,6 +1051,19 @@
       "hides_player": false,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "climber",
+      "max_kb": 200,
+      "max_tris": 2000,
+      "texture_px": 256,
+      "cards": "strands",
+      "crown_tufts": false,
+      "crown_darkening": 0.15,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -858,6 +1105,19 @@
       "hides_player": false,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "herb",
+      "max_kb": 100,
+      "max_tris": 1000,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": false,
+      "crown_darkening": 0.1,
+      "single_leaves": 200,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -903,6 +1163,19 @@
       "hides_player": false,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "herb",
+      "max_kb": 100,
+      "max_tris": 1000,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": false,
+      "crown_darkening": 0.1,
+      "single_leaves": 200,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -947,6 +1220,19 @@
       "hides_player": true,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "climber",
+      "max_kb": 200,
+      "max_tris": 2000,
+      "texture_px": 256,
+      "cards": "strands",
+      "crown_tufts": false,
+      "crown_darkening": 0.15,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -991,6 +1277,19 @@
       "hides_player": true,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "shrub",
+      "max_kb": 250,
+      "max_tris": 3000,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": true,
+      "crown_darkening": 0.2,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -1035,6 +1334,19 @@
       "hides_player": false,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "shrub",
+      "max_kb": 250,
+      "max_tris": 3000,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": true,
+      "crown_darkening": 0.2,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -1080,6 +1392,19 @@
       "hides_player": false,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "shrub",
+      "max_kb": 250,
+      "max_tris": 3000,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": true,
+      "crown_darkening": 0.2,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -1122,6 +1447,19 @@
       "hides_player": false,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "climber",
+      "max_kb": 200,
+      "max_tris": 2000,
+      "texture_px": 256,
+      "cards": "strands",
+      "crown_tufts": false,
+      "crown_darkening": 0.15,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -1166,6 +1504,19 @@
       "hides_player": true,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "climber",
+      "max_kb": 200,
+      "max_tris": 2000,
+      "texture_px": 256,
+      "cards": "strands",
+      "crown_tufts": false,
+      "crown_darkening": 0.15,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -1210,6 +1561,19 @@
       "hides_player": true,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "climber",
+      "max_kb": 200,
+      "max_tris": 2000,
+      "texture_px": 256,
+      "cards": "strands",
+      "crown_tufts": false,
+      "crown_darkening": 0.15,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -1251,6 +1615,19 @@
       "hides_player": false,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "climber",
+      "max_kb": 200,
+      "max_tris": 2000,
+      "texture_px": 256,
+      "cards": "strands",
+      "crown_tufts": false,
+      "crown_darkening": 0.15,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -1292,6 +1669,19 @@
       "hides_player": false,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "climber",
+      "max_kb": 200,
+      "max_tris": 2000,
+      "texture_px": 256,
+      "cards": "strands",
+      "crown_tufts": false,
+      "crown_darkening": 0.15,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -1333,6 +1723,19 @@
       "hides_player": true,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "climber",
+      "max_kb": 200,
+      "max_tris": 2000,
+      "texture_px": 256,
+      "cards": "strands",
+      "crown_tufts": false,
+      "crown_darkening": 0.15,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -1374,6 +1777,19 @@
       "hides_player": false,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "herb",
+      "max_kb": 100,
+      "max_tris": 1000,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": false,
+      "crown_darkening": 0.1,
+      "single_leaves": 200,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -1414,6 +1830,19 @@
       "hides_player": false,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "herb",
+      "max_kb": 100,
+      "max_tris": 1000,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": false,
+      "crown_darkening": 0.1,
+      "single_leaves": 200,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -1454,6 +1883,19 @@
       "hides_player": false,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "herb",
+      "max_kb": 100,
+      "max_tris": 1000,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": false,
+      "crown_darkening": 0.1,
+      "single_leaves": 200,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -1498,6 +1940,19 @@
       "hides_player": false,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "herb",
+      "max_kb": 100,
+      "max_tris": 1000,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": false,
+      "crown_darkening": 0.1,
+      "single_leaves": 200,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -1539,6 +1994,19 @@
       "hides_player": false,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "shrub",
+      "max_kb": 250,
+      "max_tris": 3000,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": true,
+      "crown_darkening": 0.2,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -1583,6 +2051,19 @@
       "hides_player": true,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "shrub",
+      "max_kb": 250,
+      "max_tris": 3000,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": true,
+      "crown_darkening": 0.2,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -1625,6 +2106,19 @@
       "hides_player": true,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "tree",
+      "max_kb": 500,
+      "max_tris": 6000,
+      "texture_px": 512,
+      "cards": "strands or clusters",
+      "crown_tufts": true,
+      "crown_darkening": 0.25,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -1665,6 +2159,19 @@
       "hides_player": true,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "tree",
+      "max_kb": 500,
+      "max_tris": 6000,
+      "texture_px": 512,
+      "cards": "strands or clusters",
+      "crown_tufts": true,
+      "crown_darkening": 0.25,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -1705,6 +2212,19 @@
       "hides_player": true,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "tree",
+      "max_kb": 500,
+      "max_tris": 6000,
+      "texture_px": 512,
+      "cards": "strands or clusters",
+      "crown_tufts": true,
+      "crown_darkening": 0.25,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -1746,6 +2266,19 @@
       "hides_player": true,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "climber",
+      "max_kb": 200,
+      "max_tris": 2000,
+      "texture_px": 256,
+      "cards": "strands",
+      "crown_tufts": false,
+      "crown_darkening": 0.15,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -1790,6 +2323,19 @@
       "hides_player": false,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "groundcover",
+      "max_kb": 150,
+      "max_tris": 1500,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": false,
+      "crown_darkening": 0.15,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -1831,6 +2377,19 @@
       "hides_player": true,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "climber",
+      "max_kb": 200,
+      "max_tris": 2000,
+      "texture_px": 256,
+      "cards": "strands",
+      "crown_tufts": false,
+      "crown_darkening": 0.15,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -1872,6 +2431,19 @@
       "hides_player": false,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "herb",
+      "max_kb": 100,
+      "max_tris": 1000,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": false,
+      "crown_darkening": 0.1,
+      "single_leaves": 200,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -1916,6 +2488,19 @@
       "hides_player": false,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "groundcover",
+      "max_kb": 150,
+      "max_tris": 1500,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": false,
+      "crown_darkening": 0.15,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -1956,6 +2541,19 @@
       "hides_player": true,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "shrub",
+      "max_kb": 250,
+      "max_tris": 3000,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": true,
+      "crown_darkening": 0.2,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -1999,6 +2597,19 @@
       "hides_player": false,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "herb",
+      "max_kb": 100,
+      "max_tris": 1000,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": false,
+      "crown_darkening": 0.1,
+      "single_leaves": 200,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -2043,6 +2654,19 @@
       "hides_player": false,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "herb",
+      "max_kb": 100,
+      "max_tris": 1000,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": false,
+      "crown_darkening": 0.1,
+      "single_leaves": 200,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -2083,6 +2707,19 @@
       "hides_player": false,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "herb",
+      "max_kb": 100,
+      "max_tris": 1000,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": false,
+      "crown_darkening": 0.1,
+      "single_leaves": 200,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -2123,6 +2760,19 @@
       "hides_player": false,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "herb",
+      "max_kb": 100,
+      "max_tris": 1000,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": false,
+      "crown_darkening": 0.1,
+      "single_leaves": 200,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -2163,6 +2813,19 @@
       "hides_player": true,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "shrub",
+      "max_kb": 250,
+      "max_tris": 3000,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": true,
+      "crown_darkening": 0.2,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -2204,6 +2867,19 @@
       "hides_player": false,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "shrub",
+      "max_kb": 250,
+      "max_tris": 3000,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": true,
+      "crown_darkening": 0.2,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -2244,6 +2920,19 @@
       "hides_player": true,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "shrub",
+      "max_kb": 250,
+      "max_tris": 3000,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": true,
+      "crown_darkening": 0.2,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -2287,6 +2976,19 @@
       "hides_player": false,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "shrub",
+      "max_kb": 250,
+      "max_tris": 3000,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": true,
+      "crown_darkening": 0.2,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -2328,6 +3030,19 @@
       "hides_player": true,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "shrub",
+      "max_kb": 250,
+      "max_tris": 3000,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": true,
+      "crown_darkening": 0.2,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -2369,6 +3084,19 @@
       "hides_player": true,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "tree",
+      "max_kb": 500,
+      "max_tris": 6000,
+      "texture_px": 512,
+      "cards": "strands or clusters",
+      "crown_tufts": true,
+      "crown_darkening": 0.25,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   },
   {
@@ -2410,6 +3138,19 @@
       "hides_player": true,
       "anchor": "base centre",
       "source": "derived from plants.js mature_height_in / mature_spread_in"
+    },
+    "game_model": {
+      "tier": "shrub",
+      "max_kb": 250,
+      "max_tris": 3000,
+      "texture_px": 256,
+      "cards": "clusters",
+      "crown_tufts": true,
+      "crown_darkening": 0.2,
+      "single_leaves": 0,
+      "sprite_2d": "art engine 'euclid' export",
+      "lod": "fewer, larger cards farther away, then a sprite",
+      "source": "tools/game_model.py, from growth habit and mature height (rules of 10 Dec 2026)"
     }
   }
 ]
