@@ -631,7 +631,7 @@ def build_subject(P, plant, rng, offset=(0.0, 0.0, 0.0), index_offset=0):
             ob.pass_index += index_offset
 
 
-GAME_LEAVES = 70000      # leaves kept in a game model (each as one two-triangle diamond)
+GAME_LEAVES = 40000      # leaves kept in a game model (each as one two-triangle diamond)
 GAME_LEAF_WIDEN = 1.8    # kept leaves are widened a little to make up for the ones left out
 GAME_WOOD_TRIS = 60000   # wood and twigs are decimated to about this many triangles
 
@@ -681,6 +681,185 @@ def _game_leaves(obs):
         ob.data = new
 
 
+GAME_STRAND = (26.0, 110.0)   # a hanging-strand card: width and length, cm
+GAME_TUFT = 90.0               # a tuft card on the inner limbs, cm across
+
+
+def _card_texture(kind, path):
+    """Paint a leaf-cluster texture (RGBA): 'strand' is a hanging willow twig with its leaves, 'tuft' a
+    clump of leaves. Cluster cards carry many leaves on one quad, the way games fake a full crown."""
+    from PIL import Image, ImageDraw
+    W, H = (128, 512) if kind == "strand" else (256, 256)
+    im = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    r = random.Random(11 if kind == "strand" else 23)
+
+    def leaf(x, y, ang, L, w, shade):
+        ca, sa = math.cos(ang), math.sin(ang)
+        pts = []
+        for t in [i / 10 for i in range(11)]:
+            hw = w * math.sin(math.pi * t) ** 0.8
+            pts.append((x + ca * L * t - sa * hw, y + sa * L * t + ca * hw))
+        for t in [i / 10 for i in range(10, -1, -1)]:
+            hw = w * math.sin(math.pi * t) ** 0.8
+            pts.append((x + ca * L * t + sa * hw, y + sa * L * t - ca * hw))
+        g = int(150 + 70 * shade)
+        d.polygon(pts, fill=(int(g * 0.62), g, int(g * 0.28), 255))
+        d.line([(x, y), (x + ca * L * 0.9, y + sa * L * 0.9)], fill=(int(g * 0.5), int(g * 0.85), int(g * 0.2), 255), width=1)
+
+    if kind == "strand":
+        cx = W / 2
+        d.line([(cx, 0), (cx + 3, H)], fill=(120, 110, 40, 255), width=2)
+        y = 6
+        while y < H - 8:
+            side = 1 if int(y / 9) % 2 else -1
+            ang = math.radians(90 - side * r.uniform(25, 50))  # leaves point down and out
+            leaf(cx + y / H * 3, y, ang, r.uniform(26, 42), r.uniform(3.5, 5), r.random())
+            y += r.uniform(6, 10)
+    else:
+        for i in range(70):
+            a = r.uniform(0, 2 * math.pi)
+            rr = r.uniform(0, 80)
+            x, y = W / 2 + math.cos(a) * rr, H / 2 + math.sin(a) * rr * 0.9
+            leaf(x, y, r.uniform(0, 2 * math.pi), r.uniform(24, 40), r.uniform(4, 6), r.random())
+    path.parent.mkdir(parents=True, exist_ok=True)
+    im.save(path)
+    return path
+
+
+def _card_material(name, tex_path):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    nt = m.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    tex = nt.nodes.new("ShaderNodeTexImage")
+    tex.image = bpy.data.images.load(str(tex_path))
+    tex.image.pack()
+    attr = nt.nodes.new("ShaderNodeVertexColor")
+    attr.layer_name = "col"
+    mix = nt.nodes.new("ShaderNodeMix")
+    mix.data_type = "RGBA"
+    mix.blend_type = "MULTIPLY"
+    mix.inputs["Factor"].default_value = 1.0
+    nt.links.new(tex.outputs["Color"], mix.inputs[6])
+    nt.links.new(attr.outputs["Color"], mix.inputs[7])
+    nt.links.new(mix.outputs[2], bsdf.inputs["Base Color"])
+    cut = nt.nodes.new("ShaderNodeMath")  # a hard cut-out: the glTF exporter writes it as alphaMode MASK
+    cut.operation = "GREATER_THAN"
+    cut.inputs[1].default_value = 0.5
+    nt.links.new(tex.outputs["Alpha"], cut.inputs[0])
+    nt.links.new(cut.outputs[0], bsdf.inputs["Alpha"])
+    bsdf.inputs["Roughness"].default_value = 0.6
+    try:
+        m.blend_method = "CLIP"
+    except Exception:
+        pass
+    m.use_backface_culling = False
+    return m
+
+
+def _cards_mesh(name, quads, mat):
+    """quads: list of (4 corners (cm), 4 uvs, rgb). One object, one material."""
+    if not quads:
+        return None
+    V = np.array([c for q in quads for c in q[0]], np.float32)
+    UV = np.array([u for q in quads for u in q[1]], np.float32)
+    C = np.array([q[2] for q in quads for _ in range(4)], np.float32)
+    n = len(quads)
+    F = (np.arange(n)[:, None] * 4 + np.array([0, 1, 2, 3])[None, :]).astype(np.int32)
+    me = bpy.data.meshes.new(name)
+    me.vertices.add(len(V))
+    me.vertices.foreach_set("co", V.ravel())
+    me.loops.add(F.size)
+    me.loops.foreach_set("vertex_index", F.ravel())
+    me.polygons.add(n)
+    me.polygons.foreach_set("loop_start", np.arange(0, F.size, 4, dtype=np.int32))
+    me.polygons.foreach_set("loop_total", np.full(n, 4, dtype=np.int32))
+    me.update()
+    uvl = me.uv_layers.new(name="UVMap")
+    uvl.data.foreach_set("uv", UV[F.ravel()].ravel())
+    a = me.color_attributes.new("col", "FLOAT_COLOR", "POINT")
+    a.data.foreach_set("color", np.concatenate([np.clip(C, 0, 1) ** 2.2, np.ones((len(C), 1), np.float32)], 1).ravel())
+    me.color_attributes.active_color = a
+    me.materials.append(mat)
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    return ob
+
+
+def _game_canopy(P, plant):
+    """Fake a full crown for the game model with cluster cards: a crossed pair of hanging-strand cards
+    along every leafy branchlet, and tufts of leaves along the limbs and their side branches from the
+    base up (the inside and top of the crown, which real branchlets leave bare in a model this coarse).
+    Cards are shaded darker toward the inside of the crown (a baked ambient occlusion), so the crown
+    reads as a mass with depth rather than a mesh of separate leaves."""
+    if plant.get("season") == "winter" or plant.get("dead") or "leaf" not in P:
+        return []
+    shoots = plant["shoots"]
+    allp = np.array([p for s in shoots for p in s["points"]], np.float32)
+    if len(allp) == 0:
+        return []
+    R = float(np.max(np.hypot(allp[:, 0], allp[:, 1]))) or 1.0
+    Htop = float(np.max(allp[:, 2])) or 1.0
+    top = np.array(P["leaf"]["colour_top"], np.float32)
+    if plant.get("season") == "autumn":
+        top = top * (1 - plant.get("season_t", 0)) + np.array(P["leaf"].get("colour_autumn", top), np.float32) * plant.get("season_t", 0)
+
+    def shade(p, inner=1.0):
+        out = min(1.0, math.hypot(p[0], p[1]) / R)
+        hz = min(1.0, max(0.0, p[2] / Htop))
+        # the texture carries the leaf colour; the vertex colour only darkens toward the inside and bottom,
+        # with a little of the species' own tint (top / its brightest channel)
+        tint = 0.75 + 0.25 * top / max(float(np.max(top)), 1e-6)
+        return np.clip(tint * (0.5 + 0.45 * out + 0.2 * hz) * inner, 0, 1)
+
+    def walk(pts, step):
+        pts = np.asarray(pts, np.float32)
+        seg = np.linalg.norm(np.diff(pts, axis=0), axis=1)
+        cum = np.concatenate([[0], np.cumsum(seg)])
+        for s0 in np.arange(0, max(cum[-1] - 1, 0), step):
+            i = int(np.clip(np.searchsorted(cum, s0) - 1, 0, len(seg) - 1))
+            f = (s0 - cum[i]) / max(seg[i], 1e-6)
+            yield pts[i] + (pts[i + 1] - pts[i]) * f, (pts[i + 1] - pts[i]) / max(seg[i], 1e-6)
+
+    rng = random.Random(5)
+    strands, tufts = [], []
+    w, L = GAME_STRAND
+    for s in shoots:
+        if s.get("order") == 9 and s.get("leafy"):  # hanging branchlets: strand cards down their length
+            for p, tg in walk(s["points"], L * 0.95):
+                down = np.array([0, 0, -1.0], np.float32) * 0.7 + tg * 0.3
+                down /= np.linalg.norm(down)
+                radial = np.array([p[0], p[1], 0], np.float32)
+                radial = radial / (np.linalg.norm(radial) + 1e-6)
+                side1 = np.cross(down, radial)
+                side1 /= np.linalg.norm(side1) + 1e-6
+                for side in (side1, radial):
+                    a, b = p - side * w / 2, p + side * w / 2
+                    e = down * L
+                    strands.append(([a, b, b + e, a + e], [(0, 1), (1, 1), (1, 0), (0, 0)], shade(p + e / 2)))
+        elif s.get("order") in (1, 2, 3):  # limbs and side branches: tufts the whole way along
+            for p, tg in walk(s["points"], GAME_TUFT * 0.55):
+                c = shade(p, 0.8)
+                for k in range(3):
+                    ang = k * math.pi / 3 + rng.uniform(0, 0.5)
+                    u = np.array([math.cos(ang), math.sin(ang), rng.uniform(-0.3, 0.3)], np.float32)
+                    u /= np.linalg.norm(u)
+                    v = np.cross(u, np.array([0, 0, 1.0], np.float32))
+                    v = v / (np.linalg.norm(v) + 1e-6) * 0.4 + np.array([0, 0, 1.0], np.float32) * 0.6
+                    v /= np.linalg.norm(v)
+                    h = GAME_TUFT / 2
+                    tufts.append(([p - u * h - v * h, p + u * h - v * h, p + u * h + v * h, p - u * h + v * h],
+                                  [(0, 0), (1, 0), (1, 1), (0, 1)], c))
+    out = Path(__file__).parent / "out" / "cards"
+    obs = []
+    if strands:
+        obs.append(_cards_mesh("cards_strands", strands, _card_material("leaf_strand", _card_texture("strand", out / "strand.png"))))
+    if tufts:
+        obs.append(_cards_mesh("cards_tufts", tufts, _card_material("leaf_tuft", _card_texture("tuft", out / "tuft.png"))))
+    return [o for o in obs if o]
+
+
 def _join(obs, name):
     bpy.ops.object.select_all(action="DESELECT")
     for ob in obs:
@@ -693,7 +872,7 @@ def _join(obs, name):
     return ob
 
 
-def export_glb(path):
+def export_glb(path, P=None, plant=None):
     """Save the plant as a glTF binary for game engines (Godot): metres, y up (the exporter turns
     Blender's z-up into glTF's y-up). The engine works in centimetres, so the plant is scaled by
     0.01 for the export and put back afterwards. Leaves are kept in bulk as simple diamonds
@@ -702,9 +881,10 @@ def export_glb(path):
     if not obs:
         return
     stem = Path(str(path)).stem
+    cards = _game_canopy(P, plant) if P is not None and plant is not None else []
     leaves = [ob for ob in obs if ob.name.startswith("leaves")]
     rest = [ob for ob in obs if ob not in leaves]
-    parts = []
+    parts = list(cards)
     if leaves:
         _game_leaves(leaves)
         parts.append(_join(leaves, stem + "_leaves"))
@@ -731,7 +911,7 @@ def build_and_render(P, plant, out_exr, res=1024, samples=48, seed=7, glb=None):
     build_subject(P, plant, rng)
     _camera_light_render(P, out_exr)
     if glb:  # after the render: the export joins the meshes, which would change the render's part ids
-        export_glb(glb)
+        export_glb(glb, P, plant)
 
 
 def build_and_export(P, plant, glb, seed=7):
@@ -739,7 +919,7 @@ def build_and_export(P, plant, glb, seed=7):
     rng = random.Random(seed * 101 + int(plant["day"]))
     bpy.ops.wm.read_factory_settings(use_empty=True)
     build_subject(P, plant, rng)
-    export_glb(glb)
+    export_glb(glb, P, plant)
     return {"objects": len(bpy.data.objects)}
 
 
