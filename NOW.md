@@ -2,7 +2,7 @@
 
 The quick read. Read this first; open the longer notes only for the part your work touches.
 
-Updated: 9 Dec 2026 (five towns, third pass)
+Updated: 10 Dec 2026 (every town set)
 
 ## Goal
 
@@ -26,6 +26,8 @@ When one is done, record it in README.md (or `art-process-plan.md`) and bring th
 1. Move `plants.js` onto `core.js`'s shared helpers, checked pixel for pixel with `contact-sheet.py --compare`.
 2. Move `garden.js` onto `core.js` the same way.
 3. The owner picks the next art (candidates in `art-process-plan.md` section 6: plant decline and abandoned greenhouses, corridor floors, moving other game art over, a new subject).
+
+Done 10 Dec 2026: RPG wireframes section 17, the owner's notes on every remaining town (`wireframes-rpg/towns4.js`): the Capital (concentric walls, castle, tall ornate houses, squares with stalls under the arcades and flats above, museum and university at cathedral scale without religious form, parks, the always-open board) seen from above and at street level; Coldspot redone like Al-Khazneh at Petra with a plan of the entry (1 in, 5 right, 2 forward, 3 left); Good Road as a run-down, well-insulated fishing village; Crystal as A-frames; Acorn's root doors on the tree; ten Research Station domes joined on the ground; the wagon's hanging step, taller walls and deeper roof; Bird's cliff (ladders up, one down to the water, outside paths, puffins, bonsai pines). All town cards in section 14 now show the owner's choices.
 
 Done 9 Dec 2026 (later): RPG wireframes section 16, five towns third pass (owner's notes on the second pass): a reusable seaworthy ship (`ship()` in `wireframes-rpg/towns3.js`: keel, rudder, planked hull, copper bottom, two masts, rigging) and Tidal as that ship lived in on stilts; Cotyledon's hanging gardens; Basket's farmhouses far apart (wraparound porches, arches between posts, rocking chairs, gable windows) and its false-front store street, prairie-dog holes removed; Ruby in a blown-out volcanic cone (ledges, lava-tube slides, stalactites, mine mouth at the floor, a hidden tube to the deep mines); Coldspot carved into the glacier (blast zone, dogleg entrances, light shafts). Section 14's cards show these as a third pass. Previews in `wireframes-rpg/previews/`.
 
