@@ -150,35 +150,53 @@ function iceFacade(x,y,w,h,o={}){ // carved temple front, shallow relief; y = ba
  // light caught in the ice: a glow round the door
  s+=`<ellipse cx="${x+w/2}" cy="${y-lo*.3}" rx="${w*.3}" ry="${lo*.3}" fill="#fff6c8" opacity=".14"/>`;
  return s}
-function coldspotPetra(){
- let s=`<defs><linearGradient id="p4sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8b8e0"/><stop offset="1" stop-color="#f4d8d0"/></linearGradient><linearGradient id="p4ice" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7ab0d4"/><stop offset=".5" stop-color="#a8d4ec"/><stop offset="1" stop-color="#6aa0c8"/></linearGradient></defs>`;
- s+=`<rect width="960" height="600" fill="url(#p4sky)"/><path d="M0,70 Q120,50 260,64 Q420,40 600,58 Q780,44 960,62 L960,470 L0,470 Z" fill="url(#p4ice)"/>`;
- s+=`<path d="M0,70 Q120,50 260,64 Q420,40 600,58 Q780,44 960,62 L960,80 Q780,62 600,76 Q420,58 260,82 Q120,68 0,88 Z" fill="#fff"/>`;
- for(let k=0;k<40;k++){const x=R4(k,50)*960;s+=`<path d="M${T3(x)},${T3(80+R4(k,51)*40)} q${T3(R4(k,52)*10-5)},140 ${T3(R4(k,53)*8-4)},${T3(200+R4(k,54)*150)}" fill="none" stroke="#fff" stroke-width="${T3(.6+R4(k,55)*1.4)}" opacity=".35"/>`}
- // the great front, and two smaller ones carved higher and lower
- s+=iceFacade(330,430,250,320,{cols:6})+iceFacade(640,300,120,150,{cols:2,upper:false})+iceFacade(800,430,120,150,{cols:4,upper:false});
- s+=`<path d="M640,300 L620,330 L640,360 L626,400 L650,430" fill="none" stroke="#e4f2fa" stroke-width="10" stroke-linejoin="round"/>`+[0,1,2,3,4,5,6].map(k=>`<line x1="${618+(k%2)*10}" y1="${308+k*18}" x2="${642+(k%2)*10}" y2="${308+k*18}" stroke="#8ab8d8"/>`).join('');// steps cut down the ice
- // the blast zone: broken fronts, fallen columns, grime
- s+=`<path d="M0,80 L210,70 L240,180 L200,300 L240,470 L0,470 Z" fill="#8a90a8"/><path d="M20,110 L190,100 L210,200 L180,300 L210,460 L20,460 Z" fill="#6a6078" opacity=".6"/>`;
- s+=[[50,330,'#c4e0f0'],[110,330,'#b4d0e0'],[160,330,'#c4e0f0']].map(([x,y,c],i)=>`<rect x="${x}" y="${y-(60+i*30)}" width="18" height="${60+i*30}" fill="${c}"/><polygon points="${x},${y-(60+i*30)} ${x+18},${y-(70+i*30)} ${x+18},${y-(60+i*30)}" fill="#e4f2fa"/>`).join('')+`<rect x="40" y="200" width="150" height="14" fill="#c4e0f0" transform="rotate(-8 110 207)"/>`;
- s+=[[60,450,40,12,10],[150,440,50,12,-14],[100,400,30,10,30]].map(([x,y,w,h,r])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="#b4d0e0" transform="rotate(${r} ${x} ${y})"/>`).join('');
- s+=`<path d="M246,70 Q262,280 248,470" fill="none" stroke="#c03a3a" stroke-width="2.4" stroke-dasharray="9 6"/>`+lab(150,60,'blast radius',{s:13,c:'#8a1a1a'});
- // snow in front, people, a sled
- s+=`<rect y="470" width="960" height="130" fill="#eef4f8"/><path d="M0,470 Q480,462 960,470" fill="none" stroke="#c8dce8" stroke-width="3"/>`;
- s+=person(400,478,1,'#3f6a8a')+person(520,486,1,'#c8503a',{wave:1})+person(835,470,.9,'#4a8a4a');
- // the entry in plan: one step in, 5 right, 2 forward, 3 left, the room
- const ox=40,oy=592,t=17;let pl=`<rect x="${ox-10}" y="${oy-140}" width="250" height="150" rx="6" fill="#fff" opacity=".92" stroke="#8ab"/>`;
- pl+=lab(ox,oy-122,'Plan of every entry (1 square = 1 step)',{s:11});
- // ice behind the face, the face line, the room
- pl+=`<rect x="${ox}" y="${oy-112}" width="${13*t}" height="${6*t}" fill="#cfe6f4"/><line x1="${ox}" y1="${oy-112+6*t}" x2="${ox+13*t}" y2="${oy-112+6*t}" stroke="#2a6a9a" stroke-width="2.5"/>`;
- for(let i=0;i<=13;i++)pl+=`<line x1="${ox+i*t}" y1="${oy-112}" x2="${ox+i*t}" y2="${oy-112+6*t}" stroke="#fff" stroke-width=".8"/>`;for(let j=0;j<=6;j++)pl+=`<line x1="${ox}" y1="${oy-112+j*t}" x2="${ox+13*t}" y2="${oy-112+j*t}" stroke="#fff" stroke-width=".8"/>`;
- const D=[1,5],cell=(i,j)=>[ox+(i+.5)*t,oy-112+(j+.5)*t];// door at column 1, row 5 (the row against the face)
- const path=[[1,5]];for(let k=1;k<=5;k++)path.push([1+k,5]);path.push([6,4],[6,3]);for(let k=1;k<=3;k++)path.push([6-k,3]);
- pl+=`<rect x="${ox+1*t}" y="${oy-112+t*.5}" width="${5*t}" height="${2.5*t}" fill="#f4dca8" stroke="#b88a5a"/>`;
- pl+=`<polyline points="${cell(1,6.1).join(',')} ${path.map(([i,j])=>cell(i,j).join(',')).join(' ')} ${cell(3,2.2).join(',')}" fill="none" stroke="#c8503a" stroke-width="2.5" stroke-linejoin="round"/>`;
- path.forEach(([i,j],k)=>{const[x,y]=cell(i,j);pl+=`<circle cx="${x}" cy="${y}" r="5.5" fill="#fff" stroke="#c8503a"/><text x="${x}" y="${y+3}" font-size="7.5" font-family="system-ui" text-anchor="middle" fill="#8a1a1a">${k+1}</text>`});
- pl+=`<rect x="${ox+t*.6}" y="${oy-112+6*t-3}" width="${t*.8}" height="6" fill="#3f6a8a"/>`+lab(ox+t*1.3,oy-112+t*1.5,'the room',{s:10})+lab(ox+7.2*t,oy-112+5.1*t,'1 in, 5 right,',{s:9})+lab(ox+7.2*t,oy-112+5.9*t,'2 forward, 3 left',{s:9});
- s+=pl+lab(560,520,'carved into the face, not tunnelled: rooms sit a few steps behind it',{s:12});
+function coldspotPetra(){ // one great front carved into the glacier, like Al-Khazneh but taller; blown out on the left a third of the way up
+ let s=`<defs><linearGradient id="p4sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#a8b8e0"/><stop offset="1" stop-color="#f4d8d0"/></linearGradient><linearGradient id="p4ice" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#6aa0c8"/><stop offset=".5" stop-color="#9ccce6"/><stop offset="1" stop-color="#6aa0c8"/></linearGradient></defs>`;
+ s+=`<rect width="960" height="600" fill="url(#p4sky)"/><path d="M0,30 Q240,14 480,26 Q720,12 960,28 L960,570 L0,570 Z" fill="url(#p4ice)"/><path d="M0,30 Q240,14 480,26 Q720,12 960,28 L960,40 Q720,26 480,40 Q240,28 0,44 Z" fill="#fff"/>`;
+ for(let k=0;k<30;k++){const x=R4(k,50)*960;s+=`<path d="M${T3(x)},${T3(44+R4(k,51)*20)} q${T3(R4(k,52)*10-5)},160 ${T3(R4(k,53)*8-4)},${T3(260+R4(k,54)*200)}" fill="none" stroke="#fff" stroke-width="${T3(.6+R4(k,55)*1.2)}" opacity=".3"/>`}
+ const X0=60,X1=700,G=570,W=X1-X0,c='#e8f4fb',mid='#c8e2f2',dk='#86b4d4',lit='#ffd98a';
+ const L=(x,y,w,h,o={})=>`<rect x="${x-1.5}" y="${y-1.5}" width="${w+3}" height="${h+3}" fill="${dk}"/><rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${o.dark?'#2a4a6a':lit}"/>`+(o.arch?`<path d="M${x-1.5},${y} A${(w+3)/2},${(w+3)/2} 0 0 1 ${x+w+1.5},${y} Z" fill="${dk}"/><path d="M${x},${y} A${w/2},${w/2} 0 0 1 ${x+w},${y} Z" fill="${o.dark?'#2a4a6a':lit}"/>`:'')+`<line x1="${x+w/2}" y1="${y-(o.arch?w/2:0)}" x2="${x+w/2}" y2="${y+h}" stroke="${dk}" stroke-width="1.2"/>`;
+ const balc=(x,y,w)=>`<rect x="${x-6}" y="${y}" width="${w+12}" height="5" fill="${c}" stroke="${dk}" stroke-width=".8"/>`+Array.from({length:Math.floor((w+8)/7)},(_,k)=>`<rect x="${x-4+k*7}" y="${y-14}" width="3" height="14" fill="${c}"/>`).join('')+`<rect x="${x-6}" y="${y-16}" width="${w+12}" height="3" fill="${c}" stroke="${dk}" stroke-width=".6"/>`;
+ // the carved-back recess, then the whole face
+ s+=`<rect x="${X0-24}" y="40" width="${W+48}" height="${G-40}" fill="${dk}" opacity=".6"/><rect x="${X0}" y="58" width="${W}" height="${G-58}" fill="${mid}"/>`;
+ // ground storey: eight columns, the great doors in the middle, tall windows in the side bays
+ const gy=380;for(let k=0;k<8;k++){const cx=X0+W*(k+.5)/8;s+=`<rect x="${cx-12}" y="${gy+14}" width="24" height="${G-gy-14}" fill="${c}"/><rect x="${cx+3}" y="${gy+14}" width="9" height="${G-gy-14}" fill="${dk}" opacity=".45"/><rect x="${cx-17}" y="${gy+8}" width="34" height="8" fill="${c}"/><path d="M${cx-17},${gy+8} q-6,-6 0,-10 M${cx+17},${gy+8} q6,-6 0,-10" fill="none" stroke="${c}" stroke-width="3"/><rect x="${cx-16}" y="${G-8}" width="32" height="8" fill="${c}"/>`}
+ for(const b of [1,2,5,6])s+=L(X0+W*b/8+16,gy+50,W/8-32,110,{arch:true});
+ const dx=X0+W*3/8+14,dw=W/4-28;s+=`<path d="M${dx-10},${G} V${gy+70} A${dw/2+10},${dw/2+10} 0 0 1 ${dx+dw+10},${gy+70} V${G} Z" fill="${dk}"/><path d="M${dx},${G} V${gy+70} A${dw/2},${dw/2} 0 0 1 ${dx+dw},${gy+70} V${G} Z" fill="#3f5a78"/>`;
+ s+=`<path d="M${dx+6},${gy+70} A${dw/2-6},${dw/2-6} 0 0 1 ${dx+dw-6},${gy+70} Z" fill="${lit}"/>`+[1,2,3].map(k=>`<line x1="${dx+dw/2}" y1="${gy+70}" x2="${T3(dx+dw/2+(dw/2-6)*Math.cos(Math.PI*(1+k/4)))}" y2="${T3(gy+70+(dw/2-6)*Math.sin(Math.PI*(1+k/4)))}" stroke="${dk}" stroke-width="1.5"/>`).join('');
+ s+=`<line x1="${dx+dw/2}" y1="${gy+72}" x2="${dx+dw/2}" y2="${G}" stroke="#2a3a52" stroke-width="3"/>`+[0,1].map(k=>`<rect x="${dx+8+k*dw/2}" y="${gy+86}" width="${dw/2-16}" height="${G-gy-100}" fill="none" stroke="#5a7a98" stroke-width="2"/>`).join('')+`<circle cx="${dx+dw/2-8}" cy="${G-70}" r="3" fill="#e6b54a"/><circle cx="${dx+dw/2+8}" cy="${G-70}" r="3" fill="#e6b54a"/>`;
+ s+=`<rect x="${X0-10}" y="${gy-6}" width="${W+20}" height="20" fill="${c}" stroke="${dk}"/>`+Array.from({length:40},(_,k)=>`<rect x="${X0-8+k*16.4}" y="${gy+8}" width="8" height="5" fill="${dk}" opacity=".5"/>`).join('');
+ // three storeys of windows and balconies between pilasters (homes and shared rooms behind them)
+ const rows=[[300,'home'],[240,'shared'],[180,'home']];
+ rows.forEach(([ry,kind],r)=>{s+=`<rect x="${X0}" y="${ry+50}" width="${W}" height="8" fill="${c}"/>`;
+  for(let k=0;k<=8;k++)s+=`<rect x="${X0+W*k/8-5}" y="${ry-10}" width="10" height="68" fill="${c}"/>`;
+  for(let k=0;k<8;k++){const bx=X0+W*k/8+18,bw=W/8-36;if(kind=='shared'&&(k==3||k==4)){if(k==3)s+=L(X0+W*3/8+14,ry-4,W/4-28,46,{arch:true})+balc(X0+W*3/8+14,ry+48,W/4-28);continue}
+   s+=L(bx,ry+4,bw,38,{arch:r!=1,dark:R4(k,r+60)<.25});if((k+r)%2==0)s+=balc(bx,ry+46,bw)}});
+ s+=`<polygon points="${X0+W*.32},${gy-6} ${X0+W*.5},${gy-34} ${X0+W*.68},${gy-6}" fill="${c}" stroke="${dk}" stroke-width="2"/><circle cx="${X0+W*.5}" cy="${gy-16}" r="8" fill="${lit}" stroke="${dk}" stroke-width="2"/>`;
+ // the crown: broken pediments on each side, a round kiosk (tholos) in the middle with a carved urn
+ const ty=160;[[X0,X0+W*.32],[X0+W*.68,X1]].forEach(([a,b],i)=>{s+=`<rect x="${a}" y="${ty-70}" width="${b-a}" height="70" fill="${mid}"/>`+[0,1,2].map(k=>`<rect x="${T3(a+(b-a)*(.1+k*.36))}" y="${ty-66}" width="14" height="66" fill="${c}"/>`).join('')+L(a+(b-a)*.25,ty-56,24,34,{arch:true})+L(a+(b-a)*.6,ty-56,24,34,{arch:true});
+  s+=`<polygon points="${i?a:a-8},${ty-70} ${i?a:b},${ty-70-(i?28:0)} ${i?b+8:b},${ty-70-(i?0:28)}" fill="${c}" stroke="${dk}" stroke-width="2"/>`});
+ const tx=X0+W/2,tw=W*.26;s+=`<rect x="${tx-tw/2}" y="${ty-74}" width="${tw}" height="74" fill="${mid}"/>`+[-.4,-.15,.15,.4].map(f=>`<rect x="${T3(tx+tw*f-7)}" y="${ty-70}" width="14" height="70" fill="${c}"/>`).join('')+L(tx-14,ty-58,28,40,{arch:true})+`<path d="M${tx-tw*.58},${ty-74} Q${tx},${ty-112} ${tx+tw*.58},${ty-74} Z" fill="${c}" stroke="${dk}" stroke-width="2"/><rect x="${tx-5}" y="${ty-122}" width="10" height="16" fill="${c}"/><ellipse cx="${tx}" cy="${ty-124}" rx="10" ry="7" fill="${c}" stroke="${dk}"/>`;
+ // the blown-out section: left side, a third of the way up; a broken home open to the air, grime, cracks, ice fallen below
+ const hole=`M${X0-24},330 L${X0+40},318 L${X0+70},334 L${X0+120},322 L${X0+150},346 L${X0+176},340 L${X0+190},372 L${X0+168},398 L${X0+186},430 L${X0+140},446 L${X0+96},436 L${X0+60},452 L${X0+20},440 L${X0-24},448 Z`;
+ s+=`<path d="${hole}" fill="none" stroke="#6a6078" stroke-width="22" stroke-linejoin="round" opacity=".35"/><path d="${hole}" fill="#1e2a3a"/>`;
+ s+=`<path d="M${X0-10},412 L${X0+150},404 L${X0+150},412 L${X0-10},420 Z" fill="#8ab0c8"/><path d="M${X0+20},404 l30,-22 l26,4 l-6,18 Z" fill="#5a3a3a" opacity=".8"/><rect x="${X0+96}" y="380" width="30" height="24" fill="#3a4a5a"/><path d="M${X0+30},360 l20,14 l-8,20 l16,10" fill="none" stroke="#c8e2f2" stroke-width="2"/>`;
+ [[X0+188,372,60,-20],[X0+176,340,48,-40],[X0+186,430,52,20],[X0+40,318,40,-70],[X0+120,322,44,-60],[X0+150,446,40,40]].forEach(([x,y,l,a])=>s+=`<line x1="${x}" y1="${y}" x2="${T3(x+l*Math.cos(a/57.3))}" y2="${T3(y+l*Math.sin(a/57.3))}" stroke="#4a6a8a" stroke-width="1.6"/>`);
+ s+=[[X0+20,560,40,14,12],[X0+90,556,30,12,-20],[X0+150,562,46,12,8],[X0+60,548,22,10,40]].map(([x,y,w,h,r])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="#b4d0e0" stroke="${dk}" transform="rotate(${r} ${x} ${y})"/>`).join('');
+ // snow, steps up to the doors, people, light caught in the ice
+ s+=`<rect y="${G}" width="960" height="${600-G}" fill="#eef4f8"/>`+[0,1,2].map(k=>`<rect x="${dx-30-k*14}" y="${G+k*8}" width="${dw+60+k*28}" height="8" fill="${c}" stroke="${dk}" stroke-width=".8"/>`).join('');
+ s+=person(dx-60,596,1,'#3f6a8a')+person(dx+dw+50,594,1,'#c8503a',{wave:1})+`<ellipse cx="${dx+dw/2}" cy="${G-80}" rx="${dw}" ry="100" fill="#fff6c8" opacity=".1"/>`;
+ // insets: the ground-floor plan and a section through the face
+ const ix=724,iy=70,iw=220;let p=`<rect x="${ix-8}" y="${iy-22}" width="${iw+16}" height="190" rx="6" fill="#fff" opacity=".93" stroke="#8ab"/>`+lab(ix,iy-6,'Ground floor (plan)',{s:11});
+ const py=iy+6,ph=130;p+=`<rect x="${ix}" y="${py}" width="${iw}" height="${ph}" fill="#cfe6f4"/><rect x="${ix+70}" y="${py+8}" width="80" height="${ph-8}" fill="#f4e4c0"/>`+lab(ix+110,py+70,'great hall',{s:10,a:'middle'});
+ [[ix+8,'left stairs'],[ix+iw-58,'right stairs']].forEach(([x,t])=>{p+=`<rect x="${x}" y="${py+8}" width="50" height="46" fill="#2a3442"/>`+Array.from({length:7},(_,k)=>`<line x1="${x+2}" y1="${py+12+k*6}" x2="${x+48}" y2="${py+12+k*6}" stroke="#4a5a6a"/>`).join('')+lab(x+25,py+66,t,{s:9,a:'middle'})});
+ p+=`<path d="M${ix+70},${py+30} H${ix+58} M${ix+150},${py+30} H${ix+162}" stroke="#c8503a" stroke-width="2"/><line x1="${ix}" y1="${py+ph}" x2="${ix+iw}" y2="${py+ph}" stroke="#2a6a9a" stroke-width="4"/><rect x="${ix+92}" y="${py+ph-3}" width="36" height="6" fill="#3f5a78"/>`+lab(ix+110,py+ph+14,'the face; great doors',{s:9,a:'middle'});
+ const sy=iy+196;p+=`<rect x="${ix-8}" y="${sy-22}" width="${iw+16}" height="196" rx="6" fill="#fff" opacity=".93" stroke="#8ab"/>`+lab(ix,sy-6,'Section (front on the left)',{s:11});
+ const fh=26;p+=`<rect x="${ix}" y="${sy}" width="14" height="${fh*5}" fill="#86b4d4"/>`;
+ for(let f=0;f<5;f++){const y=sy+f*fh;if(f==4){p+=`<rect x="${ix+14}" y="${y}" width="${iw-14}" height="${fh}" fill="#f4e4c0"/>`+lab(ix+80,y+17,'great hall',{s:9})}
+  else{p+=`<rect x="${ix+14}" y="${y+2}" width="120" height="${fh-4}" fill="${f==2?'#e8d0f0':'#f4dca8'}"/><rect x="${ix+4}" y="${y+7}" width="10" height="11" fill="${lit}"/><rect x="${ix+138}" y="${y+2}" width="${iw-138}" height="${fh-4}" fill="#2a3442"/><line x1="${ix+142}" y1="${y+fh-3}" x2="${ix+iw-4}" y2="${y+3}" stroke="#4a5a6a" stroke-width="2"/>`+lab(ix+20,y+17,f==2?'shared room':'home',{s:9})}}
+ p+=lab(ix+178,sy+fh*5+14,'stairs: dark until lit',{s:9,a:'middle'});
+ s+=p;
  return s}
 
 /* ================= Good Road: a run-down fishing village ================= */
@@ -254,19 +272,34 @@ function crystalScene(){
  return s}
 
 /* ================= Acorn: root doors on the tree ================= */
-function acornScene(){
- const st=acornStair(120,132,40,22,40,2.2,40,1.2);
- let s=`<rect width="240" height="150" fill="#cfe2ea"/><rect x="0" y="136" width="240" height="14" fill="#4a5a30"/><ellipse cx="120" cy="18" rx="116" ry="22" fill="#2f5a26"/><ellipse cx="80" cy="10" rx="60" ry="14" fill="#3f6a2e"/><ellipse cx="170" cy="12" rx="62" ry="15" fill="#4a7a34"/>`+st.back;
- // the buttress roots: two great roots flare from the trunk, and the homes' doors are carved into them
+function acornScene(){ // card units (240 x 150), scaled 4x. The platform rings the trunk; the stair rises through a hatch in it
+ const PY=46,PRX=64,PRY=14,dA=2.2*6.283/40,a0=1.2,dy=(132-PY)/40;
+ const low=acornStair(120,132,PY+dy*5,22,40,2.2*35/40,35,a0); // the 35 steps below the platform
+ const top=acornStair(120,PY+dy*5,PY,22,40,2.2*5/40,5,a0+35*dA); // the last 5, coming up through the hatch
+ const E=(a,r=1,dy0=0)=>[T3(120+PRX*r*Math.cos(a)),T3(PY+dy0+PRY*r*Math.sin(a))];
+ let s=`<rect width="240" height="150" fill="#cfe2ea"/><rect x="0" y="136" width="240" height="14" fill="#4a5a30"/><ellipse cx="120" cy="14" rx="118" ry="24" fill="#2f5a26"/><ellipse cx="78" cy="8" rx="62" ry="15" fill="#3f6a2e"/><ellipse cx="168" cy="10" rx="64" ry="16" fill="#4a7a34"/>`+low.back;
+ // the buttress roots with doors against the trunk
  const root=(f)=>{const X=v=>T3(120+f*v);return `<path d="M${X(20)},70 Q${X(26)},110 ${X(50)},124 Q${X(76)},136 ${X(110)},142 L${X(112)},146 L${X(20)},146 Z" fill="#5a3420"/><path d="M${X(22)},80 Q${X(30)},114 ${X(56)},128 Q${X(80)},138 ${X(108)},143" fill="none" stroke="#7a4a2a" stroke-width="1.5"/>`+[0,1,2].map(k=>`<path d="M${X(24+k*4)},${92+k*12} Q${X(40+k*10)},${124+k*4} ${X(70+k*12)},${140}" fill="none" stroke="#2e1a0c" stroke-width=".7" opacity=".55"/>`).join('')};
- s+=root(-1)+root(1);
- s+=`<path d="M98,142 Q90,146 62,148 L62,150 L178,150 L178,148 Q150,146 142,140 Z" fill="#7a4a2a"/>`;
- s+=`<rect x="98" y="20" width="44" height="124" fill="url(#t2Bark)"/>`+[104,111,118,127,134].map((x,i)=>`<path d="M${x},22 Q${x+(i%2?3:-3)},80 ${x},140" fill="none" stroke="#2e1a0c" stroke-width=".9" opacity=".55"/>`).join('');
- // doors in the roots, right against the trunk, with a lantern and a round window above each
- [[-1,62],[1,62]].forEach(([f])=>{const dx=120+f*44-8;s+=`<path d="M${dx-3},143 V128 A11,11 0 0 1 ${dx+19},128 V143 Z" fill="#2a160c"/>`+door(dx,124,16,19,'#8a5a30',{arch:true,win:'#ffd98a',planks:3,nostep:true})+`<rect x="${dx-3}" y="143" width="22" height="2" fill="#7a6a50"/><circle cx="${120+f*34}" cy="112" r="3.2" fill="#ffd98a" stroke="#3a2010" stroke-width="1"/><line x1="${dx+(f>0?20:-4)}" y1="122" x2="${dx+(f>0?20:-4)}" y2="128" stroke="#333"/><circle cx="${dx+(f>0?20:-4)}" cy="130" r="2" fill="#ffc060"/>`});
- s+=st.front;
- s+=`<ellipse cx="120" cy="40" rx="52" ry="11" fill="#6a4428"/><ellipse cx="120" cy="37" rx="52" ry="11" fill="#b88a52"/><path d="M68,37 A52,11 0 0 0 172,37" fill="none" stroke="#5a3a1c" stroke-width="1.4"/>`;
- s+=[[56,8,'#8a5a3a'],[150,6,'#7a4a30']].map(([x,y,wc])=>`<rect x="${x}" y="${y+6}" width="36" height="22" fill="${wc}"/><rect x="${x+28}" y="${y+6}" width="8" height="22" fill="#000" opacity=".18"/><path d="M${x-4},${y+8} Q${x+18},${y-10} ${x+40},${y+8} Z" fill="#4a7a34"/>`+door(x+5,y+12,10,16,'#5a3018',{arch:true,win:'#ffd98a',planks:2,nostep:true})+`<circle cx="${x+27}" cy="${y+16}" r="3.4" fill="#ffd98a" stroke="#3a2010" stroke-width="1"/>`).join('');
+ s+=root(-1)+root(1)+`<path d="M98,142 Q90,146 62,148 L62,150 L178,150 L178,148 Q150,146 142,140 Z" fill="#7a4a2a"/>`;
+ s+=`<rect x="98" y="${PY}" width="44" height="${144-PY}" fill="url(#t2Bark)"/>`+[104,111,118,127,134].map((x,i)=>`<path d="M${x},${PY+2} Q${x+(i%2?3:-3)},90 ${x},140" fill="none" stroke="#2e1a0c" stroke-width=".9" opacity=".55"/>`).join('');
+ [[-1],[1]].forEach(([f])=>{const dx=120+f*44-8;s+=`<path d="M${dx-3},143 V128 A11,11 0 0 1 ${dx+19},128 V143 Z" fill="#2a160c"/>`+door(dx,124,16,19,'#8a5a30',{arch:true,win:'#ffd98a',planks:3,nostep:true})+`<rect x="${dx-3}" y="143" width="22" height="2" fill="#7a6a50"/><circle cx="${120+f*34}" cy="112" r="3.2" fill="#ffd98a" stroke="#3a2010" stroke-width="1"/><line x1="${dx+(f>0?20:-4)}" y1="122" x2="${dx+(f>0?20:-4)}" y2="128" stroke="#333"/><circle cx="${dx+(f>0?20:-4)}" cy="130" r="2" fill="#ffc060"/>`});
+ s+=low.front;
+ // the platform: rim (thickness), deck boards, joists underneath, the trunk through its middle
+ s+=`<path d="M${E(0).join(',')} A${PRX},${PRY} 0 0 1 ${E(Math.PI).join(',')} L${E(Math.PI,1,4).join(',')} A${PRX},${PRY} 0 0 0 ${E(0,1,4).join(',')} Z" fill="#6a4428"/><ellipse cx="120" cy="${PY}" rx="${PRX}" ry="${PRY}" fill="#b88a52"/>`;
+ for(let k=-5;k<=5;k++){const x=120+k*11,h=PRY*Math.sqrt(Math.max(0,1-((x-120)/PRX)**2));s+=`<line x1="${x}" y1="${T3(PY-h)}" x2="${x}" y2="${T3(PY+h)}" stroke="#9a6e3e" stroke-width=".6"/>`}
+ for(let k=0;k<6;k++){const a=Math.PI*(k+.5)/6,[x,y]=E(a,1,4);s+=`<line x1="${x}" y1="${y}" x2="${T3(120+(x-120)*.4)}" y2="${T3(y+14)}" stroke="#4a3018" stroke-width="1.6"/>`}// brackets under the rim to the trunk
+ // the hatch where the stair arrives (front left), and the railing on the back half of the rim
+ const ha=a0+35*dA;s+=`<path d="M${E(ha-.32,.3).join(',')} L${E(ha-.32,.66).join(',')} L${E(ha+.22,.66).join(',')} L${E(ha+.22,.3).join(',')} Z" fill="#2e1e10"/>`;
+ const rail=(a1,a2)=>{let p=[],posts='';for(let a=a1;a<=a2+1e-6;a+=(a2-a1)/Math.max(2,Math.round((a2-a1)/.26))){const[x,y]=E(a);p.push(`${x},${T3(+y-9)}`);posts+=`<line x1="${x}" y1="${y}" x2="${x}" y2="${T3(+y-9)}" stroke="#4a3018" stroke-width="1.1"/>`}return posts+`<polyline points="${p.join(' ')}" fill="none" stroke="#5a3a1c" stroke-width="1.6"/><polyline points="${p.join(' ')}" fill="none" stroke="#d8a86a" stroke-width=".6"/>`};
+ s+=rail(Math.PI,2*Math.PI);
+ s+=top.back+top.front;
+ // the trunk carries on up through the deck into the canopy
+ s+=`<rect x="98" y="0" width="44" height="${PY}" fill="url(#t2Bark)"/><ellipse cx="120" cy="${PY}" rx="22" ry="5" fill="#3a2414" opacity=".5"/>`+[104,111,118,127,134].map((x,i)=>`<path d="M${x},0 Q${x+(i%2?2:-2)},20 ${x},${PY}" fill="none" stroke="#2e1a0c" stroke-width=".9" opacity=".55"/>`).join('');
+ s+=`<ellipse cx="120" cy="2" rx="80" ry="10" fill="#3f6a2e"/>`;
+ // the canopy houses stand on the deck, left and right of the trunk
+ [[62,'#8a5a3a'],[146,'#7a4a30']].forEach(([x,wc])=>{const y=PY+4;s+=`<rect x="${x}" y="${y-26}" width="32" height="26" fill="${wc}"/><rect x="${x+25}" y="${y-26}" width="7" height="26" fill="#000" opacity=".18"/><path d="M${x-4},${y-24} Q${x+16},${y-42} ${x+36},${y-24} Z" fill="#4a7a34"/>`+door(x+4,y-19,10,19,'#5a3018',{arch:true,win:'#ffd98a',planks:2,nostep:true})+`<circle cx="${x+24}" cy="${y-15}" r="3.4" fill="#ffd98a" stroke="#3a2010" stroke-width="1"/>`});
+ // front railing, with a gap where the stair comes up through the hatch; the stair's handrail turns into it
+ s+=rail(0,ha-.42)+rail(ha+.3,Math.PI);
  return `<g transform="scale(4)">${s}</g>`}
 
 /* ================= Research Station: ten domes joined on the ground ================= */
@@ -306,7 +339,7 @@ function wagonScene(){
  s+=`<polygon points="${back.slice(7,10).map(p=>p.map(T3).join(',')).join(' ')} ${front.slice(7,10).reverse().map(p=>p.map(T3).join(',')).join(' ')}" fill="#fff" opacity=".35"/>`;
  for(let k=1;k<7;k++){const x=X0-10+(X1-X0+20)*k/7;s+=`<polyline points="${arch(x,WT+4).slice(0,9).map(p=>p.map(T3).join(',')).join(' ')}" fill="none" stroke="#a8946a" stroke-width="2"/>`}
  // the body: side wall (now taller, rising into the roof's space) and the front end wall
- s+=`<polygon points="${X1},${FL} ${X1+dx},${FL+dy} ${X1+dx},${WT+dy} ${X1},${WT}" fill="${c}"/><polygon points="${X1},${FL} ${X1+dx},${FL+dy} ${X1+dx},${WT+dy} ${X1},${WT}" fill="#000" opacity=".22"/>`+win(X1+20,WT+28,24,30,true)+`<polygon points="${X1},${WT} ${X1+dx},${WT+dy} ${X1+dx},${WT+dy+8} ${X1},${WT+8}" fill="#e6b54a"/>`;
+ s+=`<polygon points="${X1},${FL} ${X1+dx},${FL+dy} ${X1+dx},${WT+dy} ${X1},${WT}" fill="${c}"/><polygon points="${X1},${FL} ${X1+dx},${FL+dy} ${X1+dx},${WT+dy} ${X1},${WT}" fill="#000" opacity=".22"/>`+`<g transform="matrix(1,${T3(dy/dx,3)},0,1,0,${T3(-dy/dx*X1,1)})">${win(X1+22,WT+40,26,34,true)}<rect x="${X1+19}" y="${WT+76}" width="32" height="6" fill="#8a5a3a"/></g>`+`<polygon points="${X1},${WT} ${X1+dx},${WT+dy} ${X1+dx},${WT+dy+8} ${X1},${WT+8}" fill="#e6b54a"/>`;
  s+=`<rect x="${X0}" y="${WT}" width="${X1-X0}" height="${FL-WT}" fill="${c}"/><rect x="${X0}" y="${WT}" width="${X1-X0}" height="10" fill="#e6b54a"/><rect x="${X0}" y="${FL-12}" width="${X1-X0}" height="12" fill="#7a2a1e"/>`;
  for(let k=1;k<12;k++)s+=`<line x1="${X0+k*(X1-X0)/12}" y1="${WT+10}" x2="${X0+k*(X1-X0)/12}" y2="${FL-12}" stroke="#000" stroke-opacity=".1"/>`;
  // the front of the roof overhangs the end wall: its arch edge, drawn last so it reads in front
@@ -320,8 +353,11 @@ function wagonScene(){
  // undercarriage, axles, wheels (rear big, front smaller), shafts
  s+=`<rect x="${X0+20}" y="${FL}" width="${X1-X0-40}" height="12" fill="#4a3018"/>`;
  const wheel=(x,y,r)=>`<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#5a3a1a" stroke-width="10"/><circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#e6b54a" stroke-width="5"/>`+Array.from({length:12},(_,k)=>`<line x1="${x}" y1="${y}" x2="${T3(x+(r-4)*Math.cos(k*.5236))}" y2="${T3(y+(r-4)*Math.sin(k*.5236))}" stroke="#c8902a" stroke-width="4"/>`).join('')+`<circle cx="${x}" cy="${y}" r="13" fill="#7a2a1e"/><circle cx="${x}" cy="${y}" r="5" fill="#e6b54a"/>`;
- s+=wheel(300,428,82)+wheel(612,446,64);
- s+=`<line x1="${X1}" y1="${FL+4}" x2="${X1+170}" y2="${FL+40}" stroke="#7a5c3a" stroke-width="8"/><line x1="${X1+40}" y1="${FL-6}" x2="${X1+190}" y2="${FL+26}" stroke="#7a5c3a" stroke-width="6" opacity=".7"/>`;
+ s+=wheel(300,438,72)+wheel(612,438,72);
+ // the front carriage: a crossbar under the end wall, and the two shafts pinned to it
+ s+=`<polygon points="${X1-40},${FL+6} ${X1+dx-10},${FL+6+dy} ${X1+dx-10},${FL+16+dy} ${X1-40},${FL+16}" fill="#4a3018"/>`;
+ s+=`<line x1="${X1+dx-24}" y1="${FL+12+dy}" x2="${X1+dx+150}" y2="${FL+56+dy}" stroke="#6a4c2a" stroke-width="7" stroke-linecap="round"/><circle cx="${X1+dx-22}" cy="${FL+12+dy}" r="4" fill="#3a3a3a"/>`;
+ s+=`<line x1="${X1-26}" y1="${FL+12}" x2="${X1+150}" y2="${FL+56}" stroke="#7a5c3a" stroke-width="8" stroke-linecap="round"/><circle cx="${X1-24}" cy="${FL+12}" r="4.5" fill="#3a3a3a"/>`;
  // chimney through the roof, pots and a lantern
  s+=`<rect x="${X1-80}" y="${WT-110}" width="14" height="70" fill="#333"/><rect x="${X1-84}" y="${WT-116}" width="22" height="8" fill="#555"/><path d="M${X1-73},${WT-120} q-14,-18 4,-32 q14,-14 0,-30" fill="none" stroke="#bbb" stroke-width="5" opacity=".6"/>`;
  s+=`<line x1="${X0-6}" y1="${WT+30}" x2="${X0-6}" y2="${WT+70}" stroke="#555" stroke-width="2"/><path d="M${X0-26},${WT+70} h40 l-6,18 h-28 Z" fill="#6a6a6a"/><circle cx="${X0+4}" cy="${WT+110}" r="12" fill="#888"/><circle cx="${X0+16}" cy="${WT+136}" r="10" fill="#aaa"/>`;
@@ -353,10 +389,9 @@ function birdScene(){
  [[196,100,196],[536,96,196],[706,96,204]].forEach(([x,y1,y2])=>s+=ladder(x+20,y1,y2,14,'#5a3a20'));
  s+=ladder(552,460,512,14,'#5a3a20')+`<rect x="520" y="506" width="80" height="8" fill="#8a6a44"/>`+[526,560,592].map(x=>`<rect x="${x}" y="514" width="5" height="20" fill="#5a4030"/>`).join('')+`<path d="M600,520 Q640,536 680,520 L672,512 L606,512 Z" fill="#c87a4a"/>`;
  // puffins on the ledges and the cliff top, burrows in the turf; bonsai pines in the cracks
- [[140,96],[300,90],[312,92],[620,86],[800,92],[812,94],[226,224],[412,330],[652,338],[372,444]].forEach(([x,y],k)=>s+=puffin(x,y,1,k%2?1:-1));
- [[380,88],[700,86],[480,84]].forEach(([x,y])=>s+=`<ellipse cx="${x}" cy="${y}" rx="7" ry="4" fill="#3a2a1a"/>`);
- [[100,270,1,1],[860,250,1.1,-1],[460,270,.8,1],[760,400,1,-1],[120,470,.9,1],[300,380,.7,-1]].forEach(([x,y,sc,f])=>s+=bonsai(x,y,sc,f));
- s+=lab(560,40,'ladders to the top; one to the water',{s:13})+lab(560,58,'outside paths join neighbours; dashed = inside',{s:13});
+ [[150,170],[118,350],[300,268],[470,180],[640,280],[820,330],[760,170],[240,420],[460,410],[700,440],[840,470],[160,520]].forEach(([x,y],k)=>{s+=`<path d="M${x-22},${y} L${x+24},${y} L${x+16},${y+7} L${x-14},${y+8} Z" fill="#9a643e"/><path d="M${x-22},${y} L${x+24},${y}" stroke="#d8a878" stroke-width="2"/>`;const n=1+k%3;for(let j=0;j<n;j++)s+=puffin(x-12+j*12,y,.9,(k+j)%2?1:-1);if(k%2)s+=`<ellipse cx="${x+30}" cy="${y-6}" rx="6" ry="4" fill="#3a2214"/>`});
+  [[100,270,1,1],[860,250,1.1,-1],[460,270,.8,1],[760,400,1,-1],[120,470,.9,1],[300,380,.7,-1]].forEach(([x,y,sc,f])=>s+=bonsai(x,y,sc,f));
+ s+=lab(560,40,'ladders to the top; one to the water',{s:13})+lab(560,58,'outside paths join neighbours; dashed = inside',{s:13})+lab(560,76,'puffins and pines dress the face',{s:13});
  return s}
 
 /* the town cards (section 14) show these scenes, scaled down without labels, and the owner's notes */
@@ -364,10 +399,10 @@ const T4S={capital:capitalCity,coldspot:coldspotPetra,goodroad:goodRoadScene,cry
 Object.entries(T4S).forEach(([k,f])=>TD3[k]=()=>`<svg x="0" y="0" width="240" height="150" viewBox="0 0 960 600">${f().replace(/<text[^>]*>[^<]*<\/text>/g,'').replace(/<line [^>]*opacity=".7"\/><circle [^>]*r="2"[^>]*\/>/g,'')}</svg>`);
 Object.assign(TOWNS3,{
  capital:{style:'an old European city: concentric walls climbing to a castle; tall houses with elaborate gables packed tight; squares everywhere with market stalls under the arcades and flats above; a museum and a university as grand as cathedrals (no cross plan, no religious signs); little parks and alleys. Every kind of shop is open at any hour, though no single shop is',mat:'limestone, plaster in many colours, slate and copper roofs',set:true},
- coldspot:{style:'facades carved shallowly into the ice cliff, like Al-Khazneh at Petra; every entry: one step in, 5 right, 2 forward, 3 left, the room. Shattered inside the blast radius',mat:'glacial ice, carved',set:true},
+ coldspot:{style:'one great, intricate temple front carved into the ice, like Al-Khazneh at Petra: massive doors at ground level into the great hall, windows and balconies all the way up, a blown-out section on the left a third of the way up; stairs at the back of the hall, dark until lit, behind the homes and shared rooms along the face',mat:'glacial ice, carved',set:true},
  goodroad:{style:'an old fishing village, cheap, run-down and not built to code, but very well insulated: sagging seaweed-thatch roofs, patched boards, stuffed walls, sod banked on the north side; net sheds and a broken pier',mat:'salvaged boards, seaweed thatch, sod, tin',set:true},
  crystal:{style:'bright Norwegian colours on A-frame houses in a row along a stone flood wall: steep roofs to the ground, glazed gable ends, white trim',mat:'painted wood, shingle roofs, stone',set:true},
- acorn:{style:'redwood-sized trees with spiral staircases round the trunks; canopy houses above, and homes in the great buttress roots below, their doors right against the trunk',mat:'living wood, round doors',set:true},
+ acorn:{style:'redwood-sized trees with spiral staircases rising through a hatch onto a railed platform that rings the trunk, with the canopy houses standing on it; homes in the great buttress roots below, their doors against the trunk',mat:'living wood, round doors',set:true},
  domes:{style:'about ten geodesic domes of different sizes, joined by corridors on the ground',mat:'white panels, glass',set:true},
  wagon:{style:'a bow-top wagon that travels with you: tall painted walls, a curved roof with ribs, one step hung from the door (clear of the ground and the wheels), a chimney pipe, pots hanging off the back',mat:'painted wood, canvas',set:true},
- cliff:{style:'rooms cut into a sea cliff: ladders to the top, only one down to the waterline; paths along the outside join neighbouring rooms and the rooms join up inside; puffins nest on the ledges, little wind-bent pines grow from the cracks',mat:'sandstone',set:true}});
+ cliff:{style:'rooms cut into a sea cliff: ladders to the top, only one down to the waterline; paths along the outside join neighbouring rooms and the rooms join up inside; puffins on little ledges and wind-bent pines in the cracks dress the face',mat:'sandstone',set:true}});
