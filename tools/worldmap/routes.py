@@ -43,7 +43,10 @@ cost_cell = 1 + np.clip(elev_s / 900, 0, 4)  # high ground is slow ground
 
 
 def path(a, b):
-    s, g = cell(a), cell(b)
+    return path_cells(cell(a), cell(b))
+
+
+def path_cells(s, g):
     dist = np.full((H, W), np.inf)
     prev = {}
     dist[s] = 0
@@ -75,9 +78,12 @@ def path(a, b):
     return xy[::2] + [xy[-1]], length
 
 
-ROADS = [("Good Road", "Capital"), ("Capital", "Cotyledon"), ("Cotyledon", "Acorn"), ("Capital", "Ruby"),
-         ("Ruby", "Crystal"), ("Research Station", "Basket"), ("Basket", "Bird"), ("Basket", "Tidal"),
-         ("Tidal", "Coldspot")]
+ROADS = [("Good Road", "Capital"), ("Capital", "Cotyledon"), ("Capital", "Crystal"), ("Research Station", "Basket"),
+         ("Basket", "Bird"), ("Basket", "Tidal"), ("Tidal", "Coldspot")]
+# The north road (owner, 10 Dec 2026): the Capital to Crystal, the foot of the mountains on the way. It
+# splits twice: first a road west to Acorn, then, further north, a road to Ruby. Crystal comes first in
+# the story; Acorn's hardwood and Ruby's metals are fetched after, for the summer passage.
+BRANCHES = [("Acorn", 0.12), ("Ruby", None)]  # (town, fraction along the north road; None: nearest point)
 SUMMER = [("Crystal", "Research Station")]  # the summer passage: open in calendar summer, level 30 and gear
 SEA = [("Good Road", "Cotyledon", "coast"), ("Capital", "Pirate's Cove", "shallows"),
        ("Pirate's Cove", "Tidal", "shortcut"), ("Good Road", "Coldspot", "deep sea"),
@@ -87,6 +93,16 @@ SKY = [("Bird", "Good Road"), ("Bird", "Capital"), ("Bird", "Crystal"), ("Bird",
 if __name__ == "__main__":
     out = {"yardstick": f"{YARDSTICK[0]} to {YARDSTICK[1]}: {YARDSTICK[2]} minutes walking", "roads": [], "sea": [], "sky": []}
     paths = {(a, b): path(a, b) for a, b in ROADS + SUMMER}
+    north, _ = paths[("Capital", "Crystal")]
+    for town, f in BRANCHES:  # the branch roads leave the north road at a junction
+        if f is None:
+            tx, ty = CITIES[town]
+            k = min(range(len(north)), key=lambda i: math.dist(north[i], (tx, ty)))
+        else:
+            k = int(len(north) * f)
+        jx, jy = north[k]
+        j = (int(round((jy - Y0) / step)), int(round((jx - X0) / step)))
+        paths[(f"{town} junction", town)] = path_cells(j, cell(town))
     unit = YARDSTICK[2] / paths[YARDSTICK[:2][::-1]][1] if YARDSTICK[:2][::-1] in paths else YARDSTICK[2] / paths[YARDSTICK[:2]][1]
     for (a, b), (pts, ln) in paths.items():
         kind = "summer passage" if (a, b) in SUMMER else "road"
