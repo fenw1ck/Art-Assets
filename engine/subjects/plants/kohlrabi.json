@@ -73,7 +73,9 @@
    0.66,
    0.42
   ],
-  "note": "the stem swells into a ball above the soil; leaves on long petioles from its sides leave scars"
+  "note": "the stem swells into a ball above the soil; leaves on long petioles from its sides leave scars",
+  "exaggerate": 1.45,
+  "exaggerate_note": "the collectable part drawn this much bulkier than the measured size (owner, 10 Dec 2026)"
  },
  "flower": {
   "kind": "raceme",
@@ -95,6 +97,10 @@
   },
   "mature": {
    "day": 55
+  },
+  "harvest": {
+   "day": 56,
+   "note": "pulled or cut: the collectable part as the player gets it, bulky and clear"
   },
   "past": {
    "day": 80,
@@ -120,6 +126,7 @@
     "seedling",
     "young",
     "mature",
+    "harvest",
     "past"
    ],
    "styles": [

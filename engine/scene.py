@@ -1021,20 +1021,45 @@ def _export_colony_shells(path, P, plant):
     if not sh:
         return
     tips = np.array([[s["points"][-1][0], s["points"][-1][1], s["points"][-1][2]] for s in sh], np.float32)
-    R = float(np.max(np.hypot(tips[:, 0], tips[:, 1]))) + 0.4
-    n = 14
-    xs = np.linspace(-R, R, n + 1)
-    G = np.array([[x, y] for y in xs for x in xs], np.float32)
+    # a polar mesh (rings x sectors) so the colony's outline is smooth, not stepped: each sector reaches
+    # as far as the shoots go that way, and the height follows the tallest shoots near each point
+    NA, NR = 24, 6
+    ang = np.arctan2(tips[:, 1], tips[:, 0])
+    rad = np.hypot(tips[:, 0], tips[:, 1])
+    edge = np.zeros(NA)
+    for a in range(NA):
+        th = 2 * math.pi * a / NA
+        dth = np.abs((ang - th + math.pi) % (2 * math.pi) - math.pi)
+        sel = rad[dth < 2 * math.pi / NA * 1.5]
+        edge[a] = (sel.max() if len(sel) else rad.max() * 0.5) + 0.3
+    edge = (np.roll(edge, 1) + 2 * edge + np.roll(edge, -1)) / 4  # smooth the outline
+    G = [(0.0, 0.0)]
+    for r in range(1, NR + 1):
+        for a in range(NA):
+            th = 2 * math.pi * a / NA
+            G.append((math.cos(th) * edge[a] * r / NR, math.sin(th) * edge[a] * r / NR))
+    G = np.array(G, np.float32)
     dd = np.linalg.norm(G[:, None, :] - tips[None, :, :2], axis=2)
-    near = dd < 1.4  # wide enough that no hole opens between sparse shoots
+    near = dd < 1.4
     H = np.where(near.any(1), np.max(np.where(near, tips[None, :, 2], 0), axis=1), 0.0)
-    H = np.maximum(H, 0)
+    H[1 + (NR - 1) * NA:] = 0.05  # the rim comes down to the ground
     dry = bool(plant.get("dead"))
     tex = _moss_texture(Path(str(path)).with_suffix(".moss.png"), dry)
     mat = _card_material("moss_shell", tex)
-    # shared-vertex grids (one vertex per grid point per layer), so the file stays small
     L = 4
     V, UV, C, F = [], [], [], []
+
+    def ring_faces(o):
+        out = []
+        for a in range(NA):
+            b = (a + 1) % NA
+            out.append([o, o + 1 + a, o + 1 + b])  # the centre fan (triangles)
+        for r in range(1, NR):
+            for a in range(NA):
+                b = (a + 1) % NA
+                i0, i1 = 1 + (r - 1) * NA, 1 + r * NA
+                out.append([o + i0 + a, o + i1 + a, o + i1 + b, o + i0 + b])
+        return out
     for k in range(L):
         f = (k + 1) / L
         shade = 0.5 + 0.5 * f  # baked occlusion: deep layers darker
@@ -1043,22 +1068,16 @@ def _export_colony_shells(path, P, plant):
             V.append((G[q][0], G[q][1], H[q] * f))
             UV.append((G[q][0] / 2.5 + k * 0.37, G[q][1] / 2.5 + k * 0.53))
             C.append((shade, shade, shade))
-        for j in range(n):
-            for i in range(n):
-                idx = [j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i]
-                if min(H[idx]) >= 0.15:
-                    F.append([o + q for q in idx])
-    V, UV, C, F = np.array(V, np.float32), np.array(UV, np.float32), np.array(C, np.float32), np.array(F, np.int32)
+        F += ring_faces(o)
+    V, UV, C = np.array(V, np.float32), np.array(UV, np.float32), np.array(C, np.float32)
     me = bpy.data.meshes.new("moss_shells")
-    me.vertices.add(len(V))
-    me.vertices.foreach_set("co", V.ravel())
-    me.loops.add(F.size)
-    me.loops.foreach_set("vertex_index", F.ravel())
-    me.polygons.add(len(F))
-    me.polygons.foreach_set("loop_start", np.arange(0, F.size, 4, dtype=np.int32))
-    me.polygons.foreach_set("loop_total", np.full(len(F), 4, dtype=np.int32))
+    me.from_pydata(V.tolist(), [], F)
     me.update()
-    me.uv_layers.new(name="UVMap").data.foreach_set("uv", UV[F.ravel()].ravel())
+    loop_v = np.empty(len(me.loops), np.int32)
+    me.loops.foreach_get("vertex_index", loop_v)
+    me.uv_layers.new(name="UVMap").data.foreach_set("uv", UV[loop_v].ravel())
+    me.shade_smooth()  # shared normals: flat faces would split every vertex in the file
+
     ca = me.color_attributes.new("col", "FLOAT_COLOR", "POINT")
     ca.data.foreach_set("color", np.concatenate([C ** 2.2, np.ones((len(C), 1), np.float32)], 1).ravel())
     me.color_attributes.active_color = ca
@@ -1066,10 +1085,11 @@ def _export_colony_shells(path, P, plant):
     shells = bpy.data.objects.new("moss_shells", me)
     bpy.context.scene.collection.objects.link(shells)
     # the solid floor of the colony (old brown stems and dense lower leaves): no gaps to see through
-    fl_ = [f for f in F.tolist() if f[0] < (n + 1) ** 2]
+    fl_ = [f for f in F if max(f) < len(G)]
     floor = bpy.data.meshes.new("moss_floor")
-    base = np.array(V[: (n + 1) ** 2]) * np.array([1, 1, 0.12], np.float32)
+    base = np.array(V[: len(G)]) * np.array([1, 1, 0.12], np.float32)
     floor.from_pydata(base.tolist(), [], fl_)
+    floor.shade_smooth()
     fc = floor.color_attributes.new("col", "FLOAT_COLOR", "POINT")
     g0 = np.array([0.4, 0.34, 0.2] if dry else [0.2, 0.3, 0.12], np.float32) ** 2.2
     fc.data.foreach_set("color", np.tile(np.append(g0, 1.0), len(base)).astype(np.float32))

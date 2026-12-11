@@ -79,7 +79,9 @@
   "ring_depth": 0.2,
   "rootlets": 4,
   "note": "broad sunken crown, fast taper, brown lenticel rings (exaggerated)",
-  "blunt": 0.96
+  "blunt": 0.96,
+  "exaggerate": 1.5,
+  "exaggerate_note": "the collectable part drawn this much bulkier than the measured size (owner, 10 Dec 2026)"
  },
  "flower": {
   "kind": "umbel",
@@ -103,9 +105,9 @@
   "mature": {
    "day": 120
   },
-  "lifted": {
+  "harvest": {
    "day": 121,
-   "note": "pulled or cut at harvest: the whole swollen part shown, as the item looks"
+   "note": "pulled or cut: the collectable part as the player gets it, bulky and clear"
   },
   "past": {
    "day": 174,
@@ -131,7 +133,7 @@
     "seedling",
     "young",
     "mature",
-    "lifted",
+    "harvest",
     "past"
    ],
    "styles": [
