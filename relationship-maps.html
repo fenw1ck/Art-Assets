@@ -31,7 +31,19 @@ button{font:inherit;font-size:14px;padding:3px 10px;border-radius:8px;border:1px
 .sliders label{display:flex;justify-content:space-between;gap:6px}.sliders input{width:110px}
 canvas{display:block;width:100%;border:1px solid var(--line);border-radius:10px;background:#fff}
 table{border-collapse:collapse;font-size:14px}td,th{border-top:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}th{color:var(--sub);font-weight:600}
-.warn{color:var(--neg)}.ok{color:var(--pos)}.note{font-size:13px;color:var(--sub)}
+.warn{color:var(--neg)}.ok{color:var(--pos)}
+.qcard{border:1px solid var(--line);border-left:6px solid var(--qc,#1d7380);border-radius:12px;background:#fff;padding:12px 14px;display:flex;flex-direction:column;gap:8px;font-size:14px}
+.qcard .qh{display:flex;flex-direction:column;gap:2px}.qcard .qname{font:700 18px system-ui;margin:0;border:0;padding:0;background:none;width:100%}
+.qcard .qsub{display:flex;gap:6px;flex-wrap:wrap;align-items:center;color:var(--sub);font-size:13px}
+.qcard .qchip{border:1px solid var(--qc,#1d7380);color:var(--qc,#1d7380);border-radius:10px;padding:0 8px;font-size:12px;font-weight:600}
+.qcard .qfacts{display:grid;grid-template-columns:110px 1fr;gap:4px 10px;margin:0;font-size:13px}.qcard .qfacts dt{color:var(--sub);font-size:12px;text-transform:uppercase;letter-spacing:.04em;padding-top:2px}.qcard .qfacts dd{margin:0}
+.qcard .qsec{display:flex;flex-direction:column;gap:2px}.qcard .qsec b{color:var(--sub);font-size:12px;text-transform:uppercase;letter-spacing:.04em;font-weight:600}
+.qcard .qlink{color:var(--acc);cursor:pointer;text-decoration:underline dotted}.qcard .qempty{color:#aab}
+.qcard input,.qcard textarea,.qcard select{font:inherit;color:var(--ink);border:0;border-bottom:1px dashed #b8c4c2;background:#f6faf9;border-radius:4px;padding:2px 4px;width:100%;box-sizing:border-box}
+.qcard textarea{resize:vertical;min-height:2.6em}.qcard .qsub input,.qcard .qsub select{width:auto;flex:1;min-width:90px}
+.qcard input.qname{font:700 18px system-ui;background:#f6faf9}
+.qcard .qbtns{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap}
+.qcard.stub{border-style:dashed}.note{font-size:13px;color:var(--sub)}
 .legend{display:flex;gap:10px;flex-wrap:wrap;font-size:12px}.legend span{cursor:pointer;user-select:none}.legend i{display:inline-block;width:14px;height:4px;border-radius:2px;margin-right:4px;vertical-align:middle}
 code{background:#eef2f1;padding:0 4px;border-radius:4px;font-size:13px}
 [hidden]{display:none!important}
@@ -75,16 +87,16 @@ code{background:#eef2f1;padding:0 4px;border-radius:4px;font-size:13px}
 <li>Stocks have a start, a minimum and a cap, a daily <b>decay</b> (spoilage, fading), a daily <b>inflow</b> formula (upkeep is a negative inflow), and an optional <b>regrowth</b> rate with a collapse threshold (a population that cannot recover below it).</li>
 <li>Export the JSON to keep a map in the repository; maps are also kept in this browser.</li></ul>
 </section>
-<section class="part qst" hidden><h2>Quests: add one in a line</h2>
-<p class="note">Type a quest and press Enter. Only the name is needed; add the rest with <code>|</code> as you know it, in any order:
-<code>Mend the Nets | town: Good Road | giver: Lee Starbeard | needs: Closer Look | next: Deep Water | reward: Money 50; Ally Lee Starbeard 10 | mechanic: Trace and tie | season: Spring</code>.
-A quest named in <i>needs</i> or <i>next</i> that does not exist yet is added as a stub (dashed) to fill in later.</p>
-<div class="ctl"><input id="qAdd" style="flex:1;min-width:300px;font:14px system-ui;padding:6px;border:1px solid var(--line);border-radius:8px" placeholder="Quest name | town: … | giver: … | needs: … | reward: …"><button class="pri" id="qAddBtn">add</button></div>
+<section class="part qst" hidden><h2>Quests</h2>
+<p class="note">Click a quest on the map to see its infocard; Edit changes it in place, the same card. Add new quests with the form below the map, which is the same card, empty. A quest named in <i>needs</i> or <i>next</i> that does not exist yet is added as a stub (dashed) to fill in later.</p>
 <div class="ctl"><span>Colour by</span><button data-qc="town" class="on">town</button><button data-qc="type">type</button><button data-qc="mechanic">mechanic</button>
 <span>Show</span><input id="qFilter" placeholder="filter: a town, a giver, a word" style="width:220px;font:13px system-ui;padding:3px 6px;border:1px solid var(--line);border-radius:6px"></div>
 <div class="grid"><div><svg id="qmap" viewBox="0 0 1000 600"></svg><div class="legend" id="qlegend"></div></div>
-<div class="insp"><div id="qinsp"><p class="note">Click a quest to edit it.</p></div></div></div>
+<div class="insp"><div id="qinsp"><p class="note">Click a quest to see its infocard.</p></div></div></div>
 </section>
+<section class="part qst" hidden><h2>Add a quest</h2>
+<p class="note">Fill in as much as you know; only the name is needed. It becomes a card like the ones above.</p>
+<div id="qnew"></div></section>
 <section class="part qst" hidden><h2>Checks</h2><div id="qchecks" class="note"></div>
 <table><thead><tr><th>Rewards in total</th><th>Amount</th><th>From quests</th></tr></thead><tbody id="qrewards"></tbody></table></section>
 <section class="part qst" hidden><h2>To and from the Sheet</h2>
@@ -322,10 +334,6 @@ const qby=n=>Q.find(q=>q.name.toLowerCase()==String(n).trim().toLowerCase());
 const qlist=s=>String(s||'').split(/[;,]/).map(x=>x.trim()).filter(x=>x&&x.toLowerCase()!='none');
 function qlinks(){const L=[];Q.forEach(q=>{qlist(q.needs).forEach(n=>L.push([n,q.name]));qlist(q.next).forEach(n=>L.push([q.name,n]))});const seen=new Set();return L.filter(([a,b])=>{const k=a.toLowerCase()+'>'+b.toLowerCase();if(seen.has(k))return false;seen.add(k);return true})}
 function qstubs(){qlinks().forEach(([a,b])=>[a,b].forEach(n=>{if(!qby(n))Q.push({name:n,stub:true})}))}
-function qparse(line){const parts=line.split('|').map(x=>x.trim()).filter(Boolean);if(!parts.length)return;const q=qby(parts[0])||{name:parts[0]};if(!Q.includes(q))Q.push(q);delete q.stub;
- parts.slice(1).forEach(p=>{const m=p.match(/^(\w+)\s*:\s*(.*)$/);if(!m)return;const k={town:'town',giver:'giver',needs:'needs',requires:'needs',next:'next',unlocks:'next',reward:'reward',rewards:'reward',mechanic:'mechanic',type:'type',season:'season',why:'why',done:'done',desc:'desc',assigned:'assigned'}[m[1].toLowerCase()];if(k)q[k]=m[2]});
- qstubs();qsel=q.name;qsave();qdraw()}
-$('qAdd').onkeydown=e=>{if(e.key=='Enter'){qparse(e.target.value);e.target.value=''}};$('qAddBtn').onclick=()=>{qparse($('qAdd').value);$('qAdd').value=''};
 document.querySelectorAll('[data-qc]').forEach(b=>b.onclick=()=>{qcolor=b.dataset.qc;document.querySelectorAll('[data-qc]').forEach(x=>x.classList.toggle('on',x==b));qdraw()});
 $('qFilter').oninput=()=>qdraw();
 function qdepth(){const d={},L=qlinks(),preds={};L.forEach(([a,b])=>{(preds[b.toLowerCase()]=preds[b.toLowerCase()]||[]).push(a.toLowerCase())});
@@ -348,10 +356,62 @@ function qdraw(){const svg=$('qmap');svg.innerHTML='';const d=qdepth(),f=$('qFil
   const t2=el('text',{x:12,y:28,style:'font:11px system-ui',fill:'#5b6663'},g);t2.textContent=[q.town,q.giver].filter(Boolean).join(' · ')||(q.stub?'to fill in':'');
   const tt=el('title',{},g);tt.textContent=q.name+(q.reward?'\nReward: '+q.reward:'');g.onclick=()=>{qsel=q.name;qdraw()}});
  $('qlegend').innerHTML=keys.map(k=>`<span><i style="background:${col(k)}"></i>${k}</span>`).join('');qinsp();qcheck()}
-function qinsp(){const b=$('qinsp'),q=Q.find(x=>x.name==qsel);if(!q){b.innerHTML='<p class="note">Click a quest to edit it.</p>';return}b.innerHTML=`<b>${q.stub?'Stub: ':''}${q.name}</b>`;
- const F=(lab,k,wide)=>{const w=document.createElement('label');w.textContent=lab;const i=document.createElement(wide?'textarea':'input');i.value=q[k]||'';if(wide)i.rows=3;i.onchange=()=>{if(k=='name'){const old=q.name;Q.forEach(o=>['needs','next'].forEach(f=>{if(o[f])o[f]=qlist(o[f]).map(x=>x.toLowerCase()==old.toLowerCase()?i.value:x).join('; ')}));qsel=i.value}q[k]=i.value;if(k!='name')delete q.stub;qstubs();qsave();qdraw()};w.appendChild(i);return w};
- b.append(F('name','name'),F('town','town'),F('giver','giver'),F('type (main, side, town, ally, festival…)','type'),F('mechanic ('+MECH.join(', ')+')','mechanic'),F('season or date','season'),F('needs (quests, separated by ;)','needs'),F('next (quests it unlocks)','next'),F('reward (e.g. Money 500; Ally Lee Starbeard 10; Basic Irrigation)','reward',1),F('assigned through','assigned',1),F('why the player cares','why',1),F('description','desc',1),F('complete when','done',1));
- const del=document.createElement('button');del.textContent='delete this quest';del.onclick=()=>{Q=Q.filter(x=>x!=q);qsel=null;qsave();qdraw()};b.append(del)}
+// The quest infocard (owner, 11 Dec 2026): one layout for showing a quest, editing it in place, and
+// adding a new one. Fields: name; type, town, giver, season; needs, next, mechanic, reward; assigned
+// through, why the player cares, description, complete when.
+const QTYPES=['main','side','town','ally','festival'];
+let qediting=false;
+function qcolorOf(q){const keys=[...new Set(Q.map(x=>x[qcolor]||'(none)'))].sort();return PAL[keys.indexOf(q[qcolor]||'(none)')%PAL.length]}
+function qdatalists(){let dl=$('qDL');if(!dl){dl=document.createElement('div');dl.id='qDL';dl.hidden=true;document.body.append(dl)}
+ const opts=(id,vals)=>`<datalist id="${id}">${[...new Set(vals.filter(Boolean))].sort().map(v=>`<option value="${String(v).replace(/"/g,'&quot;')}">`).join('')}</datalist>`;
+ dl.innerHTML=opts('qdlTown',Q.map(q=>q.town))+opts('qdlGiver',Q.map(q=>q.giver))+opts('qdlQuest',Q.map(q=>q.name))+opts('qdlSeason',['Spring','Summer','Fall','Winter'].concat(Q.map(q=>q.season)))}
+const qesc=t=>String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;');
+function qcard(q,mode,done){ // mode: 'view' | 'edit' | 'new'
+ const c=document.createElement('div');c.className='qcard'+(q.stub?' stub':'');c.style.setProperty('--qc',mode=='new'?'#1d7380':qcolorOf(q));
+ const ed=mode!='view',inp={};
+ const field=(k,tag,attrs)=>{const e=document.createElement(tag||'input');if(tag=='select'){(attrs.opts||[]).forEach(o=>{const op=document.createElement('option');op.value=o;op.textContent=o||(attrs.blank||'(none)');e.append(op)})}
+  else if(attrs&&attrs.list)e.setAttribute('list',attrs.list);if(attrs&&attrs.ph)e.placeholder=attrs.ph;e.value=q[k]||'';if(tag=='select'&&q[k]&&![...e.options].some(o=>o.value==q[k])){const op=document.createElement('option');op.value=op.textContent=q[k];e.append(op);e.value=q[k]}
+  if(tag=='textarea')e.rows=2;if(mode=='new')e.addEventListener('input',()=>{q[k]=e.value});inp[k]=e;return e};
+ const links=v=>qlist(v).map(n=>`<span class="qlink" data-q="${qesc(n)}">${qesc(n)}</span>`).join(', ')||'<span class="qempty">none</span>';
+ const h=document.createElement('div');h.className='qh';
+ if(ed){const n=field('name','input',{ph:'Quest name'});n.className='qname';h.append(n)}else{const n=document.createElement('h3');n.className='qname';n.textContent=(q.stub?'Stub: ':'')+q.name;h.append(n)}
+ const sub=document.createElement('div');sub.className='qsub';
+ if(ed){sub.append(field('type','select',{opts:[''].concat(QTYPES),blank:'type'}),field('town','input',{list:'qdlTown',ph:'town'}),field('giver','input',{list:'qdlGiver',ph:'giver'}),field('season','input',{list:'qdlSeason',ph:'season or date'}))}
+ else sub.innerHTML=(q.type?`<span class="qchip">${qesc(q.type)}</span>`:'')+[q.town,q.giver,q.season].filter(Boolean).map(qesc).join(' · ');
+ h.append(sub);c.append(h);
+ const dl=document.createElement('dl');dl.className='qfacts';
+ const fact=(lab,k,kind)=>{const dt=document.createElement('dt');dt.textContent=lab;const dd=document.createElement('dd');
+  if(ed){dd.append(kind=='select'?field(k,'select',{opts:[''].concat(MECH)}):field(k,'input',{list:kind=='quests'?'qdlQuest':'',ph:kind=='quests'?'quests, separated by ;':(k=='reward'?'e.g. Money 500; Ally Lee Starbeard 10':'')}))}
+  else dd.innerHTML=kind=='quests'?links(q[k]):(q[k]?qesc(q[k]):'<span class="qempty">none</span>');dl.append(dt,dd)};
+ fact('Needs','needs','quests');fact('Next','next','quests');fact('Mechanic','mechanic','select');fact('Reward','reward');c.append(dl);
+ [['Assigned through','assigned'],['Why the player cares','why'],['Description','desc'],['Complete when','done']].forEach(([lab,k])=>{if(!ed&&!q[k])return;const sec=document.createElement('div');sec.className='qsec';const b=document.createElement('b');b.textContent=lab;sec.append(b);
+  if(ed)sec.append(field(k,'textarea'));else{const p=document.createElement('div');p.textContent=q[k];sec.append(p)}c.append(sec)});
+ const bt=document.createElement('div');bt.className='qbtns';const B=(t,f,pri)=>{const b=document.createElement('button');b.textContent=t;if(pri)b.className='pri';b.onclick=f;bt.append(b);return b};
+ const vals=()=>{const o={};for(const k in inp)o[k]=inp[k].value.trim();return o};
+ if(mode=='view'){B('Edit',()=>done('edit'),1);B('Delete',()=>done('delete'))}
+ else if(mode=='edit'){B('Cancel',()=>done('cancel'));B('Save',()=>done('save',vals()),1)}
+ else{B('Clear',()=>done('clear'));B('Add quest',()=>done('add',vals()),1)}
+ c.append(bt);
+ c.querySelectorAll('.qlink').forEach(a=>a.onclick=()=>{qsel=(qby(a.dataset.q)||{}).name||qsel;qediting=false;qdraw()});
+ if(ed)c.querySelectorAll('input,textarea').forEach(e=>e.onkeydown=ev=>{if(ev.key=='Enter'&&(ev.ctrlKey||ev.metaKey||e.tagName=='INPUT')){ev.preventDefault();bt.querySelector('.pri').click()}});
+ return c}
+function qrename(old,nw){if(!nw||old==nw)return;Q.forEach(o=>['needs','next'].forEach(f=>{if(o[f])o[f]=qlist(o[f]).map(x=>x.toLowerCase()==old.toLowerCase()?nw:x).join('; ')}))}
+function qinsp(){qdatalists();const b=$('qinsp'),q=Q.find(x=>x.name==qsel);b.innerHTML='';
+ if(!q){b.innerHTML='<p class="note">Click a quest to see its infocard.</p>';qnew();return}
+ b.append(qcard(q,qediting?'edit':'view',(act,v)=>{
+  if(act=='edit'){qediting=true;qinsp();return}
+  if(act=='cancel'){qediting=false;qinsp();return}
+  if(act=='delete'){if(!confirm('Delete "'+q.name+'"?'))return;Q=Q.filter(x=>x!=q);qsel=null;qediting=false;qsave();qdraw();return}
+  if(act=='save'){if(!v.name){alert('A quest needs a name.');return}const clash=qby(v.name);if(clash&&clash!=q){alert('There is already a quest called "'+v.name+'".');return}
+   qrename(q.name,v.name);for(const k in v){if(v[k])q[k]=v[k];else delete q[k]}delete q.stub;qsel=q.name;qediting=false;qstubs();qsave();qdraw()}}));
+ qnew()}
+let qdraft={};
+function qnew(){const box=$('qnew');if(!box)return;box.innerHTML='';box.append(qcard(qdraft,'new',(act,v)=>{
+ if(act=='clear'){qdraft={};qnew();return}
+ if(act=='add'){if(!v.name){alert('A quest needs a name.');return}
+  let q=qby(v.name);if(q&&!q.stub&&!confirm('"'+v.name+'" already exists. Fill in its blanks from this card?'))return;
+  if(!q){q={name:v.name};Q.push(q)}for(const k in v)if(v[k]&&(!q[k]||q.stub))q[k]=v[k];delete q.stub;qdraft={};qsel=q.name;qediting=false;qstubs();qsave();qdraw();
+  $('qinsp').scrollIntoView({behavior:'smooth',block:'nearest'})}}))}
 function qrewards(){const tot={};Q.forEach(q=>String(q.reward||'').split(';').map(x=>x.trim()).filter(Boolean).forEach(r=>{const m=r.match(/^(.*?)\s+(-?\d+(?:\.\d+)?)$/);const k=m?m[1]:r,v=m?+m[2]:1;const e=tot[k]=tot[k]||{v:0,q:[]};e.v+=v;e.q.push(q.name)}));return tot}
 function qcheck(){const out=[],stubs=Q.filter(q=>q.stub),cyc=qcycles(),noWay=Q.filter(q=>!qlist(q.needs).length&&!qlinks().some(([a,b])=>b.toLowerCase()==q.name.toLowerCase())&&!/new game|main menu/i.test(q.assigned||'')),noTown=Q.filter(q=>!q.stub&&!q.town);
  const towns={};Q.forEach(q=>{if(q.town)towns[q.town]=(towns[q.town]||0)+1});const mech={};Q.forEach(q=>{if(q.mechanic)mech[q.mechanic]=(mech[q.mechanic]||0)+1});
