@@ -62,8 +62,8 @@
  },
  "organ": {
   "size": 2.2,
-  "length": 17,
-  "taper": 0.55,
+  "length": 18,
+  "taper": 0.45,
   "shoulder_above": 2.4,
   "colour": [
    0.95,
@@ -79,7 +79,9 @@
   "ring_depth": 0.25,
   "rootlets": 4,
   "note": "Nantes type: cylindrical, blunt; four rows of fine lateral roots",
-  "blunt": 0.8
+  "blunt": 0.8,
+  "exaggerate": 2.0,
+  "exaggerate_note": "the collectable part drawn this much bulkier than the measured size (owner, 10 Dec 2026)"
  },
  "flower": {
   "kind": "umbel",
@@ -109,9 +111,9 @@
   "mature": {
    "day": 75
   },
-  "lifted": {
+  "harvest": {
    "day": 76,
-   "note": "pulled or cut at harvest: the whole swollen part shown, as the item looks"
+   "note": "pulled or cut: the collectable part as the player gets it, bulky and clear"
   },
   "past": {
    "day": 109,
@@ -137,7 +139,7 @@
     "seedling",
     "young",
     "mature",
-    "lifted",
+    "harvest",
     "past"
    ],
    "styles": [

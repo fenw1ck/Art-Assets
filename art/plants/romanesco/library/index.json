@@ -2,7 +2,7 @@
   "subject": "romanesco",
   "target": "library",
   "schema": "engine/subjects/plants/romanesco.json",
-  "engine": "4abaadb8d1",
+  "engine": "adbe9349d9",
   "blender": "5.0.1",
   "setting": "ground",
   "checks_passed": true,
@@ -38,6 +38,17 @@
       "flowers": 0,
       "files": [
         "mature.webp"
+      ]
+    },
+    "harvest": {
+      "stage": "harvest",
+      "variant": 1,
+      "style": "plate",
+      "day": 91,
+      "leaves": 0,
+      "flowers": 0,
+      "files": [
+        "harvest.webp"
       ]
     },
     "past": {

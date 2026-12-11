@@ -14,7 +14,7 @@ edges". So the diagnostic features are drawn a little larger and clearer than li
 leaves and green shoulder, parsnip's root rings, kohlrabi's leaf scars, celeriac's knobs and rootlets,
 romanesco's Fibonacci spirals), and every organ ends in a rounded tip, never a point.
 
-Stages: seedling, young, mature, lifted (the mature plant pulled or cut: the whole swollen part shown,
+Stages: seedling, young, mature, harvest (the plant pulled or cut: the collectable part shown whole and bulky,
 as the harvested item looks), past (left too long: Apiaceae bolt into compound umbels, brassicas into
 yellow cross-shaped flowers, heads loosen).
 
@@ -51,23 +51,25 @@ def grow(P, day, seed=7, setting="ground", dead=False, env=None):
     M = Hb["days_to_maturity"]
     g = smooth(day / M)                      # 0..1 growth to harvest size
     past = day > M * 1.15                    # left too long: bolting
-    lifted = P["stages"].get("lifted", {}).get("day") == day and not past
+    lifted = P["stages"].get("harvest", {}).get("day") == day and not past  # the harvest stage: the item
     rng = random.Random(seed * 17 + 3)
     plant = {"subject": P["id"], "day": day, "seed": seed, "setting": setting, "dead": dead, "habit": "vegetable",
              "form": form, "kind": Hb["kind"], "g": g, "past": past, "lifted": lifted,
              "shoots": [], "apexes": [], "leaves": [], "flowers": [], "bounds_points": []}
     # the organ: its size follows growth; in the past stage it has stopped (and, for heads, loosened)
     og = g if not past else 1.0
-    organ = {"size": O["size"] * (0.12 + 0.88 * og) if g > 0.05 else 0.0, "g": og}
+    # the collectable part is the hero (owner, 10 Dec 2026): drawn bulkier than measured by "exaggerate"
+    big = O.get("exaggerate", 1.0)
+    organ = {"size": O["size"] * big * (0.12 + 0.88 * og) if g > 0.05 else 0.0, "g": og}
     # where the crown (the growing point the leaves come from) sits
     if form == "taproot":
         crown_z = O["shoulder_above"] * og
     elif Hb["kind"] == "kohlrabi":
-        crown_z = O["stem_below"] + organ["size"] * 1.7  # leaves rise from the ball's sides; the apex on top
+        crown_z = (O["stem_below"] if not lifted else 0.4) + organ["size"] * 1.7  # leaves rise from the ball's sides; the apex on top
     elif Hb["kind"] == "celeriac":
         crown_z = O["above"] * organ["size"]
-    else:  # heads: a thick stem up to the head
-        crown_z = O["stem_height"] * (0.25 + 0.75 * og)
+    else:  # heads: a thick stem up to the head (cut: a short stub under the head)
+        crown_z = O["stem_height"] * (0.25 + 0.75 * og) if not lifted else O["stem_radius"] * 2.2
     lift = 0.0
     if lifted:  # pulled up: the whole swollen part above the soil, its lowest point on the ground
         lift = O.get("length", organ["size"]) * og + 0.5 if form == "taproot" else (
@@ -80,11 +82,15 @@ def grow(P, day, seed=7, setting="ground", dead=False, env=None):
     plant["apexes"].append({"shoot": 0, "pos": crown[-1].tolist()})
     # leaves: a rosette by the golden angle, outer ones oldest and largest, inner ones young and upright
     n = max(2, int(round(lerp(Lf["count"][0], Lf["count"][1], g))))
+    trim = 1.0
+    if lifted:  # harvested as it is sold: carrots and parsnips keep their tops; the rest are trimmed
+        n, trim = {"cauliflower": (5, 0.32), "broccoli": (0, 1.0), "romanesco": (0, 1.0), "kohlrabi": (6, 0.22),
+                   "celeriac": (8, 0.3)}.get(Hb["kind"], (n, 0.6))  # root crops: tops kept, shortened
     if past and form != "head":
         n = max(3, n // 2)  # a bolting biennial's rosette withers back
     for i in range(n):
         age = 1.0 - i / max(n - 1, 1)                     # 1: the oldest (outermost)
-        L = Lf["length"][1] * (0.25 + 0.75 * g) * lerp(0.55, 1.0, age)
+        L = Lf["length"][1] * (0.25 + 0.75 * g) * lerp(0.55, 1.0, age) * trim
         if g < 0.12 and i < 2:                             # the seed leaves (cotyledons): small and simple
             L = Lf["cotyledon_length"]
         el = math.radians(lerp(Lf["elevation_degrees"][1], Lf["elevation_degrees"][0], age))
@@ -92,7 +98,7 @@ def grow(P, day, seed=7, setting="ground", dead=False, env=None):
         d = np.array([math.cos(az) * math.cos(el), math.sin(az) * math.cos(el), math.sin(el)])
         # where it attaches: the crown, or for kohlrabi spread up the ball's sides
         if Hb["kind"] == "kohlrabi" and organ["size"] > 0:
-            zc = O["stem_below"] + organ["size"]
+            zc = (O["stem_below"] if not lifted else 0.4) + organ["size"]
             k = lerp(-0.2, 0.85, 1 - age)
             r = organ["size"] * math.sqrt(max(0.0, 1 - k * k))
             base = np.array([math.cos(az) * r, math.sin(az) * r, zc + k * organ["size"] + lift])
@@ -130,7 +136,7 @@ def grow(P, day, seed=7, setting="ground", dead=False, env=None):
     if form == "taproot":
         plant["bounds_points"] += [[s, 0, lift], [-s, 0, lift], [0, 0, lift - O["length"] * og * (1 if lifted else 0)]]
     elif form == "head":
-        plant["bounds_points"] += [[s, 0, crown_z + s], [-s, 0, crown_z], [0, s, crown_z + s * 0.6]]
+        plant["bounds_points"] += [[s * 1.3, 0, crown_z + s], [-s * 1.3, 0, crown_z], [0, s * 1.3, crown_z + s * 0.8], [0, -s * 1.3, crown_z]]
     else:
         plant["bounds_points"] += [[s, 0, crown_z + lift], [-s, 0, lift], [0, 0, crown_z + lift + s]]
     return plant
@@ -300,7 +306,7 @@ def build(P, plant, rng):
                 p1 = p0 + np.array([math.cos(a), math.sin(a), -0.6]) * S * 0.9
                 SB.add(*scene.tube_geometry(np.array([p0, p1]), [0.08, 0.04], lambda t, a: tuple(oc * .85), sides=4))
         elif kind == "kohlrabi":  # the swollen stem: a ball on a short neck, leaf scars spiralling up it
-            zc = O["stem_below"] + S + lift
+            zc = (O["stem_below"] if not plant["lifted"] else 0.4) + S + lift
             OB.add(*revolve([0, 0, zc - S * 1.02], [0, 0, S * 2.04],
                             lambda u: S * round_end(u, .5) * (1 + 0.06 * math.sin(u * math.pi)), 16, 18,
                             lambda u, a: tuple(oc * lerp(0.9, 1.08, u))))
@@ -336,20 +342,21 @@ def build(P, plant, rng):
             SB.add(*scene.tube_geometry(np.array([[0, 0, 0], [0, 0, cz * .5], [0, 0, cz]]), [stem_r, stem_r * .95, stem_r * 1.1],
                                         lambda t, a: tuple(petiole_c), sides=10))
             loose = 1.0 if not past else 1.35  # left too long, the head loosens and stretches
-            if kind == "cauliflower":
+            if kind == "cauliflower":  # the curd: rounded floret lumps packed over a dome, each lump lumpy itself
                 head_c = np.array(O["colour"]) if not past else np.array(O["colour_past"])
-                fl = [(k * GOLDEN, math.sqrt(k / 40)) for k in range(40)]  # floret lumps, by the golden angle
-
-                def bump(u, a):
-                    k = 1.0
-                    for fa, fr in fl:
-                        du = u - fr * .9
-                        dd = math.atan2(math.sin(a - fa), math.cos(a - fa))
-                        k += 0.16 * math.exp(-(du * du / .004 + dd * dd * (fr + .1) / .12))  # florets, exaggerated
-                    return k
-                # a dome: radius S, height 0.65 S
-                OB.add(*revolve([0, 0, cz], [0, 0, S * .7 * loose], lambda u: S * math.sqrt(max(0, 1 - u * u)) ** .9 + 0.01, 18, 32,
-                                lambda u, a: tuple(head_c * lerp(.92, 1.03, u)), bump))
+                OB.add(*revolve([0, 0, cz], [0, 0, S * .5 * loose], lambda u: S * .92 * math.sqrt(max(0, 1 - u * u)) ** .8 + 0.01, 8, 20,
+                                lambda u, a: tuple(head_c * .9)))
+                nf = 23
+                for k in range(nf):
+                    a = k * GOLDEN
+                    rho = math.sqrt((k + .5) / nf) * .9
+                    pz = cz + S * .5 * loose * math.sqrt(max(0, 1 - rho * rho)) * .9
+                    fr = S * .3 * (1.05 - .35 * rho)
+                    c0 = np.array([math.cos(a) * rho * S * .92, math.sin(a) * rho * S * .92, pz - fr * .35])
+                    nrm = unit(np.array([math.cos(a) * rho, math.sin(a) * rho, 1.2]))
+                    OB.add(*revolve(c0, nrm * fr * 1.1, lambda u, f=fr: f * round_end(u * .5 + .5, .55) * (1 if u > .1 else u * 10), 6, 12,
+                                    lambda u, a2: tuple(head_c * lerp(.86, 1.04, u)),
+                                    bump=lambda u, a2: 1 + 0.12 * abs(math.sin(a2 * 4)) * abs(math.sin(u * 7))))
             elif kind == "broccoli":  # florets: stalks branching to bumpy domes of bud beads
                 bud = np.array(O["colour"]) if not past else np.array(O["colour_past"])
                 for k in range(11):
@@ -361,7 +368,7 @@ def build(P, plant, rng):
                     fr = S * .36 * (1.1 - r / S * .4)
                     OB.add(*revolve(tip - [0, 0, fr * .35], [0, 0, fr * .9], lambda u: fr * round_end(u * .5 + .5, .5) * (1 if u > .1 else u * 10), 7, 12,
                                     lambda u, a: tuple(bud * lerp(.8, 1.05, u)),
-                                    bump=lambda u, a: 1 + 0.12 * math.sin(a * 5) * math.sin(u * 9)))
+                                    bump=lambda u, a: 1 + 0.16 * abs(math.sin(a * 7)) * abs(math.sin(u * 11))))  # bud beads
             else:  # romanesco: a cone of cones on Fibonacci spirals; each cone carries smaller cones
                 col = np.array(O["colour"]) if not past else np.array(O["colour_past"])
                 Hc = S * 1.15 * loose
