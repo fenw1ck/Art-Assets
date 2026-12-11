@@ -10,6 +10,7 @@ All the art for fenw1ck's projects (the Euclid game, the Planting Guide and any 
 
 ## Rules
 
+- 10 Dec 2026: art engine `vegetable` habit: carrot, parsnip, kohlrabi, celeriac, cauliflower, broccoli, romanesco (taproot, swollen and head forms; stages seedling, young, mature, lifted, past), exaggerated-accurate with rounded tips; every check passes; game models 17–94 KB (budget 100). Sheet: art/plants/vegetables-sheet.png. Haircap moss rebuilt as shells for the game: 56–84 KB (was up to 220).
 - All art lives here. Projects copy it; a change is made here and copied back, never made in a project's copy. After changing `engine.js` or an art file the Euclid game uses, copy it there and change its build stamp.
 - Research comes first: look the subject up (`python3 tools/research.py lookup <name>`) and only research what is missing or listed as a gap. Add what you learn to `research/`.
 - Styles by category: architecture "the sublime", objects "Tree of Life, carved and inlaid", plants "naturalist's plate", mythical creatures the shadow (house) style. Read `research/rendering/crafted-style.md` or `house-style.md` before drawing. Old art moves over when it is next worked on.

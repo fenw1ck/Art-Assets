@@ -1,0 +1,66 @@
+{
+  "subject": "carrot",
+  "target": "library",
+  "schema": "engine/subjects/plants/carrot.json",
+  "engine": "e3fe9ba879",
+  "blender": "5.0.1",
+  "setting": "ground",
+  "checks_passed": true,
+  "images": {
+    "seedling": {
+      "stage": "seedling",
+      "variant": 1,
+      "style": "plate",
+      "day": 11,
+      "leaves": 4,
+      "flowers": 0,
+      "files": [
+        "seedling.webp"
+      ]
+    },
+    "young": {
+      "stage": "young",
+      "variant": 1,
+      "style": "plate",
+      "day": 38,
+      "leaves": 8,
+      "flowers": 0,
+      "files": [
+        "young.webp"
+      ]
+    },
+    "mature": {
+      "stage": "mature",
+      "variant": 1,
+      "style": "plate",
+      "day": 75,
+      "leaves": 12,
+      "flowers": 0,
+      "files": [
+        "mature.webp"
+      ]
+    },
+    "lifted": {
+      "stage": "lifted",
+      "variant": 1,
+      "style": "plate",
+      "day": 76,
+      "leaves": 12,
+      "flowers": 0,
+      "files": [
+        "lifted.webp"
+      ]
+    },
+    "past": {
+      "stage": "past",
+      "variant": 1,
+      "style": "plate",
+      "day": 109,
+      "leaves": 6,
+      "flowers": 3,
+      "files": [
+        "past.webp"
+      ]
+    }
+  }
+}

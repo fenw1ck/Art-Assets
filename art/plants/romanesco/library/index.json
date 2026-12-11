@@ -1,0 +1,55 @@
+{
+  "subject": "romanesco",
+  "target": "library",
+  "schema": "engine/subjects/plants/romanesco.json",
+  "engine": "4abaadb8d1",
+  "blender": "5.0.1",
+  "setting": "ground",
+  "checks_passed": true,
+  "images": {
+    "seedling": {
+      "stage": "seedling",
+      "variant": 1,
+      "style": "plate",
+      "day": 14,
+      "leaves": 4,
+      "flowers": 0,
+      "files": [
+        "seedling.webp"
+      ]
+    },
+    "young": {
+      "stage": "young",
+      "variant": 1,
+      "style": "plate",
+      "day": 45,
+      "leaves": 8,
+      "flowers": 0,
+      "files": [
+        "young.webp"
+      ]
+    },
+    "mature": {
+      "stage": "mature",
+      "variant": 1,
+      "style": "plate",
+      "day": 90,
+      "leaves": 14,
+      "flowers": 0,
+      "files": [
+        "mature.webp"
+      ]
+    },
+    "past": {
+      "stage": "past",
+      "variant": 1,
+      "style": "plate",
+      "day": 130,
+      "leaves": 14,
+      "flowers": 4,
+      "files": [
+        "past.webp"
+      ]
+    }
+  }
+}

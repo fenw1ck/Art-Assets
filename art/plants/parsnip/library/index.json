@@ -1,0 +1,66 @@
+{
+  "subject": "parsnip",
+  "target": "library",
+  "schema": "engine/subjects/plants/parsnip.json",
+  "engine": "8b68b06b82",
+  "blender": "5.0.1",
+  "setting": "ground",
+  "checks_passed": true,
+  "images": {
+    "seedling": {
+      "stage": "seedling",
+      "variant": 1,
+      "style": "plate",
+      "day": 18,
+      "leaves": 2,
+      "flowers": 0,
+      "files": [
+        "seedling.webp"
+      ]
+    },
+    "young": {
+      "stage": "young",
+      "variant": 1,
+      "style": "plate",
+      "day": 60,
+      "leaves": 6,
+      "flowers": 0,
+      "files": [
+        "young.webp"
+      ]
+    },
+    "mature": {
+      "stage": "mature",
+      "variant": 1,
+      "style": "plate",
+      "day": 120,
+      "leaves": 10,
+      "flowers": 0,
+      "files": [
+        "mature.webp"
+      ]
+    },
+    "lifted": {
+      "stage": "lifted",
+      "variant": 1,
+      "style": "plate",
+      "day": 121,
+      "leaves": 10,
+      "flowers": 0,
+      "files": [
+        "lifted.webp"
+      ]
+    },
+    "past": {
+      "stage": "past",
+      "variant": 1,
+      "style": "plate",
+      "day": 174,
+      "leaves": 5,
+      "flowers": 3,
+      "files": [
+        "past.webp"
+      ]
+    }
+  }
+}

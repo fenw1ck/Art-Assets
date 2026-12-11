@@ -1,0 +1,134 @@
+{
+ "id": "kohlrabi",
+ "class": "plant",
+ "name": "Kohlrabi",
+ "scientific_name": "Brassica oleracea (Gongylodes Group)",
+ "units": "cm, days, degrees",
+ "sources": [
+  "http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200009266"
+ ],
+ "notes": "Measured ranges from the floras and seed-company growing guides; [est] marks rendering estimates. Style: exaggerated, accurate, rounded (owner, 10 Dec 2026).",
+ "habit": {
+  "type": "vegetable",
+  "form": "swollen",
+  "kind": "kohlrabi",
+  "days_to_maturity": 55
+ },
+ "leaf": {
+  "type": "broad",
+  "cotyledon_length": 1.2,
+  "colour_under": [
+   0.506,
+   0.69,
+   0.575
+  ],
+  "colour_old": [
+   0.55,
+   0.55,
+   0.3
+  ],
+  "size_checks": [
+   [
+    "length",
+    "length"
+   ]
+  ],
+  "count": [
+   2,
+   11
+  ],
+  "length": [
+   6,
+   30
+  ],
+  "elevation_degrees": [
+   50,
+   82
+  ],
+  "petiole_fraction": 0.5,
+  "petiole_radius": 0.25,
+  "width_ratio": 0.55,
+  "wave": 0.4,
+  "colour": [
+   0.44,
+   0.6,
+   0.5
+  ],
+  "colour_petiole": [
+   0.62,
+   0.76,
+   0.55
+  ]
+ },
+ "organ": {
+  "size": 4.2,
+  "stem_below": 2.0,
+  "colour": [
+   0.74,
+   0.86,
+   0.56
+  ],
+  "colour_scar": [
+   0.55,
+   0.66,
+   0.42
+  ],
+  "note": "the stem swells into a ball above the soil; leaves on long petioles from its sides leave scars"
+ },
+ "flower": {
+  "kind": "raceme",
+  "stalks": 2,
+  "height": 60,
+  "size": 1.6,
+  "colour": [
+   0.95,
+   0.85,
+   0.2
+  ]
+ },
+ "stages": {
+  "seedling": {
+   "day": 8
+  },
+  "young": {
+   "day": 28
+  },
+  "mature": {
+   "day": 55
+  },
+  "past": {
+   "day": 80,
+   "note": "left too long: it bolts and flowers"
+  }
+ },
+ "presentation": {
+  "camera": {
+   "elevation_degrees": 18,
+   "azimuth_degrees": -25,
+   "frame_cm": 60,
+   "aspect": 1.0
+  },
+  "light": {
+   "sun_elevation_degrees": 50,
+   "sun_azimuth_degrees": -45
+  }
+ },
+ "exports": {
+  "library": {
+   "setting": "ground",
+   "stages": [
+    "seedling",
+    "young",
+    "mature",
+    "past"
+   ],
+   "styles": [
+    "plate"
+   ],
+   "aspect": 1.0,
+   "background": "paper",
+   "res": 600,
+   "folder": "art/plants/kohlrabi/library"
+  }
+ }
+}
