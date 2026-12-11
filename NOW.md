@@ -10,6 +10,7 @@ All the art for fenw1ck's projects (the Euclid game, the Planting Guide and any 
 
 ## Rules
 
+- 10 Dec 2026: section 14 has Bud's farm (Good Road's farms): the farm's shapes in Good Road's salvage (towns4.js budsFarmScene): patched farmhouse under seaweed thatch with real windows, a porch of driftwood posts, a faded-red gambrel barn patched with grey boards, tin and a tarp; driftwood fence with net floats, a root cellar under an upturned boat, hives, apple trees, the kitchen bed.
 - 10 Dec 2026: art engine `vegetable` habit: carrot, parsnip, kohlrabi, celeriac, cauliflower, broccoli, romanesco (taproot, swollen and head forms; stages seedling, young, mature, lifted, past), exaggerated-accurate with rounded tips; every check passes; game models 17–94 KB (budget 100). Sheet: art/plants/vegetables-sheet.png. Haircap moss rebuilt as shells for the game: 56–84 KB (was up to 220).
 - All art lives here. Projects copy it; a change is made here and copied back, never made in a project's copy. After changing `engine.js` or an art file the Euclid game uses, copy it there and change its build stamp.
 - Research comes first: look the subject up (`python3 tools/research.py lookup <name>`) and only research what is missing or listed as a gap. Add what you learn to `research/`.
