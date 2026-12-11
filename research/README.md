@@ -89,3 +89,4 @@ python3 tools/research.py index             # rewrites research/index.json and r
 - Raise `depth` only when the entry meets the next level.
 - Update `updated`, add a line to the log, and remove the gaps that are now filled.
 - When a fact applies to all the siblings, move it up to the parent entry.
+- `rendering/planting-rules.md`: where plants go: tiers, odd groups and colour schemes in planned beds; water, clumps and edges on wild land (10 Dec 2026).

@@ -645,8 +645,10 @@ GAME_WOOD_TRIS = 60000   # wood and twigs are decimated to about this many trian
 # thins the cards (and widens the ones it keeps) until the model fits, and reports any file over budget.
 GAME_RULES = {
     "tree": {"cards": "strands", "leaves": 0, "wood_tris": 2400, "tris": 6000, "every": 2, "darken": 0.25, "budget_kb": 500},
-    "climbing": {"cards": "strands", "leaves": 0, "wood_tris": 600, "tris": 2000, "every": 1, "darken": 0.15, "budget_kb": 200},
-    "trailing": {"cards": "strands", "leaves": 0, "wood_tris": 600, "tris": 2000, "every": 1, "darken": 0.15, "budget_kb": 200},
+    # small plants keep real leaves (their shapes are what make them readable: a pea's leaflets, a
+    # nasturtium's round shields), thinned to a budget, instead of cards
+    "climbing": {"cards": "none", "leaves": 500, "wood_tris": 800, "tris": 2000, "every": 1, "darken": 0.15, "budget_kb": 200},
+    "trailing": {"cards": "none", "leaves": 400, "wood_tris": 800, "tris": 2000, "every": 1, "darken": 0.15, "budget_kb": 200},
     "shrub": {"cards": "strands", "leaves": 0, "wood_tris": 1000, "tris": 3000, "every": 1, "darken": 0.2, "budget_kb": 250},
     "herb": {"cards": "strands", "leaves": 200, "wood_tris": 400, "tris": 1000, "every": 1, "darken": 0.1, "budget_kb": 100},
     "colony": {"cards": "none", "leaves": 200, "wood_tris": 500, "tris": 1000, "every": 1, "darken": 0.0, "budget_kb": 100},
@@ -926,6 +928,46 @@ def _game_canopy(P, plant):
     return [o for o in obs if o]
 
 
+def _simplify_parts(obs, budget):
+    """For plants built part by part (each leaf, petal and stem its own smooth surface): merge the seams,
+    drop texture coordinates and image textures (the game colours them by vertex colour), and decimate
+    every part by the same share so the whole plant fits its triangle budget. Collapse decimation stalls
+    at UV and colour seams, which is why the seams go first."""
+    import bmesh
+    total = 0
+    for ob in obs:
+        me = ob.data
+        if "sharp_face" in me.attributes:
+            me.attributes.remove(me.attributes["sharp_face"])
+        while me.uv_layers:
+            me.uv_layers.remove(me.uv_layers[0])
+        bm = bmesh.new()
+        bm.from_mesh(me)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.01)
+        bm.to_mesh(me)
+        bm.free()
+        total += sum(len(p.vertices) - 2 for p in me.polygons)
+        for mat in me.materials:
+            if mat and mat.use_nodes:
+                for n in [n for n in mat.node_tree.nodes if n.type == "TEX_IMAGE"]:
+                    mat.node_tree.nodes.remove(n)
+    ratio = min(1.0, budget / max(total, 1))
+    if ratio >= 1.0:
+        return
+    dg = bpy.context.evaluated_depsgraph_get()
+    for ob in obs:
+        if len(ob.data.polygons) < 12:
+            continue
+        mod = ob.modifiers.new("game", "DECIMATE")
+        mod.ratio = max(ratio, 8 / max(len(ob.data.polygons), 1))
+        dg.update()
+        new = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
+        ob.modifiers.remove(mod)
+        old = ob.data
+        ob.data = new
+        bpy.data.meshes.remove(old)
+
+
 def _join(obs, name):
     bpy.ops.object.select_all(action="DESELECT")
     for ob in obs:
@@ -967,12 +1009,18 @@ def export_glb(path, P=None, plant=None):
     if leaves:
         _game_leaves(leaves, rules["leaves"] or GAME_LEAVES)
         parts.append(_join(leaves, stem + "_leaves"))
+    if rest and not leaves and not cards and len(rest) < 2000:  # a part-built plant (not a colony of
+        # thousands of tiny shoots, which per-part limits would inflate): simplify every part on its own first
+        _simplify_parts(rest, rules.get("tris", rules["wood_tris"]))
     if rest:  # one mesh (with one slot per material) instead of thousands: a game draws it in a few calls
         ob = _join(rest, stem)
         tris = sum(len(p.vertices) - 2 for p in ob.data.polygons)
-        if tris > rules["wood_tris"]:
+        # plants built part by part (pea, nasturtium: each leaf its own smooth surface) have no leaf
+        # batches to thin, so the whole plant shares the triangle budget and is decimated together
+        cap = rules["wood_tris"] if (leaves or cards) else rules.get("tris", rules["wood_tris"])
+        if tris > cap:
             mod = ob.modifiers.new("game", "DECIMATE")
-            mod.ratio = rules["wood_tris"] / tris
+            mod.ratio = cap / tris
         parts.append(ob)
     bpy.ops.object.select_all(action="DESELECT")
     for ob in parts:
