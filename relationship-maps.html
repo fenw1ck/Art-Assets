@@ -295,7 +295,7 @@ const QKEYS=['name','assigned','why','needs','desc','done','reward','next','town
 const MECH=['Timing bar','Trace and tie','Sequence','Balance and carry','Search and deduce','Navigate','Build and place','React and fight'];
 const QSEED=[
  {name:'Start',assigned:'Selecting new game on main menu',why:'Introduces main story thread, game mechanics and starter characters',needs:'',next:'Closer Look; Repair the Wagon; Budding Friendships',town:'Good Road',giver:'Bud Early',type:'main',reward:'First cape; first boots; Ally everyone talked to 10'},
- {name:'Closer Look',assigned:'Talk to Lee Starbeard and select "Leave now"',why:'Investigating an explosion, learning about boats and fishing.',needs:'Start',next:'Earning our reputation; Capital Idea',town:'Good Road',giver:'Lee Starbeard',type:'main',mechanic:'Navigate',reward:'Fishing unlocked'},
+ {name:'Closer Look',assigned:'Talk to Lee Starbeard and select "Leave now"',why:'Investigating an explosion, learning about boats and fishing; from the boat, a boat\'s silhouette crosses the explosion\'s glow.',needs:'Start',next:'Earning our reputation; Fix the Road',town:'Good Road',giver:'Lee Starbeard',type:'main',mechanic:'Navigate',reward:'Fishing unlocked'},
  {name:'Earning our reputation',assigned:'Lee Starbeard during Closer Look',needs:'Closer Look',town:'Good Road',giver:'Lee Starbeard',type:'side',reward:'Money 500; Money 500'},
  {name:'Budding Friendships',assigned:'Talk to Bud Early',needs:'Start',next:'Consistency; New Bed; Seedlings',town:'Good Road',giver:'Bud Early',type:'ally',reward:'Starter tools'},
  {name:'Repair the Wagon',assigned:"During Start while talking to Bud Early he suggests seeing Dale Ease about the repairs user can't handle",needs:'Start',next:'Capital Idea',town:'Good Road',giver:'Dale Ease',type:'town',mechanic:'Build and place'},
@@ -304,12 +304,19 @@ const QSEED=[
  {name:'Seedlings',assigned:'Bud needs summer seed stock',needs:'Budding Friendships',town:'Cotyledon',giver:'Bud Early',type:'ally',season:'Spring'},
  {name:'Automation',needs:'Consistency',town:'Good Road',giver:'Bud Early',type:'ally',stub:true},
  {name:"Don't go South",needs:'New Bed',town:'Good Road',type:'side',stub:true},
- {name:'Capital Idea',assigned:'Lee asks you to go to Capital for news of the explosion during closer look- the quest Capital Idea is unlocked once the road and wagon are repaired.',needs:'Closer Look; Repair the Wagon',next:'Crystal Clarity',town:'Capital',giver:'Lee Starbeard',type:'main',mechanic:'Navigate'},
+ {name:'Capital Idea',assigned:'Lee asks you to go to Capital for news of the explosion during closer look- the quest Capital Idea is unlocked once the road and wagon are repaired.',needs:'Fix the Road; Repair the Wagon',next:'Crystal Clarity',town:'Capital',giver:'Lee Starbeard',type:'main',mechanic:'Navigate'},
+ {name:'Fix the Road',assigned:'After Closer Look (owner, 10 Dec 2026): Lee says nothing comes in or out of Good Road while the road is broken',why:'Opens the way from Good Road to Cotyledon, then on to the Capital',needs:'Closer Look',next:'Capital Idea',town:'Good Road',giver:'Lee Starbeard',type:'main',mechanic:'Build and place'},
  {name:'Crystal Clarity',assigned:'Talking to Carrie Drop in Capital- cont of Closer Look quest line',needs:'Capital Idea',next:'Summer Passage',town:'Crystal',giver:'Carrie Drop',type:'main'},
  {name:'Summer Passage',assigned:'Talk to Chance Encounter in Crystal- cont of Closer Look quest line',needs:'Crystal Clarity',next:'Research Grime',town:'Crystal',giver:'Chance Encounter',type:'main',season:'Summer',mechanic:'Navigate'},
- {name:'Research Grime',assigned:'Enter the Research Station',needs:'Summer Passage',town:'Research Station',type:'main',mechanic:'React and fight'}];
-let Q=(()=>{try{return JSON.parse(localStorage.getItem('relmap-quests'))}catch(e){return null}})()||JSON.parse(JSON.stringify(QSEED)),qsel=null,qcolor='town';
-const qsave=()=>{try{localStorage.setItem('relmap-quests',JSON.stringify(Q))}catch(e){}};
+ {name:'Retake the Research Station',assigned:'Across the summer passage (owner, 10 Dec 2026)',needs:'Summer Passage',next:'Research Grime; Find the Source',town:'Research Station',type:'main',mechanic:'React and fight'},
+ {name:'Research Grime',assigned:'In the retaken Research Station',why:'Expands the remediation options and improves Magic\'s efficiency, so Magic makes less Grime',needs:'Retake the Research Station',next:'Reopen the Portals',town:'Research Station',type:'main',mechanic:'Search and deduce'},
+ {name:'Find the Source',assigned:'At the same time as Research Grime',why:'Where the Grime comes from',needs:'Retake the Research Station',next:'Reopen the Portals',town:'Coldspot',type:'main',mechanic:'Navigate'},
+ {name:'Portal Codes',assigned:'Part of the finale',why:'Each portal\'s locational code',needs:'Research Grime',next:'Reopen the Portals',type:'main',mechanic:'Sequence'},
+ {name:'Restore the Rings',assigned:'Part of the finale',why:'Each portal\'s ring restored, Coldspot\'s broken gateway ring among them',needs:'Find the Source',next:'Reopen the Portals',town:'Coldspot',type:'main',mechanic:'Build and place'},
+ {name:'A Power Source',assigned:'Part of the finale',why:'The portals need power',needs:'Research Grime',next:'Reopen the Portals',type:'main',mechanic:'Build and place'},
+ {name:'Reopen the Portals',assigned:'The grand finale (owner, 10 Dec 2026)',why:'With the codes, the rings and power: test the working portal with an inanimate object before walking through oneself',needs:'Portal Codes; Restore the Rings; A Power Source; Research Grime; Find the Source',town:'Coldspot',type:'main',mechanic:'Sequence',reward:'Fast travel'}];
+let Q=(()=>{try{return JSON.parse(localStorage.getItem('relmap-quests-2'))}catch(e){return null}})()||JSON.parse(JSON.stringify(QSEED)),qsel=null,qcolor='town';
+const qsave=()=>{try{localStorage.setItem('relmap-quests-2',JSON.stringify(Q))}catch(e){}};
 const qby=n=>Q.find(q=>q.name.toLowerCase()==String(n).trim().toLowerCase());
 const qlist=s=>String(s||'').split(/[;,]/).map(x=>x.trim()).filter(x=>x&&x.toLowerCase()!='none');
 function qlinks(){const L=[];Q.forEach(q=>{qlist(q.needs).forEach(n=>L.push([n,q.name]));qlist(q.next).forEach(n=>L.push([q.name,n]))});const seen=new Set();return L.filter(([a,b])=>{const k=a.toLowerCase()+'>'+b.toLowerCase();if(seen.has(k))return false;seen.add(k);return true})}
