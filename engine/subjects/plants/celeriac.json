@@ -74,7 +74,9 @@
    0.32
   ],
   "rootlets": 12,
-  "note": "the hypocotyl and root top swell into a knobbly globe half out of the soil, with a tangle of rootlets below"
+  "note": "the hypocotyl and root top swell into a knobbly globe half out of the soil, with a tangle of rootlets below",
+  "exaggerate": 1.4,
+  "exaggerate_note": "the collectable part drawn this much bulkier than the measured size (owner, 10 Dec 2026)"
  },
  "flower": {
   "kind": "umbel",
@@ -98,9 +100,9 @@
   "mature": {
    "day": 120
   },
-  "lifted": {
+  "harvest": {
    "day": 121,
-   "note": "pulled or cut at harvest: the whole swollen part shown, as the item looks"
+   "note": "pulled or cut: the collectable part as the player gets it, bulky and clear"
   },
   "past": {
    "day": 174,
@@ -126,7 +128,7 @@
     "seedling",
     "young",
     "mature",
-    "lifted",
+    "harvest",
     "past"
    ],
    "styles": [

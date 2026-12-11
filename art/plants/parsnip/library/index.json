@@ -2,7 +2,7 @@
   "subject": "parsnip",
   "target": "library",
   "schema": "engine/subjects/plants/parsnip.json",
-  "engine": "8b68b06b82",
+  "engine": "adbe9349d9",
   "blender": "5.0.1",
   "setting": "ground",
   "checks_passed": true,
@@ -40,15 +40,15 @@
         "mature.webp"
       ]
     },
-    "lifted": {
-      "stage": "lifted",
+    "harvest": {
+      "stage": "harvest",
       "variant": 1,
       "style": "plate",
       "day": 121,
       "leaves": 10,
       "flowers": 0,
       "files": [
-        "lifted.webp"
+        "harvest.webp"
       ]
     },
     "past": {

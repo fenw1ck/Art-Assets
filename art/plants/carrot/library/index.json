@@ -2,7 +2,7 @@
   "subject": "carrot",
   "target": "library",
   "schema": "engine/subjects/plants/carrot.json",
-  "engine": "e3fe9ba879",
+  "engine": "adbe9349d9",
   "blender": "5.0.1",
   "setting": "ground",
   "checks_passed": true,
@@ -40,15 +40,15 @@
         "mature.webp"
       ]
     },
-    "lifted": {
-      "stage": "lifted",
+    "harvest": {
+      "stage": "harvest",
       "variant": 1,
       "style": "plate",
       "day": 76,
       "leaves": 12,
       "flowers": 0,
       "files": [
-        "lifted.webp"
+        "harvest.webp"
       ]
     },
     "past": {

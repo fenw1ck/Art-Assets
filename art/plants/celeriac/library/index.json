@@ -2,7 +2,7 @@
   "subject": "celeriac",
   "target": "library",
   "schema": "engine/subjects/plants/celeriac.json",
-  "engine": "0fa33980c0",
+  "engine": "adbe9349d9",
   "blender": "5.0.1",
   "setting": "ground",
   "checks_passed": true,
@@ -40,15 +40,15 @@
         "mature.webp"
       ]
     },
-    "lifted": {
-      "stage": "lifted",
+    "harvest": {
+      "stage": "harvest",
       "variant": 1,
       "style": "plate",
       "day": 121,
-      "leaves": 14,
+      "leaves": 8,
       "flowers": 0,
       "files": [
-        "lifted.webp"
+        "harvest.webp"
       ]
     },
     "past": {

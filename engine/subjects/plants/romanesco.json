@@ -75,7 +75,9 @@
    0.78,
    0.36
   ],
-  "note": "a cone of cones on Fibonacci spirals (13 and 21), each cone made of smaller cones"
+  "note": "a cone of cones on Fibonacci spirals (13 and 21), each cone made of smaller cones",
+  "exaggerate": 1.4,
+  "exaggerate_note": "the collectable part drawn this much bulkier than the measured size (owner, 10 Dec 2026)"
  },
  "flower": {
   "kind": "raceme",
@@ -97,6 +99,10 @@
   },
   "mature": {
    "day": 90
+  },
+  "harvest": {
+   "day": 91,
+   "note": "pulled or cut: the collectable part as the player gets it, bulky and clear"
   },
   "past": {
    "day": 130,
@@ -122,6 +128,7 @@
     "seedling",
     "young",
     "mature",
+    "harvest",
     "past"
    ],
    "styles": [
