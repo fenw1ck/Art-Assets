@@ -25,7 +25,9 @@ const SK_SEED={
 let SK=(()=>{try{const v=JSON.parse(localStorage.getItem('rm-skills-2')||'null');if(v&&v.techniques)return v}catch(e){}return JSON.parse(JSON.stringify(SK_SEED))})();
 const sksave=()=>{try{localStorage.setItem('rm-skills-2',JSON.stringify(SK))}catch(e){}};
 let sksel=null,skfam='all';
-/* Where the points go (proposal, 10 Dec 2026). Using a technique earns its experience; each level gives a
+/* LADDERS: the first five-step ladders (10 Dec 2026), now superseded by the branch trees in
+   relationship-maps-trees.js. Kept for reference.
+   Where the points go (proposal, 10 Dec 2026). Using a technique earns its experience; each level gives a
    point to spend on that technique's ladder, in order. Abilities rise with use too, and each rank gives a
    point for one of its perks. Professions are what you do; the points live in techniques and abilities. */
 const LADDERS={
@@ -78,14 +80,14 @@ function skdraw(){const sv=$('skMap'),pos=skLayout(),E=skEdges();
  SK.families.flatMap(([,ps])=>ps).forEach(p=>{if(famOn(p)){const[x,y]=pos[p];h+=`<g transform="rotate(-28 ${x} ${y})">${node(p,x,y,FAMCOL[famOf(p)],76)}</g>`}});
  Object.keys(SK.techniques).forEach(t=>{const[x,y]=pos[t];h+=node(t,x,y,'#1d7380',Math.max(80,t.length*6.6))});
  SK.abilities.forEach(a=>{const[x,y]=pos[a];h+=node(a,x,y,'#6a5aa8',Math.max(72,a.length*7))});
- sv.innerHTML=h;sv.querySelectorAll('.node').forEach(g=>g.onclick=()=>{sksel=sksel==g.dataset.n?null:g.dataset.n;skdraw()});
+ sv.innerHTML=h;sv.querySelectorAll('.node').forEach(g=>g.onclick=()=>{sksel=sksel==g.dataset.n?null:g.dataset.n;if(typeof TR!='undefined'&&TR[sksel]){trsel=sksel;trview='tree';trdraw()}skdraw()});
  skinfo();skchecks()}
 function skinfo(){const el=$('skInfo');if(!sksel){el.innerHTML='<p class="note">Choose a profession, technique or ability. A profession shows the techniques its tree calls on, the abilities they train, and which other professions share each technique: the places where an investment carries over.</p>';return}
  const T=SK.techniques;let h=`<h3 style="margin:0">${sksel}</h3>`;
  if(famOf(sksel)>=0){const ts=Object.entries(T).filter(([,v])=>v[0].includes(sksel)||v[1].includes(sksel));
   h+=`<p class="note">${SK.families[famOf(sksel)][0]} family</p><table><tr><th>Technique</th><th>Trains</th><th>Shared with</th></tr>`+ts.map(([t,v])=>`<tr><td>${t}${v[1].includes(sksel)?' <span class="warn">(proposed)</span>':''}</td><td>${v[2].join(', ')}</td><td>${[...v[0],...v[1]].filter(p=>p!=sksel).join(', ')}</td></tr>`).join('')+'</table>';
   const abs=[...new Set(ts.flatMap(([,v])=>v[2]))];h+=`<p><b>Abilities trained:</b> ${abs.join(', ')||'none yet'}</p><p class="note">A profession has no points of its own: its level is how far you have climbed the ladders of its techniques. Choose a technique to see its ladder.</p>`}
- else if(T[sksel]){const v=T[sksel];h+=`<p><b>Professions (skills.md):</b> ${v[0].join(', ')||'none'}</p><p><b>Proposed:</b> ${v[1].join(', ')||'none'}</p><p><b>Trains:</b> ${v[2].join(', ')}</p><p class="note">One technique, learned once, helps all ${v[0].length+v[1].length} of these.</p>`+(LADDERS[sksel]?`<h4 style="margin:6px 0 2px">Where your points go</h4><p class="note">Using the technique earns its experience; each level gives a point, spent on the next step:</p><ol>${LADDERS[sksel].map(x=>`<li>${x}</li>`).join('')}</ol>`:'')}
+ else if(T[sksel]){const v=T[sksel];h+=`<p><b>Professions (skills.md):</b> ${v[0].join(', ')||'none'}</p><p><b>Proposed:</b> ${v[1].join(', ')||'none'}</p><p><b>Trains:</b> ${v[2].join(', ')}</p><p class="note">One technique, learned once, helps all ${v[0].length+v[1].length} of these.</p>`+(typeof TR!='undefined'&&TR[sksel]?`<h4 style="margin:6px 0 2px">Where your points go</h4><p class="note">Ten points, spent on skills in its branches (Technique trees, below):</p><ul>${Object.entries(TR[sksel]).map(([b,sk])=>`<li><b>${b}:</b> ${sk.map(x=>x.s).join(' → ')}</li>`).join('')}</ul>`:'')}
  else{const ts=Object.entries(T).filter(([,v])=>v[2].includes(sksel)).map(([t])=>t);h+=`<p><b>Trained by:</b> ${ts.join(', ')||'nothing yet'}</p><p class="note">Abilities rise slowly with use and are shared by every profession (skills.md, layer 1).</p><h4 style="margin:6px 0 2px">Where your points go</h4><p>${RANKS[sksel]||''}. Five ranks.</p>`}
  // editing: add or remove a link from the selected profession
  if(famOf(sksel)>=0)h+=`<div class="ctl"><select id="skT">${Object.keys(T).map(t=>`<option>${t}</option>`).join('')}</select><button id="skAdd">link this technique</button><button id="skRem">unlink</button></div>`;
