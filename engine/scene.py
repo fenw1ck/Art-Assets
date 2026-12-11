@@ -652,6 +652,9 @@ GAME_RULES = {
     "shrub": {"cards": "strands", "leaves": 0, "wood_tris": 1000, "tris": 3000, "every": 1, "darken": 0.2, "budget_kb": 250},
     "herb": {"cards": "strands", "leaves": 200, "wood_tris": 400, "tris": 1000, "every": 1, "darken": 0.1, "budget_kb": 100},
     "colony": {"cards": "none", "leaves": 200, "wood_tris": 500, "tris": 1000, "every": 1, "darken": 0.0, "budget_kb": 100},
+    # kitchen vegetables (habits/vegetable.py): part-built like the pea, so the whole plant shares one
+    # triangle budget; held to the herb's 100 KB
+    "vegetable": {"cards": "none", "leaves": 0, "wood_tris": 1800, "tris": 1800, "every": 1, "darken": 0.0, "budget_kb": 100},
 }
 
 
@@ -980,11 +983,135 @@ def _join(obs, name):
     return ob
 
 
+def _moss_texture(path, dry=False):
+    """Shoot tips seen from above: many small green stars (each a shoot's spreading leaves) on a
+    transparent ground, for the moss shells."""
+    from PIL import Image, ImageDraw
+    W = 128  # small: the texture is most of the file
+    im = Image.new("RGBA", (W, W), (0, 0, 0, 0))
+    d = ImageDraw.Draw(im)
+    r = random.Random(31)
+    for i in range(120):
+        x, y = r.uniform(0, W), r.uniform(0, W)
+        rad = r.uniform(3.5, 6)
+        g = r.uniform(0.75, 1.1)
+        base = (0.52, 0.45, 0.24) if dry else (0.36, 0.58, 0.2)
+        col = tuple(int(255 * min(1, c * g)) for c in base) + (255,)
+        n = r.randint(7, 10)
+        a0 = r.uniform(0, 6.283)
+        for k in range(n):  # leaves radiating from the tip (narrow: a dry shoot's are shorter)
+            a = a0 + 6.283 * k / n
+            L = rad * (0.55 if dry else 1.0)
+            for ox in (0, W, -W):
+                for oy in (0, W, -W):
+                    d.line([(x + ox, y + oy), (x + ox + math.cos(a) * L, y + oy + math.sin(a) * L)], fill=col, width=2)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    im.save(path)
+    return path
+
+
+def _export_colony_shells(path, P, plant):
+    """A moss colony as a game model (owner, 10 Dec 2026: under 100 KB): instead of thousands of shoots,
+    a few textured shells stacked over the colony's dome (the way games fake fur and grass), darker
+    toward the bottom, plus the sporophytes as thin stalks with capsules. Shells: 5 layers of a 14 x 14
+    grid cut to the colony's outline."""
+    for ob in [o for o in bpy.data.objects if o.type == "MESH"]:
+        bpy.data.objects.remove(ob, do_unlink=True)
+    sh = plant["shoots"]
+    if not sh:
+        return
+    tips = np.array([[s["points"][-1][0], s["points"][-1][1], s["points"][-1][2]] for s in sh], np.float32)
+    R = float(np.max(np.hypot(tips[:, 0], tips[:, 1]))) + 0.4
+    n = 14
+    xs = np.linspace(-R, R, n + 1)
+    G = np.array([[x, y] for y in xs for x in xs], np.float32)
+    dd = np.linalg.norm(G[:, None, :] - tips[None, :, :2], axis=2)
+    near = dd < 1.4  # wide enough that no hole opens between sparse shoots
+    H = np.where(near.any(1), np.max(np.where(near, tips[None, :, 2], 0), axis=1), 0.0)
+    H = np.maximum(H, 0)
+    dry = bool(plant.get("dead"))
+    tex = _moss_texture(Path(str(path)).with_suffix(".moss.png"), dry)
+    mat = _card_material("moss_shell", tex)
+    # shared-vertex grids (one vertex per grid point per layer), so the file stays small
+    L = 4
+    V, UV, C, F = [], [], [], []
+    for k in range(L):
+        f = (k + 1) / L
+        shade = 0.5 + 0.5 * f  # baked occlusion: deep layers darker
+        o = len(V)
+        for q in range(len(G)):
+            V.append((G[q][0], G[q][1], H[q] * f))
+            UV.append((G[q][0] / 2.5 + k * 0.37, G[q][1] / 2.5 + k * 0.53))
+            C.append((shade, shade, shade))
+        for j in range(n):
+            for i in range(n):
+                idx = [j * (n + 1) + i, j * (n + 1) + i + 1, (j + 1) * (n + 1) + i + 1, (j + 1) * (n + 1) + i]
+                if min(H[idx]) >= 0.15:
+                    F.append([o + q for q in idx])
+    V, UV, C, F = np.array(V, np.float32), np.array(UV, np.float32), np.array(C, np.float32), np.array(F, np.int32)
+    me = bpy.data.meshes.new("moss_shells")
+    me.vertices.add(len(V))
+    me.vertices.foreach_set("co", V.ravel())
+    me.loops.add(F.size)
+    me.loops.foreach_set("vertex_index", F.ravel())
+    me.polygons.add(len(F))
+    me.polygons.foreach_set("loop_start", np.arange(0, F.size, 4, dtype=np.int32))
+    me.polygons.foreach_set("loop_total", np.full(len(F), 4, dtype=np.int32))
+    me.update()
+    me.uv_layers.new(name="UVMap").data.foreach_set("uv", UV[F.ravel()].ravel())
+    ca = me.color_attributes.new("col", "FLOAT_COLOR", "POINT")
+    ca.data.foreach_set("color", np.concatenate([C ** 2.2, np.ones((len(C), 1), np.float32)], 1).ravel())
+    me.color_attributes.active_color = ca
+    me.materials.append(mat)
+    shells = bpy.data.objects.new("moss_shells", me)
+    bpy.context.scene.collection.objects.link(shells)
+    # the solid floor of the colony (old brown stems and dense lower leaves): no gaps to see through
+    fl_ = [f for f in F.tolist() if f[0] < (n + 1) ** 2]
+    floor = bpy.data.meshes.new("moss_floor")
+    base = np.array(V[: (n + 1) ** 2]) * np.array([1, 1, 0.12], np.float32)
+    floor.from_pydata(base.tolist(), [], fl_)
+    fc = floor.color_attributes.new("col", "FLOAT_COLOR", "POINT")
+    g0 = np.array([0.4, 0.34, 0.2] if dry else [0.2, 0.3, 0.12], np.float32) ** 2.2
+    fc.data.foreach_set("color", np.tile(np.append(g0, 1.0), len(base)).astype(np.float32))
+    floor.materials.append(_material("moss_floor", "soil", 0.9))
+    fob = bpy.data.objects.new("moss_floor", floor)
+    bpy.context.scene.collection.objects.link(fob)
+    obs = [shells, fob]
+    # sporophytes: a three-sided seta and a capsule each
+    stalk = _material("seta", "stem", 0.5)
+    B = MeshBatch()
+    fls = plant.get("flowers", [])
+    for fl in fls[:: max(1, len(fls) // 40)]:  # at most about 40: enough to read as a fruiting colony
+        seta = np.array(fl["seta"]) if len(np.array(fl["seta"]).shape) == 2 else np.array([fl["base"], fl["head"]])
+        pts = np.array([seta[0], seta[-1]])
+        B.add(*tube_geometry(pts, [0.04, 0.03], lambda t, a: (0.56, 0.24, 0.12), sides=3, cap=False))
+        c = np.array(fl["head"])
+        ax = np.array(fl.get("axis", [0, 0, 1.0]))
+        B.add(*tube_geometry(np.array([c, c + ax * 0.45]), [0.11, 0.08], lambda t, a: (0.64, 0.46, 0.2), sides=3))
+    ob = B.emit("setae", stalk, 12)
+    if ob:
+        obs.append(ob)
+    bpy.ops.object.select_all(action="DESELECT")
+    for ob in obs:
+        ob.location = tuple(c * 0.01 for c in ob.location)
+        ob.scale = tuple(c * 0.01 for c in ob.scale)
+        ob.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=str(path), export_format="GLB", use_selection=True, export_apply=True,
+                              export_cameras=False, export_lights=False,
+                              export_vertex_color="NAME", export_vertex_color_name="col", export_all_vertex_colors=False,
+                              export_image_format="JPEG" if False else "AUTO")
+    kb = Path(str(path)).stat().st_size / 1024
+    if kb > game_rules(P).get("budget_kb", 1e9):
+        print(f"OVER BUDGET: {path} is {kb:.0f} KB (budget {game_rules(P)['budget_kb']} KB)")
+
+
 def export_glb(path, P=None, plant=None):
     """Save the plant as a glTF binary for game engines (Godot): metres, y up (the exporter turns
     Blender's z-up into glTF's y-up). The engine works in centimetres, so the plant is scaled by
     0.01 for the export and put back afterwards. Leaves are kept in bulk as simple diamonds
     (_game_leaves); only the wood is decimated."""
+    if P is not None and plant is not None and P.get("habit", {}).get("type") == "colony":
+        return _export_colony_shells(path, P, plant)
     obs = [ob for ob in bpy.data.objects if ob.type == "MESH" and not ob.is_shadow_catcher]
     if not obs:
         return

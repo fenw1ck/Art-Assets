@@ -1,0 +1,55 @@
+{
+  "subject": "cauliflower",
+  "target": "library",
+  "schema": "engine/subjects/plants/cauliflower.json",
+  "engine": "4abaadb8d1",
+  "blender": "5.0.1",
+  "setting": "ground",
+  "checks_passed": true,
+  "images": {
+    "seedling": {
+      "stage": "seedling",
+      "variant": 1,
+      "style": "plate",
+      "day": 12,
+      "leaves": 4,
+      "flowers": 0,
+      "files": [
+        "seedling.webp"
+      ]
+    },
+    "young": {
+      "stage": "young",
+      "variant": 1,
+      "style": "plate",
+      "day": 40,
+      "leaves": 10,
+      "flowers": 0,
+      "files": [
+        "young.webp"
+      ]
+    },
+    "mature": {
+      "stage": "mature",
+      "variant": 1,
+      "style": "plate",
+      "day": 80,
+      "leaves": 16,
+      "flowers": 0,
+      "files": [
+        "mature.webp"
+      ]
+    },
+    "past": {
+      "stage": "past",
+      "variant": 1,
+      "style": "plate",
+      "day": 116,
+      "leaves": 16,
+      "flowers": 4,
+      "files": [
+        "past.webp"
+      ]
+    }
+  }
+}

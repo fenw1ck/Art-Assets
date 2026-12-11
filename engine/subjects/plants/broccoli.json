@@ -1,0 +1,136 @@
+{
+ "id": "broccoli",
+ "class": "plant",
+ "name": "Broccoli",
+ "scientific_name": "Brassica oleracea (Italica Group)",
+ "units": "cm, days, degrees",
+ "sources": [
+  "http://www.efloras.org/florataxon.aspx?flora_id=2&taxon_id=200009266"
+ ],
+ "notes": "Measured ranges from the floras and seed-company growing guides; [est] marks rendering estimates. Style: exaggerated, accurate, rounded (owner, 10 Dec 2026).",
+ "habit": {
+  "type": "vegetable",
+  "form": "head",
+  "kind": "broccoli",
+  "days_to_maturity": 70
+ },
+ "leaf": {
+  "type": "broad",
+  "cotyledon_length": 1.2,
+  "colour_under": [
+   0.368,
+   0.5519999999999999,
+   0.49449999999999994
+  ],
+  "colour_old": [
+   0.55,
+   0.55,
+   0.3
+  ],
+  "size_checks": [
+   [
+    "length",
+    "length"
+   ]
+  ],
+  "count": [
+   3,
+   12
+  ],
+  "length": [
+   8,
+   38
+  ],
+  "elevation_degrees": [
+   20,
+   55
+  ],
+  "petiole_fraction": 0.35,
+  "petiole_radius": 0.32,
+  "width_ratio": 0.4,
+  "lyrate": 1.0,
+  "wave": 0.6,
+  "colour": [
+   0.32,
+   0.48,
+   0.43
+  ],
+  "colour_petiole": [
+   0.62,
+   0.74,
+   0.6
+  ]
+ },
+ "organ": {
+  "size": 9.5,
+  "stem_height": 24,
+  "stem_radius": 1.8,
+  "colour": [
+   0.2,
+   0.4,
+   0.24
+  ],
+  "colour_past": [
+   0.55,
+   0.58,
+   0.22
+  ],
+  "note": "a dome of thick fleshy branches carrying tight clusters of green buds"
+ },
+ "flower": {
+  "kind": "raceme",
+  "stalks": 5,
+  "height": 30,
+  "size": 1.6,
+  "colour": [
+   0.96,
+   0.86,
+   0.2
+  ]
+ },
+ "stages": {
+  "seedling": {
+   "day": 10
+  },
+  "young": {
+   "day": 35
+  },
+  "mature": {
+   "day": 70
+  },
+  "past": {
+   "day": 102,
+   "note": "left too long: it bolts and flowers"
+  }
+ },
+ "presentation": {
+  "camera": {
+   "elevation_degrees": 32,
+   "azimuth_degrees": -25,
+   "frame_cm": 60,
+   "aspect": 1.0
+  },
+  "light": {
+   "sun_elevation_degrees": 50,
+   "sun_azimuth_degrees": -45
+  }
+ },
+ "exports": {
+  "library": {
+   "setting": "ground",
+   "stages": [
+    "seedling",
+    "young",
+    "mature",
+    "past"
+   ],
+   "styles": [
+    "plate"
+   ],
+   "aspect": 1.0,
+   "background": "paper",
+   "res": 600,
+   "folder": "art/plants/broccoli/library"
+  }
+ }
+}

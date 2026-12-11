@@ -1,0 +1,55 @@
+{
+  "subject": "kohlrabi",
+  "target": "library",
+  "schema": "engine/subjects/plants/kohlrabi.json",
+  "engine": "8b68b06b82",
+  "blender": "5.0.1",
+  "setting": "ground",
+  "checks_passed": true,
+  "images": {
+    "seedling": {
+      "stage": "seedling",
+      "variant": 1,
+      "style": "plate",
+      "day": 8,
+      "leaves": 3,
+      "flowers": 0,
+      "files": [
+        "seedling.webp"
+      ]
+    },
+    "young": {
+      "stage": "young",
+      "variant": 1,
+      "style": "plate",
+      "day": 28,
+      "leaves": 7,
+      "flowers": 0,
+      "files": [
+        "young.webp"
+      ]
+    },
+    "mature": {
+      "stage": "mature",
+      "variant": 1,
+      "style": "plate",
+      "day": 55,
+      "leaves": 11,
+      "flowers": 0,
+      "files": [
+        "mature.webp"
+      ]
+    },
+    "past": {
+      "stage": "past",
+      "variant": 1,
+      "style": "plate",
+      "day": 80,
+      "leaves": 5,
+      "flowers": 2,
+      "files": [
+        "past.webp"
+      ]
+    }
+  }
+}
