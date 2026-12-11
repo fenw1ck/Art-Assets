@@ -461,7 +461,65 @@ function birdScene(){
  return s}
 
 /* the town cards (section 14) show these scenes, scaled down without labels, and the owner's notes */
-const T4S={capital:capitalCity,coldspot:coldspotPetra,goodroad:goodRoadScene,crystal:crystalScene,acorn:acornScene,domes:domesScene,wagon:wagonScene,cliff:birdScene};
+/* ================= Bud's farm: Good Road's farms (owner, 10 Dec 2026) =================
+   A hybrid: the farm buildings' shapes (from the game's first farm art: a gabled farmhouse with real
+   windows, a gambrel barn with braced doors and a hay door) built in Good Road's way: salvaged,
+   mismatched, patched boards with stuffing in the gaps, sod banked on the north end, the farmhouse
+   under Good Road's thick seaweed thatch held by rope and stones, the barn's red boards faded and
+   patched with grey salvage and its roof patched with tin and a tarp. Driftwood fences hung with net
+   floats, an upturned boat as the root cellar's roof, beehives, apple trees, the kitchen bed and fields. */
+function patchedWall(x,y,w,h,pal,seed){let s='';for(let k=0;k<w/10;k++){const bx=x+k*10,c=pal[Math.floor(R4(k,seed)*pal.length)];
+ s+=`<rect x="${T3(bx)}" y="${T3(y-h+R4(k,seed+1)*3)}" width="10" height="${T3(h-R4(k,seed+1)*3)}" fill="${c}" stroke="#4a4038" stroke-width=".5"/>`;
+ if(R4(k,seed+2)<.18)s+=`<path d="M${bx+9},${T3(y-h*.55)} q3,-4 1,-8 q3,2 2,8" fill="#d8c8a0"/>`}return s}
+function farmWin(x,y,w,h){return `<rect x="${x-4}" y="${y}" width="5" height="${h}" fill="#5a7a5a"/><rect x="${x+w-1}" y="${y}" width="5" height="${h}" fill="#5a7a5a"/>`+
+ `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="#e8c878" stroke="#efe6d2" stroke-width="3"/><line x1="${x+w/2}" y1="${y}" x2="${x+w/2}" y2="${y+h}" stroke="#efe6d2" stroke-width="2"/><line x1="${x}" y1="${y+h/2}" x2="${x+w}" y2="${y+h/2}" stroke="#efe6d2" stroke-width="2"/>`}
+function budsFarmScene(){
+ let s=`<defs><linearGradient id="g4fsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9aa8b0"/><stop offset="1" stop-color="#dfe2da"/></linearGradient></defs>`;
+ s+=`<rect width="960" height="600" fill="url(#g4fsky)"/><path d="M0,292 Q240,270 520,290 T960,282 L960,320 L0,320 Z" fill="#7a8478"/><rect y="300" width="960" height="22" fill="#4a6a7a"/>`;
+ s+=`<rect y="318" width="960" height="282" fill="#6f8a52"/>`;
+ // fields: worked rows running back
+ s+=`<path d="M560,330 L960,330 L960,420 L620,420 Z" fill="#6a4e32"/>`+Array.from({length:8},(_,k)=>`<line x1="${T3(570+k*8)}" y1="${330+k*11}" x2="960" y2="${330+k*11}" stroke="#4a3422" stroke-width="2"/>`).join('');
+ // the barn: a gambrel, faded red boards patched with grey salvage
+ const bx=520,by=470,bw=250,bh=120;
+ s+=patchedWall(bx,by,bw,bh,['#8a3a2a','#9a4632','#7a3426','#8a3a2a','#a0503a','#93402e','#7a7a72','#9a8a78'],11);
+ const gb=`${bx-10},${by-bh} ${bx+38},${by-bh-70} ${bx+bw/2},${by-bh-104} ${bx+bw-38},${by-bh-70} ${bx+bw+10},${by-bh}`;
+ s+=`<polygon points="${gb}" fill="#5a5450" stroke="#2e2a28" stroke-width="3"/>`;
+ s+=[[bx+30,by-bh-56,46,30,'#9aa0a4'],[bx+150,by-bh-90,40,26,'#a8a0a0'],[bx+180,by-bh-40,50,26,'#8a7064']].map(([x,y,w,h,c])=>`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${c}" transform="rotate(-6 ${x} ${y})"/>`+Array.from({length:4},(_,k)=>`<line x1="${x+k*w/4+4}" y1="${y}" x2="${x+k*w/4+4}" y2="${y+h}" stroke="#6a7074" transform="rotate(-6 ${x} ${y})"/>`).join('')).join('');// tin patches
+ s+=`<rect x="${bx+60}" y="${by-bh-80}" width="40" height="28" fill="#3a6a8a" opacity=".9" transform="rotate(8 ${bx+60} ${by-bh-80})"/>`;// a tarp
+ s+=`<rect x="${bx+bw/2-24}" y="${by-bh-56}" width="48" height="44" fill="#5a2a20" stroke="#efe6d2" stroke-width="3"/><path d="M${bx+bw/2-20},${by-bh-14} q20,-14 40,0 Z" fill="#d8b860"/>`;// the hay door, hay showing
+ s+=`<rect x="${bx+bw/2-56}" y="${by-96}" width="112" height="96" fill="#6e2c20" stroke="#efe6d2" stroke-width="3"/><line x1="${bx+bw/2}" y1="${by-96}" x2="${bx+bw/2}" y2="${by}" stroke="#efe6d2" stroke-width="3"/>`+
+  [[bx+bw/2-56,bx+bw/2],[bx+bw/2,bx+bw/2+56]].map(([a,b])=>`<line x1="${a}" y1="${by-96}" x2="${b}" y2="${by}" stroke="#efe6d2" stroke-width="3"/><line x1="${a}" y1="${by}" x2="${b}" y2="${by-96}" stroke="#efe6d2" stroke-width="3"/>`).join('');
+ s+=`<path d="M${bx+bw+8},${by} Q${bx+bw+4},${by-bh*.45} ${bx+bw-6},${by-bh*.5} L${bx+bw-6},${by} Z" fill="#6a7a4a"/>`;// sod on the north end
+ // the farmhouse: the farm's gable and real windows, in Good Road's boards and seaweed thatch
+ const hx=150,hy=490,hw=240,hh=130;
+ s+=patchedWall(hx,hy,hw,hh,['#c9b48a','#b8a47c','#a8946c','#9a8a78','#8a8a80','#cfc0a0','#7a8a90'],5);
+ s+=farmWin(hx+26,hy-hh+34,44,50)+farmWin(hx+hw-70,hy-hh+34,44,50);
+ s+=seaWin(hx+hw/2+46,hy-hh+50,9,3,'#4a4a44');// one salvaged porthole
+ s+=`<rect x="${hx+hw/2-22}" y="${hy-84}" width="44" height="84" fill="#5a4a3a" transform="rotate(1.5 ${hx+hw/2} ${hy})"/><circle cx="${hx+hw/2+14}" cy="${hy-42}" r="2.5" fill="#c8a04a"/>`;
+ // the porch: driftwood posts under a plank roof
+ s+=`<rect x="${hx+40}" y="${hy-96}" width="${hw-80}" height="8" fill="#8a7a64"/>`+[hx+44,hx+hw/2-34,hx+hw/2+30,hx+hw-48].map((x,k)=>`<path d="M${x},${hy} q${k%2?3:-3},-48 0,-88" stroke="#a89a82" stroke-width="6" fill="none"/>`).join('');
+ s+=`<path d="M${hx-8},${hy} Q${hx-4},${hy-hh*.4} ${hx+10},${hy-hh*.5} L${hx+10},${hy} Z" fill="#6a7a4a"/>`;
+ // the roof: Good Road's thick seaweed thatch, steep and big, sagging a little, rope and stones
+ const rt=hy-hh,rh=150,sag=12;
+ s+=`<path d="M${hx-22},${rt+8} Q${hx-20},${rt-rh*.45} ${hx+hw*.25},${rt-rh*.95} Q${hx+hw*.5},${rt-rh+sag} ${hx+hw*.75},${rt-rh*.95} Q${hx+hw+20},${rt-rh*.45} ${hx+hw+22},${rt+8} Q${hx+hw*.5},${rt+18} ${hx-22},${rt+8} Z" fill="#5a5048"/>`;
+ for(let k=0;k<16;k++)s+=`<path d="M${T3(hx-16+k*(hw+32)/16)},${rt+8} q${T3(R4(k,21)*6-3)},-16 ${T3(R4(k,22)*8-4)},-36" fill="none" stroke="#3e3630" stroke-width="2" opacity=".6"/>`;
+ s+=`<path d="M${hx-8},${rt-rh*.2} Q${hx+hw*.5},${rt-rh*.62+sag*.6} ${hx+hw+8},${rt-rh*.2}" fill="none" stroke="#c8b89a" stroke-width="2"/>`+[hx+4,hx+hw-12].map(rx=>`<circle cx="${rx}" cy="${rt-rh*.12}" r="7" fill="#8a8a8a"/>`).join('');
+ s+=`<rect x="${hx+hw*.62}" y="${rt-rh*1.05}" width="16" height="${rh*.42}" fill="#8c877c"/><rect x="${hx+hw*.6}" y="${rt-rh*1.08}" width="22" height="6" fill="#9a9aa0"/><path d="M${hx+hw*.66},${rt-rh*1.12} q-10,-14 4,-26 q12,-12 -2,-26" fill="none" stroke="#bbb" stroke-width="4" opacity=".5"/>`;
+ // the root cellar under an upturned boat, sod at its ends
+ s+=`<path d="M40,560 Q90,512 140,560 Z" fill="#8a4a3a" stroke="#4a2a1a" stroke-width="2"/><rect x="80" y="540" width="20" height="20" fill="#3a3030"/><path d="M34,562 q6,-14 14,-10 L48,562 Z M132,562 q6,-14 14,-6 L146,562 Z" fill="#6a7a4a"/>`;
+ // driftwood fence with net floats
+ s+=Array.from({length:10},(_,k)=>`<path d="M${420+k*14},${592} q${k%2?2:-2},-18 0,-34" stroke="#b0a48c" stroke-width="5" fill="none"/>`).join('')+`<line x1="414" y1="568" x2="560" y2="566" stroke="#b0a48c" stroke-width="4"/>`+[440,480,520].map(x=>`<circle cx="${x}" cy="572" r="5" fill="${x==480?'#d9534f':'#e8e0c8'}"/>`).join('');
+ // beehives, one patched; apple trees; the kitchen bed; a rain barrel; the chopping block
+ s+=[[800,520],[836,524],[872,520]].map(([x,y],k)=>`<rect x="${x}" y="${y-36}" width="26" height="36" fill="${k==1?'#d8d4c8':'#f0ece0'}" stroke="#9a968a"/><rect x="${x-3}" y="${y-40}" width="32" height="6" fill="#8a8a86"/>`+(k==1?`<rect x="${x+4}" y="${y-30}" width="12" height="10" fill="#9a8a78"/>`:'')).join('');
+ s+=[[440,400],[880,380]].map(([x,y])=>`<rect x="${x-4}" y="${y}" width="8" height="40" fill="#5a4030"/>`+[[0,-20,34],[-26,-4,24],[26,-4,24],[0,6,26]].map(([dx,dy,r])=>`<circle cx="${x+dx}" cy="${y+dy}" r="${r}" fill="#5e8a3e"/>`).join('')+Array.from({length:7},(_,k)=>`<circle cx="${T3(x-24+R4(k,x)*48)}" cy="${T3(y-30+R4(k,y)*40)}" r="3.5" fill="#c43a2a"/>`).join('')).join('');
+ s+=`<rect x="190" y="520" width="190" height="34" fill="#5a4030"/>`+Array.from({length:14},(_,k)=>`<circle cx="${200+k*13}" cy="${526+(k%2)*10}" r="5" fill="${['#e8c13a','#8f6fd8','#f2d03a','#6a6ad0'][k%4]}"/>`).join('');
+ s+=`<rect x="404" y="480" width="22" height="30" rx="4" fill="#6a5034"/><ellipse cx="415" cy="480" rx="11" ry="3" fill="#3a5a6a"/>`;
+ s+=`<rect x="460" y="500" width="26" height="16" fill="#8a6a46"/><line x1="472" y1="500" x2="486" y2="476" stroke="#7a5a3a" stroke-width="3"/><path d="M482,476 l10,-2 l-2,8 Z" fill="#8a8a90"/>`;
+ s+=person(700,560,.9,'#6a7a4a')+person(300,580,.9,'#c8503a');
+ s+=`<text x="20" y="34" font-size="15" font-family="system-ui" fill="#2a2620">Good Road's farms: farm shapes, Good Road's salvage, patches and seaweed thatch</text>`;
+ return s}
+
+const T4S={farm:budsFarmScene,capital:capitalCity,coldspot:coldspotPetra,goodroad:goodRoadScene,crystal:crystalScene,acorn:acornScene,domes:domesScene,wagon:wagonScene,cliff:birdScene};
 Object.entries(T4S).forEach(([k,f])=>TD3[k]=()=>`<svg x="0" y="0" width="240" height="150" viewBox="0 0 960 600">${f().replace(/<text[^>]*>[^<]*<\/text>/g,'').replace(/<line [^>]*opacity=".7"\/><circle [^>]*r="2"[^>]*\/>/g,'')}</svg>`);
 Object.assign(TOWNS3,{
  capital:{style:'an old European city: concentric walls climbing to a castle; tall houses with elaborate gables packed tight; squares everywhere with market stalls under the arcades and flats above; a museum and a university as grand as cathedrals (no cross plan, no religious signs); little parks and alleys. Every kind of shop is open at any hour, though no single shop is',mat:'limestone, plaster in many colours, slate and copper roofs',set:true},
