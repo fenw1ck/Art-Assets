@@ -117,4 +117,4 @@ How the budget is met (the way games fake foliage):
 - **Darker inside**: card colours darken slightly toward the inside and bottom of the crown, a baked ambient occlusion.
 - **Thinning to budget**: cards are dropped a whole branchlet at a time (so no strand hangs loose) and the kept ones widened; single leaves, hair-thin twigs and fallen-leaf litter are left out; the wood is decimated to its own budget.
 
-Results (10 Dec 2026): willow 34 to 470 KB a stage (was up to 13 MB); haircap moss 34 to 220 KB (was 5.4 MB; still over its 100 KB budget in three stages).
+Results (10 Dec 2026): willow 34 to 470 KB a stage (was up to 13 MB); pea 57 to 141 KB and nasturtium 57 to 100 KB (part-built plants: every part simplified on its own after merging its seams; image textures left out); haircap moss 34 to 220 KB (was 5.4 MB; still over its 100 KB budget in three stages: parked, to be rebuilt as a few textured shells over the ground instead of thousands of shoots).
