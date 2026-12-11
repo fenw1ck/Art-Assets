@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><title>props</title>
+<!-- Euclid art exported as game props for Balance RPG (tools/game-props.py). Transparent PNGs, the item
+     resting on the bottom middle. -->
+<script src="../core.js"></script><script src="../plants.js"></script><script src="../containers.js"></script>
+<script src="../items.js"></script><script src="../tools.js"></script><script src="../kitchen.js"></script>
+<canvas id="c"></canvas>
+<script>
+const P={
+ chest:(x)=>ITEMART.draw(x,'chest',128,236,120,{seed:3}),
+ firewood:(x)=>ITEMART.draw(x,'firewood',128,236,180,{seed:2}),
+ kindling:(x)=>ITEMART.draw(x,'kindling',128,236,140,{seed:2}),
+ cauldron:(x)=>ITEMART.draw(x,'cauldron',128,236,190,{seed:1}),
+ campfire:(x)=>{KITCHEN.campfire(x,128,200,200,0.3,{lit:true});x.globalCompositeOperation='destination-in';const g=x.createRadialGradient(128,170,60,128,170,127);g.addColorStop(0,'#000');g.addColorStop(1,'rgba(0,0,0,0)');x.fillStyle=g;x.fillRect(0,0,256,256);x.globalCompositeOperation='source-over'},
+ 'iron-ax':(x)=>ITEMART.draw(x,'iron-ax',128,236,220,{seed:1}),
+};
+window.render=(k)=>{const c=document.getElementById('c');c.width=256;c.height=256;const x=c.getContext('2d');x.clearRect(0,0,256,256);P[k](x);return c.toDataURL('image/png')};
+window.KEYS=Object.keys(P);document.title='ready';
+</script>
