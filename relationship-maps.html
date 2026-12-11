@@ -21,6 +21,9 @@ svg{width:100%;height:auto;background:#fbfcfb;border:1px solid var(--line);borde
 .ctl{display:flex;gap:10px;flex-wrap:wrap;align-items:center;font-size:14px;color:var(--sub)}
 button{font:inherit;font-size:14px;padding:3px 10px;border-radius:8px;border:1px solid var(--line);background:#fff;cursor:pointer}button.on,button.pri{background:var(--acc);color:#fff;border-color:var(--acc)}
 .insp label{display:flex;flex-direction:column;font-size:12px;color:var(--sub);gap:2px}.insp input,.insp select,.insp textarea{font:13px ui-monospace,monospace;padding:4px;border:1px solid var(--line);border-radius:6px}
+.trcols{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}.trcol h4{margin:0 0 6px;color:#c08a2a}
+.trnode{position:relative;border:1px solid #0002;border-radius:8px;padding:8px 8px 8px 30px;background:#fffaf0;font-size:13px}.trtier{position:absolute;left:7px;top:7px;width:17px;height:17px;border-radius:50%;background:#c08a2a;color:#fff;font-size:11px;text-align:center;line-height:17px}
+.trarrow{text-align:center;color:#0005;line-height:14px}.trchip{display:inline-block;border:1px solid;border-radius:10px;padding:0 6px;margin:3px 3px 0 0;font-size:11px}
 .insp{display:flex;flex-direction:column;gap:8px;font-size:14px}
 .loops{font-size:13px;max-height:260px;overflow:auto;border-top:1px solid var(--line);padding-top:6px}.loops div{padding:2px 4px;border-radius:6px;cursor:default}.loops div:hover{background:#eef5f6}
 .R{color:var(--pos);font-weight:700}.B{color:var(--neg);font-weight:700}
@@ -96,9 +99,14 @@ A quest named in <i>needs</i> or <i>next</i> that does not exist yet is added as
 <div class="grid"><div id="skInfo" class="insp"></div><div><h3 style="margin:0 0 4px">Checks</h3><div id="skChecks" class="note"></div></div></div>
 <div class="ctl"><button id="skJson">export JSON</button><button id="skReset">reset to skills.md</button></div>
 <textarea id="skText" style="display:none;width:100%;height:160px;font:12px ui-monospace,monospace"></textarea></section>
+<section class="skl" hidden><h2>Technique trees: skills and unlocks</h2>
+<p class="note">Each technique splits into branches, the different ways of doing it, and each branch is a short chain of specific skills. Every skill says what it lets you do and what it unlocks: items, map areas and routes, and what it needs from another technique (where professions overlap). Proposal, 10 Dec 2026.</p>
+<div class="ctl"><span>Technique</span><select id="trTech"></select><span id="trViews"><button data-v="tree" class="on">tree</button><button data-v="items">all items</button><button data-v="map">map unlocks</button></span><input id="trQ" placeholder="filter items" style="width:140px"></div>
+<div id="trBody"></div></section>
 
 </main>
 <script src="relationship-maps-skills.js"></script>
+<script src="relationship-maps-trees.js"></script>
 <script>
 const $=id=>document.getElementById(id);
 /* ---------- the Balance RPG economy (docs/economy.md in Balance-RPG) ---------- */
@@ -354,7 +362,7 @@ $('qPaste').onclick=()=>{const t=$('qText');if(t.style.display=='none'||!t.value
 $('qCopy').onclick=()=>{const t=$('qText');t.style.display='block';t.value=[QCOLS.join('\t')].concat(Q.filter(q=>!q.stub).map(q=>QKEYS.map(k=>String(q[k]||'').replace(/[\t\n]/g,' ')).join('\t'))).join('\n');t.select();try{navigator.clipboard.writeText(t.value)}catch(e){}};
 $('qJson').onclick=()=>{const t=$('qText');t.style.display='block';t.value=JSON.stringify(Q,null,1);t.select()};
 $('qReset').onclick=()=>{if(confirm('Replace your quests with the ones from the Sheet and Miro?')){Q=JSON.parse(JSON.stringify(QSEED));qsel=null;qsave();qdraw()}};
-document.querySelectorAll('nav.sub [data-map]').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav.sub [data-map]').forEach(x=>x.classList.toggle('on',x==b));const m=b.dataset.map;document.querySelectorAll('.eco').forEach(s=>s.hidden=m!='economy');document.querySelectorAll('.qst').forEach(s=>s.hidden=m!='quests');document.querySelectorAll('.skl').forEach(s=>s.hidden=m!='skills');if(m=='quests')qdraw();if(m=='skills')skinit();try{history.replaceState(null,'','#'+m)}catch(e){}});
+document.querySelectorAll('nav.sub [data-map]').forEach(b=>b.onclick=()=>{document.querySelectorAll('nav.sub [data-map]').forEach(x=>x.classList.toggle('on',x==b));const m=b.dataset.map;document.querySelectorAll('.eco').forEach(s=>s.hidden=m!='economy');document.querySelectorAll('.qst').forEach(s=>s.hidden=m!='quests');document.querySelectorAll('.skl').forEach(s=>s.hidden=m!='skills');if(m=='quests')qdraw();if(m=='skills'){skinit();trinit()}try{history.replaceState(null,'','#'+m)}catch(e){}});
 if(location.hash=='#quests'||location.hash=='#skills')document.querySelector('nav.sub [data-map='+location.hash.slice(1)+']').click();
 </script>
 </body></html>
