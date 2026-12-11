@@ -84,6 +84,9 @@ ROADS = [("Good Road", "Capital"), ("Capital", "Cotyledon"), ("Capital", "Crysta
 # splits twice: first a road west to Acorn, then, further north, a road to Ruby. Crystal comes first in
 # the story; Acorn's hardwood and Ruby's metals are fetched after, for the summer passage.
 BRANCHES = [("Acorn", 0.12), ("Ruby", None)]  # (town, fraction along the north road; None: nearest point)
+# Walking times the owner set over the ground's (10 Dec 2026): Acorn is a 15-minute walk from its junction.
+# The road is drawn where the ground takes it; only its time is shortened (as Skyrim shrinks distances).
+MINUTES = {("Acorn junction", "Acorn"): 15}
 SUMMER = [("Crystal", "Research Station")]  # the summer passage: open in calendar summer, level 30 and gear
 SEA = [("Good Road", "Cotyledon", "coast"), ("Capital", "Pirate's Cove", "shallows"),
        ("Pirate's Cove", "Tidal", "shortcut"), ("Good Road", "Coldspot", "deep sea"),
@@ -106,8 +109,9 @@ if __name__ == "__main__":
     unit = YARDSTICK[2] / paths[YARDSTICK[:2][::-1]][1] if YARDSTICK[:2][::-1] in paths else YARDSTICK[2] / paths[YARDSTICK[:2]][1]
     for (a, b), (pts, ln) in paths.items():
         kind = "summer passage" if (a, b) in SUMMER else "road"
-        out["roads"].append({"a": a, "b": b, "kind": kind, "minutes": round(ln * unit), "pts": pts})
-        print(f"{kind:15s} {a:17s} -> {b:17s} {ln * unit:5.0f} min walking")
+        mins = MINUTES.get((a, b), round(ln * unit))
+        out["roads"].append({"a": a, "b": b, "kind": kind, "minutes": mins, "pts": pts})
+        print(f"{kind:15s} {a:17s} -> {b:17s} {mins:5.0f} min walking")
     for a, b, kind in SEA:  # ships: about 3 times walking pace in open water, slower in the shallows
         ln = math.dist(CITIES[a], CITIES[b]) * (1.25 if kind != "deep sea" else 1.1)
         sp = {"coast": 3, "shallows": 1.5, "shortcut": 3, "deep sea": 3.5}[kind]
