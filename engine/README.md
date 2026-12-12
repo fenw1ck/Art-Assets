@@ -51,6 +51,15 @@ linear for shading); leaf meshes must face the camera with their upper side; fin
 (veins) goes in textures, not vertex colours; one camera frame is fitted to the largest
 stage; the past stage needs an explicit end-of-season decline.
 
+## The reference (B0)
+
+`engine/reference.json` records the approved art in `art/plants/` (every image, game model and
+`index.json`, with triangle counts and whether the checks passed), made by `tools/art_reference.py record`.
+Before merging any change to how the art is made, run `python3 tools/art_reference.py compare`: it fails
+when an image differs in more than 0.5% of its pixels from the reference commit, a game model grows by more
+than 5% in triangles, a file is missing, or a target's checks stop passing. Re-record only when the owner
+approves new art.
+
 ## Export targets
 
 A schema's `exports` lists where finished images go. `run.py <id>` renders every
