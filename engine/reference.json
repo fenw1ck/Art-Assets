@@ -1,0 +1,1865 @@
+{
+ "commit": "9f0170aecc88d505ba92ba2128f88b930594123a",
+ "note": "B0 reference: the approved engine art (tools/art_reference.py)",
+ "files": {
+  "art/plants/broccoli/game/harvest.webp": {
+   "kind": "image",
+   "sha": "2be19ce5a4afec27",
+   "size": [
+    376,
+    256
+   ]
+  },
+  "art/plants/broccoli/game/index.json": {
+   "kind": "index",
+   "sha": "3ad6b37b8ab0b040",
+   "checks_passed": null,
+   "engine": null,
+   "blender": null
+  },
+  "art/plants/broccoli/game/mature.webp": {
+   "kind": "image",
+   "sha": "1ef0873efc58079a",
+   "size": [
+    339,
+    256
+   ]
+  },
+  "art/plants/broccoli/game/past.webp": {
+   "kind": "image",
+   "sha": "85f533126789cd31",
+   "size": [
+    298,
+    256
+   ]
+  },
+  "art/plants/broccoli/game/seedling.webp": {
+   "kind": "image",
+   "sha": "baf556f48cb99570",
+   "size": [
+    85,
+    131
+   ]
+  },
+  "art/plants/broccoli/game/young.webp": {
+   "kind": "image",
+   "sha": "b235b018c58f8886",
+   "size": [
+    395,
+    256
+   ]
+  },
+  "art/plants/broccoli/gltf/harvest.glb": {
+   "kind": "model",
+   "sha": "9983e3fbf1d3c0f1",
+   "triangles": 1799,
+   "vertices": 966,
+   "materials": 2
+  },
+  "art/plants/broccoli/gltf/mature.glb": {
+   "kind": "model",
+   "sha": "3c5cc74dd36a084a",
+   "triangles": 1787,
+   "vertices": 1162,
+   "materials": 3
+  },
+  "art/plants/broccoli/gltf/past.glb": {
+   "kind": "model",
+   "sha": "95af5f10bbdbd6c7",
+   "triangles": 1789,
+   "vertices": 1604,
+   "materials": 4
+  },
+  "art/plants/broccoli/gltf/seedling.glb": {
+   "kind": "model",
+   "sha": "980ae5ca9e3f0a70",
+   "triangles": 1797,
+   "vertices": 998,
+   "materials": 3
+  },
+  "art/plants/broccoli/gltf/young.glb": {
+   "kind": "model",
+   "sha": "f1aa9627dccd9c8b",
+   "triangles": 1789,
+   "vertices": 1110,
+   "materials": 3
+  },
+  "art/plants/broccoli/library/harvest.webp": {
+   "kind": "image",
+   "sha": "71e3491ac702bda8",
+   "size": [
+    600,
+    600
+   ]
+  },
+  "art/plants/broccoli/library/index.json": {
+   "kind": "index",
+   "sha": "031901e4ea2a7e29",
+   "checks_passed": true,
+   "engine": "adbe9349d9",
+   "blender": "5.0.1"
+  },
+  "art/plants/broccoli/library/mature.webp": {
+   "kind": "image",
+   "sha": "1904579e96f151af",
+   "size": [
+    600,
+    600
+   ]
+  },
+  "art/plants/broccoli/library/past.webp": {
+   "kind": "image",
+   "sha": "ab6000c7bedc4650",
+   "size": [
+    600,
+    600
+   ]
+  },
+  "art/plants/broccoli/library/seedling.webp": {
+   "kind": "image",
+   "sha": "d171aec1420c0af2",
+   "size": [
+    600,
+    600
+   ]
+  },
+  "art/plants/broccoli/library/young.webp": {
+   "kind": "image",
+   "sha": "f895d914be8bf594",
+   "size": [
+    600,
+    600
+   ]
+  },
+  "art/plants/carrot/game/harvest.webp": {
+   "kind": "image",
+   "sha": "22a8fc39549ed5ba",
+   "size": [
+    156,
+    256
+   ]
+  },
+  "art/plants/carrot/game/index.json": {
+   "kind": "index",
+   "sha": "7f898f0fce50b322",
+   "checks_passed": null,
+   "engine": null,
+   "blender": null
+  },
+  "art/plants/carrot/game/mature.webp": {
+   "kind": "image",
+   "sha": "08779f8aa34b906d",
+   "size": [
+    319,
+    221
+   ]
+  },
+  "art/plants/carrot/game/past.webp": {
+   "kind": "image",
+   "sha": "19e52e7cb43edea6",
+   "size": [
+    215,
+    256
+   ]
+  },
+  "art/plants/carrot/game/seedling.webp": {
+   "kind": "image",
+   "sha": "1c9ce5612cae7361",
+   "size": [
+    27,
+    55
+   ]
+  },
+  "art/plants/carrot/game/young.webp": {
+   "kind": "image",
+   "sha": "0e120d6ad79c8bde",
+   "size": [
+    197,
+    141
+   ]
+  },
+  "art/plants/carrot/gltf/harvest.glb": {
+   "kind": "model",
+   "sha": "5cbc570a8b097931",
+   "triangles": 1797,
+   "vertices": 2587,
+   "materials": 3
+  },
+  "art/plants/carrot/gltf/mature.glb": {
+   "kind": "model",
+   "sha": "79b37da1cf3358c3",
+   "triangles": 1798,
+   "vertices": 2583,
+   "materials": 3
+  },
+  "art/plants/carrot/gltf/past.glb": {
+   "kind": "model",
+   "sha": "e653a6a997149bd4",
+   "triangles": 1799,
+   "vertices": 2092,
+   "materials": 4
+  },
+  "art/plants/carrot/gltf/seedling.glb": {
+   "kind": "model",
+   "sha": "ba66256a340dcae9",
+   "triangles": 1434,
+   "vertices": 1251,
+   "materials": 3
+  },
+  "art/plants/carrot/gltf/young.glb": {
+   "kind": "model",
+   "sha": "e03307ed6701cdad",
+   "triangles": 1797,
+   "vertices": 2436,
+   "materials": 3
+  },
+  "art/plants/carrot/library/harvest.webp": {
+   "kind": "image",
+   "sha": "fe6a17d7b77afeb2",
+   "size": [
+    600,
+    600
+   ]
+  },
+  "art/plants/carrot/library/index.json": {
+   "kind": "index",
+   "sha": "afa984a0140e09e0",
+   "checks_passed": true,
+   "engine": "adbe9349d9",
+   "blender": "5.0.1"
+  },
+  "art/plants/carrot/library/mature.webp": {
+   "kind": "image",
+   "sha": "ea71e18a0b2167f3",
+   "size": [
+    600,
+    600
+   ]
+  },
+  "art/plants/carrot/library/past.webp": {
+   "kind": "image",
+   "sha": "b4e9ee3b3d8996ba",
+   "size": [
+    600,
+    600
+   ]
+  },
+  "art/plants/carrot/library/seedling.webp": {
+   "kind": "image",
+   "sha": "1059702fd37bcef9",
+   "size": [
+    600,
+    600
+   ]
+  },
+  "art/plants/carrot/library/young.webp": {
+   "kind": "image",
+   "sha": "eabbdc717737bd56",
+   "size": [
+    600,
+    600
+   ]
+  },
+  "art/plants/cauliflower/game/harvest.webp": {
+   "kind": "image",
+   "sha": "03a0297d4cb796a4",
+   "size": [
+    293,
+    222
+   ]
+  },
+  "art/plants/cauliflower/game/index.json": {
+   "kind": "index",
+   "sha": "688e1aa70ff806f8",
+   "checks_passed": null,
+   "engine": null,
+   "blender": null
+  },
+  "art/plants/cauliflower/game/mature.webp": {
+   "kind": "image",
+   "sha": "66b9395de045a1af",
+   "size": [
+    359,
+    256
+   ]
+  },
+  "art/plants/cauliflower/game/past.webp": {
+   "kind": "image",
+   "sha": "4259c0a75c8e2597",
+   "size": [
+    315,
+    256
+   ]
+  },
+  "art/plants/cauliflower/game/seedling.webp": {
+   "kind": "image",
+   "sha": "65196e09daa8fc79",
+   "size": [
+    81,
+    141
+   ]
+  },
+  "art/plants/cauliflower/game/young.webp": {
+   "kind": "image",
+   "sha": "2edd491d11dba984",
+   "size": [
+    437,
+    256
+   ]
+  },
+  "art/plants/cauliflower/gltf/harvest.glb": {
+   "kind": "model",
+   "sha": "f4b8db34b315f590",
+   "triangles": 1794,
+   "vertices": 1051,
+   "materials": 3
+  },
+  "art/plants/cauliflower/gltf/mature.glb": {
+   "kind": "model",
+   "sha": "d842583bf86334de",
+   "triangles": 1790,
+   "vertices": 1219,
+   "materials": 3
+  },
+  "art/plants/cauliflower/gltf/past.glb": {
+   "kind": "model",
+   "sha": "a02099f6c7f35a79",
+   "triangles": 1789,
+   "vertices": 1519,
+   "materials": 4
+  },
+  "art/plants/cauliflower/gltf/seedling.glb": {
+   "kind": "model",
+   "sha": "b494729294dea4ff",
+   "triangles": 1797,
+   "vertices": 1014,
+   "materials": 3
+  },
+  "art/plants/cauliflower/gltf/young.glb": {
+   "kind": "model",
+   "sha": "07e608fe5ab75af9",
+   "triangles": 1793,
+   "vertices": 1145,
+   "materials": 3
+  },
+  "art/plants/cauliflower/library/harvest.webp": {
+   "kind": "image",
+   "sha": "e4a0614f071c2fa5",
+   "size": [
+    600,
+    600
+   ]
+  },
+  "art/plants/cauliflower/library/index.json": {
+   "kind": "index",
+   "sha": "c1dd8ff1c655cbae",
+   "checks_passed": true,
+   "engine": "adbe9349d9",
+   "blender": "5.0.1"
+  },
+  "art/plants/cauliflower/library/mature.webp": {
+   "kind": "image",
+   "sha": "083c969a852ea94d",
+   "size": [
+    600,
+    600
+   ]
+  },
+  "art/plants/cauliflower/library/past.webp": {
+   "kind": "image",
+   "sha": "adb46e57e9033895",
+   "size": [
+    600,
+    600
+   ]
+  },
+  "art/plants/cauliflower/library/seedling.webp": {
+   "kind": "image",
+   "sha": "deb68771ecdc0e78",
+   "size": [
+    600,
+    600
+   ]
+  },
+  "art/plants/cauliflower/library/young.webp": {
+   "kind": "image",
+   "sha": "89d506e8234485a7",
+   "size": [
+    600,
+    600
+   ]
+  },
+  "art/plants/celeriac/game/harvest.webp": {
+   "kind": "image",
+   "sha": "df792894a62e141e",
+   "size": [
+    186,
+    208
+   ]
+  },
+  "art/plants/celeriac/game/index.json": {
+   "kind": "index",
+   "sha": "10f2345eb6203890",
+   "checks_passed": null,
+   "engine": null,
+   "blender": null
+  },
+  "art/plants/celeriac/game/mature.webp": {
+   "kind": "image",
+   "sha": "a8fd086fa53e829e",
+   "size": [
+    406,
+    256
+   ]
+  },
+  "art/plants/celeriac/game/past.webp": {
+   "kind": "image",
+   "sha": "03793ac39d615e09",
+   "size": [
+    232,
+    256
+   ]
+  },
+  "art/plants/celeriac/game/seedling.webp": {
+   "kind": "image",
+   "sha": "eaee12663b19f384",
+   "size": [
+    45,
+    99
+   ]
+  },
+  "art/plants/celeriac/game/young.webp": {
+   "kind": "image",
+   "sha": "4c51c0fb996f441d",
+   "size": [
+    318,
+    229
+   ]
+  },
+  "art/plants/celeriac/gltf/harvest.glb": {
+   "kind": "model",
+   "sha": "afbc2603623c33ba",
+   "triangles": 1796,
+   "vertices": 1293,
+   "materials": 3
+  },
+  "art/plants/celeriac/gltf/mature.glb": {
+   "kind": "model",
+   "sha": "fa5a3cde94a11e11",
+   "triangles": 1798,
+   "vertices": 1538,
+   "materials": 3
+  },
+  "art/plants/celeriac/gltf/past.glb": {
+   "kind": "model",
+   "sha": "b95ae110a769e95c",
+   "triangles": 1796,
+   "vertices": 1541,
+   "materials": 4
+  },
+  "art/plants/celeriac/gltf/seedling.glb": {
+   "kind": "model",
+   "sha": "a0dbba8e9a17a2d1",
+   "triangles": 1534,
+   "vertices": 919,
+   "materials": 3
+  },
+  "art/plants/celeriac/gltf/young.glb": {
+   "kind": "model",
+   "sha": "2db24ca12adcd7a4",
+   "triangles": 1795,
+   "vertices": 1301,
+   "materials": 3
+  },
+  "art/plants/celeriac/library/harvest.webp": {
+   "kind": "image",
+   "sha": "d8904b0696299a8f",
+   "size": [
+    600,
+    600
+   ]
+  },
+  "art/plants/celeriac/library/index.json": {
+   "kind": "index",
+   "sha": "1bd9f76629fc652d",
+   "checks_passed": true,
+   "engine": "adbe9349d9",
+   "blender": "5.0.1"
+  },
+  "art/plants/celeriac/library/mature.webp": {
+   "kind": "image",
+   "sha": "e9ea393bd0b104ac",
+   "size": [
+    600,
+    600
+   ]
+  },
+  "art/plants/celeriac/library/past.webp": {
+   "kind": "image",
+   "sha": "e5e5e0d6931ff1cd",
+   "size": [
+    600,
+    600
+   ]
+  },
+  "art/plants/celeriac/library/seedling.webp": {
+   "kind": "image",
+   "sha": "1cc0d73de4aa6201",
+   "size": [
+    600,
+    600
+   ]
+  },
+  "art/plants/celeriac/library/young.webp": {
+   "kind": "image",
+   "sha": "4e53a3db45b0c978",
+   "size": [
+    600,
+    600
+   ]
+  },
+  "art/plants/haircap_moss/euclid/dead@1x.webp": {
+   "kind": "image",
+   "sha": "9c7d0fefb2afdecb",
+   "size": [
+    569,
+    483
+   ]
+  },
+  "art/plants/haircap_moss/euclid/dead@2x.webp": {
+   "kind": "image",
+   "sha": "2fc96ee7d564f546",
+   "size": [
+    1138,
+    966
+   ]
+  },
+  "art/plants/haircap_moss/euclid/index.json": {
+   "kind": "index",
+   "sha": "8d509529f7e98d81",
+   "checks_passed": true,
+   "engine": "6f68afec3e",
+   "blender": "5.0.1"
+  },
+  "art/plants/haircap_moss/euclid/mature-v1@1x.webp": {
+   "kind": "image",
+   "sha": "7643726bbd6145b7",
+   "size": [
+    569,
+    483
+   ]
+  },
+  "art/plants/haircap_moss/euclid/mature-v1@2x.webp": {
+   "kind": "image",
+   "sha": "287d56fd3a64bc27",
+   "size": [
+    1138,
+    966
+   ]
+  },
+  "art/plants/haircap_moss/euclid/mature-v2@1x.webp": {
+   "kind": "image",
+   "sha": "534f5c4c78a13e83",
+   "size": [
+    569,
+    483
+   ]
+  },
+  "art/plants/haircap_moss/euclid/mature-v2@2x.webp": {
+   "kind": "image",
+   "sha": "3ef6b70c17adc6c8",
+   "size": [
+    1138,
+    966
+   ]
+  },
+  "art/plants/haircap_moss/euclid/mature-v3@1x.webp": {
+   "kind": "image",
+   "sha": "f03d2693a5ce57e7",
+   "size": [
+    569,
+    483
+   ]
+  },
+  "art/plants/haircap_moss/euclid/mature-v3@2x.webp": {
+   "kind": "image",
+   "sha": "beda1421877b9acc",
+   "size": [
+    1138,
+    966
+   ]
+  },
+  "art/plants/haircap_moss/euclid/past@1x.webp": {
+   "kind": "image",
+   "sha": "83eac706beb4c02a",
+   "size": [
+    569,
+    483
+   ]
+  },
+  "art/plants/haircap_moss/euclid/past@2x.webp": {
+   "kind": "image",
+   "sha": "0a5e9ee0d4504768",
+   "size": [
+    1138,
+    966
+   ]
+  },
+  "art/plants/haircap_moss/euclid/seedling@1x.webp": {
+   "kind": "image",
+   "sha": "1ebdc0b5ec9d1050",
+   "size": [
+    569,
+    483
+   ]
+  },
+  "art/plants/haircap_moss/euclid/seedling@2x.webp": {
+   "kind": "image",
+   "sha": "fb8bc803fa3a4b98",
+   "size": [
+    1138,
+    966
+   ]
+  },
+  "art/plants/haircap_moss/euclid/young@1x.webp": {
+   "kind": "image",
+   "sha": "b8b3e5f6f15c6935",
+   "size": [
+    569,
+    483
+   ]
+  },
+  "art/plants/haircap_moss/euclid/young@2x.webp": {
+   "kind": "image",
+   "sha": "f163a252fe18c80d",
+   "size": [
+    1138,
+    966
+   ]
+  },
+  "art/plants/haircap_moss/gltf/dead.glb": {
+   "kind": "model",
+   "sha": "57ea244dab2ae7c6",
+   "triangles": 1935,
+   "vertices": 1258,
+   "materials": 3
+  },
+  "art/plants/haircap_moss/gltf/mature.glb": {
+   "kind": "model",
+   "sha": "b7720e22e2c979f9",
+   "triangles": 1320,
+   "vertices": 725,
+   "materials": 2
+  },
+  "art/plants/haircap_moss/gltf/past.glb": {
+   "kind": "model",
+   "sha": "c8555cc7e6b6a57f",
+   "triangles": 1935,
+   "vertices": 1258,
+   "materials": 3
+  },
+  "art/plants/haircap_moss/gltf/seedling.glb": {
+   "kind": "model",
+   "sha": "3bd9a072893e380e",
+   "triangles": 1320,
+   "vertices": 725,
+   "materials": 2
+  },
+  "art/plants/haircap_moss/gltf/young.glb": {
+   "kind": "model",
+   "sha": "2b81dbfa2947e5b3",
+   "triangles": 1320,
+   "vertices": 725,
+   "materials": 2
+  },
+  "art/plants/haircap_moss/library/dead-plate.webp": {
+   "kind": "image",
+   "sha": "3d95d5a5dc3ce91f",
+   "size": [
+    1440,
+    900
+   ]
+  },
+  "art/plants/haircap_moss/library/dead-shadow.webp": {
+   "kind": "image",
+   "sha": "e2ad791997f6b917",
+   "size": [
+    1440,
+    900
+   ]
+  },
+  "art/plants/haircap_moss/library/index.json": {
+   "kind": "index",
+   "sha": "10c82800ca3beb50",
+   "checks_passed": true,
+   "engine": "6f68afec3e",
+   "blender": "5.0.1"
+  },
+  "art/plants/haircap_moss/library/mature-plate.webp": {
+   "kind": "image",
+   "sha": "3c11870d520cf78b",
+   "size": [
+    1440,
+    900
+   ]
+  },
+  "art/plants/haircap_moss/library/mature-shadow.webp": {
+   "kind": "image",
+   "sha": "1eece48521547aa6",
+   "size": [
+    1440,
+    900
+   ]
+  },
+  "art/plants/haircap_moss/library/past-plate.webp": {
+   "kind": "image",
+   "sha": "9ae902bec160f5bc",
+   "size": [
+    1440,
+    900
+   ]
+  },
+  "art/plants/haircap_moss/library/past-shadow.webp": {
+   "kind": "image",
+   "sha": "ef3c7a4a9c1d24e5",
+   "size": [
+    1440,
+    900
+   ]
+  },
+  "art/plants/haircap_moss/library/seedling-plate.webp": {
+   "kind": "image",
+   "sha": "0f46d0252ea1d655",
+   "size": [
+    1440,
+    900
+   ]
+  },
+  "art/plants/haircap_moss/library/seedling-shadow.webp": {
+   "kind": "image",
+   "sha": "f03a499676d16b3d",
+   "size": [
+    1440,
+    900
+   ]
+  },
+  "art/plants/haircap_moss/library/young-plate.webp": {
+   "kind": "image",
+   "sha": "04c3c57c7ae8a09a",
+   "size": [
+    1440,
+    900
+   ]
+  },
+  "art/plants/haircap_moss/library/young-shadow.webp": {
+   "kind": "image",
+   "sha": "fa000ca9c238fbf5",
+   "size": [
+    1440,
+    900
+   ]
+  },
+  "art/plants/kohlrabi/game/harvest.webp": {
+   "kind": "image",
+   "sha": "9483f9d2ac3d27f5",
+   "size": [
+    191,
+    148
+   ]
+  },
+  "art/plants/kohlrabi/game/index.json": {
+   "kind": "index",
+   "sha": "67050b4a7b211ee1",
+   "checks_passed": null,
+   "engine": null,
+   "blender": null
+  },
+  "art/plants/kohlrabi/game/mature.webp": {
+   "kind": "image",
+   "sha": "f4d9ccfb314ad24a",
+   "size": [
+    491,
+    256
+   ]
+  },
+  "art/plants/kohlrabi/game/past.webp": {
+   "kind": "image",
+   "sha": "308ac70f6e2e1c5f",
+   "size": [
+    230,
+    256
+   ]
+  },
+  "art/plants/kohlrabi/game/seedling.webp": {
+   "kind": "image",
+   "sha": "e4b95dd96633f154",
+   "size": [
+    43,
+    89
+   ]
+  },
+  "art/plants/kohlrabi/game/young.webp": {
+   "kind": "image",
+   "sha": "de5963633be2a5eb",
+   "size": [
+    287,
+    197
+   ]
+  },
+  "art/plants/kohlrabi/gltf/harvest.glb": {
+   "kind": "model",
+   "sha": "09140908addf9515",
+   "triangles": 1791,
+   "vertices": 1037,
+   "materials": 3
+  },
+  "art/plants/kohlrabi/gltf/mature.glb": {
+   "kind": "model",
+   "sha": "586f138b20daed58",
+   "triangles": 1786,
+   "vertices": 1133,
+   "materials": 3
+  },
+  "art/plants/kohlrabi/gltf/past.glb": {
+   "kind": "model",
+   "sha": "9cc3a55e4090984e",
+   "triangles": 1787,
+   "vertices": 1259,
+   "materials": 4
+  },
+  "art/plants/kohlrabi/gltf/seedling.glb": {
+   "kind": "model",
+   "sha": "7bc7b8ddd4830f43",
+   "triangles": 833,
+   "vertices": 456,
+   "materials": 3
+  },
+  "art/plants/kohlrabi/gltf/young.glb": {
+   "kind": "model",
+   "sha": "cef2e51db1838b1b",
+   "triangles": 1783,
+   "vertices": 1045,
+   "materials": 3
+  },
+  "art/plants/kohlrabi/library/harvest.webp": {
+   "kind": "image",
+   "sha": "31042c5c33c51baf",
+   "size": [
+    600,
+    600
+   ]
+  },
+  "art/plants/kohlrabi/library/index.json": {
+   "kind": "index",
+   "sha": "ef24dd0456de0f25",
+   "checks_passed": true,
+   "engine": "adbe9349d9",
+   "blender": "5.0.1"
+  },
+  "art/plants/kohlrabi/library/mature.webp": {
+   "kind": "image",
+   "sha": "dadbefd40bd1df36",
+   "size": [
+    600,
+    600
+   ]
+  },
+  "art/plants/kohlrabi/library/past.webp": {
+   "kind": "image",
+   "sha": "9107a90f3c3c944f",
+   "size": [
+    600,
+    600
+   ]
+  },
+  "art/plants/kohlrabi/library/seedling.webp": {
+   "kind": "image",
+   "sha": "d47c7b2962a047c5",
+   "size": [
+    600,
+    600
+   ]
+  },
+  "art/plants/kohlrabi/library/young.webp": {
+   "kind": "image",
+   "sha": "52f0be3ae3c4fccf",
+   "size": [
+    600,
+    600
+   ]
+  },
+  "art/plants/nasturtium/euclid/dead@1x.webp": {
+   "kind": "image",
+   "sha": "bf54b6cf9ae93a4f",
+   "size": [
+    763,
+    225
+   ]
+  },
+  "art/plants/nasturtium/euclid/dead@2x.webp": {
+   "kind": "image",
+   "sha": "b22f6e5dfd2e46a4",
+   "size": [
+    1526,
+    450
+   ]
+  },
+  "art/plants/nasturtium/euclid/index.json": {
+   "kind": "index",
+   "sha": "0b9c43643622c4f9",
+   "checks_passed": true,
+   "engine": "029990ce82",
+   "blender": "5.0.1"
+  },
+  "art/plants/nasturtium/euclid/mature-v1@1x.webp": {
+   "kind": "image",
+   "sha": "087a494994458a15",
+   "size": [
+    763,
+    225
+   ]
+  },
+  "art/plants/nasturtium/euclid/mature-v1@2x.webp": {
+   "kind": "image",
+   "sha": "81779960db05f8da",
+   "size": [
+    1526,
+    450
+   ]
+  },
+  "art/plants/nasturtium/euclid/mature-v2@1x.webp": {
+   "kind": "image",
+   "sha": "49ec53fe9303db3f",
+   "size": [
+    763,
+    225
+   ]
+  },
+  "art/plants/nasturtium/euclid/mature-v2@2x.webp": {
+   "kind": "image",
+   "sha": "5062ac086af91111",
+   "size": [
+    1526,
+    450
+   ]
+  },
+  "art/plants/nasturtium/euclid/mature-v3@1x.webp": {
+   "kind": "image",
+   "sha": "a5842d457969d7b4",
+   "size": [
+    763,
+    225
+   ]
+  },
+  "art/plants/nasturtium/euclid/mature-v3@2x.webp": {
+   "kind": "image",
+   "sha": "e5171e740068782d",
+   "size": [
+    1526,
+    450
+   ]
+  },
+  "art/plants/nasturtium/euclid/past@1x.webp": {
+   "kind": "image",
+   "sha": "a3ca9e25baa660e7",
+   "size": [
+    763,
+    225
+   ]
+  },
+  "art/plants/nasturtium/euclid/past@2x.webp": {
+   "kind": "image",
+   "sha": "bf3d87dbfff397cf",
+   "size": [
+    1526,
+    450
+   ]
+  },
+  "art/plants/nasturtium/euclid/seedling@1x.webp": {
+   "kind": "image",
+   "sha": "8a233c5863e4c8d3",
+   "size": [
+    763,
+    225
+   ]
+  },
+  "art/plants/nasturtium/euclid/seedling@2x.webp": {
+   "kind": "image",
+   "sha": "6e127b6107346640",
+   "size": [
+    1526,
+    450
+   ]
+  },
+  "art/plants/nasturtium/euclid/young@1x.webp": {
+   "kind": "image",
+   "sha": "63bd652ddd209fa0",
+   "size": [
+    763,
+    225
+   ]
+  },
+  "art/plants/nasturtium/euclid/young@2x.webp": {
+   "kind": "image",
+   "sha": "b9112287838c9a41",
+   "size": [
+    1526,
+    450
+   ]
+  },
+  "art/plants/nasturtium/gltf/dead.glb": {
+   "kind": "model",
+   "sha": "8e46a4de419c434e",
+   "triangles": 1999,
+   "vertices": 2080,
+   "materials": 5
+  },
+  "art/plants/nasturtium/gltf/mature.glb": {
+   "kind": "model",
+   "sha": "cd5649b890cc6020",
+   "triangles": 1999,
+   "vertices": 2520,
+   "materials": 6
+  },
+  "art/plants/nasturtium/gltf/past.glb": {
+   "kind": "model",
+   "sha": "0339918d0a669d06",
+   "triangles": 1999,
+   "vertices": 2574,
+   "materials": 6
+  },
+  "art/plants/nasturtium/gltf/seedling.glb": {
+   "kind": "model",
+   "sha": "0412bbb3a37be478",
+   "triangles": 1987,
+   "vertices": 1327,
+   "materials": 4
+  },
+  "art/plants/nasturtium/gltf/young.glb": {
+   "kind": "model",
+   "sha": "de6644c71cbea803",
+   "triangles": 2000,
+   "vertices": 1526,
+   "materials": 4
+  },
+  "art/plants/nasturtium/library/index.json": {
+   "kind": "index",
+   "sha": "797d2017b591e9e6",
+   "checks_passed": true,
+   "engine": "029990ce82",
+   "blender": "5.0.1"
+  },
+  "art/plants/nasturtium/library/mature-plate.webp": {
+   "kind": "image",
+   "sha": "0e6eeb09afb90425",
+   "size": [
+    1440,
+    900
+   ]
+  },
+  "art/plants/nasturtium/library/mature-shadow.webp": {
+   "kind": "image",
+   "sha": "1441b43969bb9649",
+   "size": [
+    1440,
+    900
+   ]
+  },
+  "art/plants/nasturtium/library/past-plate.webp": {
+   "kind": "image",
+   "sha": "2ed1e635ffcaca37",
+   "size": [
+    1440,
+    900
+   ]
+  },
+  "art/plants/nasturtium/library/past-shadow.webp": {
+   "kind": "image",
+   "sha": "d2c8a384f54a27a2",
+   "size": [
+    1440,
+    900
+   ]
+  },
+  "art/plants/nasturtium/library/seedling-plate.webp": {
+   "kind": "image",
+   "sha": "122d81d76a8e12f9",
+   "size": [
+    1440,
+    900
+   ]
+  },
+  "art/plants/nasturtium/library/seedling-shadow.webp": {
+   "kind": "image",
+   "sha": "ccddf26a898e32ec",
+   "size": [
+    1440,
+    900
+   ]
+  },
+  "art/plants/nasturtium/library/young-plate.webp": {
+   "kind": "image",
+   "sha": "312a628babeaafa2",
+   "size": [
+    1440,
+    900
+   ]
+  },
+  "art/plants/nasturtium/library/young-shadow.webp": {
+   "kind": "image",
+   "sha": "cfa9152ae3966f70",
+   "size": [
+    1440,
+    900
+   ]
+  },
+  "art/plants/parsnip/game/harvest.webp": {
+   "kind": "image",
+   "sha": "072006598f6e1700",
+   "size": [
+    201,
+    234
+   ]
+  },
+  "art/plants/parsnip/game/index.json": {
+   "kind": "index",
+   "sha": "64c28104864f7880",
+   "checks_passed": null,
+   "engine": null,
+   "blender": null
+  },
+  "art/plants/parsnip/game/mature.webp": {
+   "kind": "image",
+   "sha": "9e57e80d1fbc0dcc",
+   "size": [
+    395,
+    198
+   ]
+  },
+  "art/plants/parsnip/game/past.webp": {
+   "kind": "image",
+   "sha": "aaab94d25e586dd7",
+   "size": [
+    159,
+    256
+   ]
+  },
+  "art/plants/parsnip/game/seedling.webp": {
+   "kind": "image",
+   "sha": "9337eecb2c9c5d4a",
+   "size": [
+    9,
+    11
+   ]
+  },
+  "art/plants/parsnip/game/young.webp": {
+   "kind": "image",
+   "sha": "fb05d1c8a1baaa91",
+   "size": [
+    224,
+    125
+   ]
+  },
+  "art/plants/parsnip/gltf/harvest.glb": {
+   "kind": "model",
+   "sha": "d2e8ad5dc559eada",
+   "triangles": 1796,
+   "vertices": 1370,
+   "materials": 3
+  },
+  "art/plants/parsnip/gltf/mature.glb": {
+   "kind": "model",
+   "sha": "ec76b1c110c4c443",
+   "triangles": 1796,
+   "vertices": 1369,
+   "materials": 3
+  },
+  "art/plants/parsnip/gltf/past.glb": {
+   "kind": "model",
+   "sha": "c221a426fc7bcb81",
+   "triangles": 1797,
+   "vertices": 1536,
+   "materials": 4
+  },
+  "art/plants/parsnip/gltf/seedling.glb": {
+   "kind": "model",
+   "sha": "2e2f583590105f92",
+   "triangles": 655,
+   "vertices": 355,
+   "materials": 3
+  },
+  "art/plants/parsnip/gltf/young.glb": {
+   "kind": "model",
+   "sha": "cbe322bc0e962a90",
+   "triangles": 1798,
+   "vertices": 1205,
+   "materials": 3
+  },
+  "art/plants/parsnip/library/harvest.webp": {
+   "kind": "image",
+   "sha": "88ce2e588f53bf86",
+   "size": [
+    600,
+    600
+   ]
+  },
+  "art/plants/parsnip/library/index.json": {
+   "kind": "index",
+   "sha": "b328447f99fad525",
+   "checks_passed": true,
+   "engine": "adbe9349d9",
+   "blender": "5.0.1"
+  },
+  "art/plants/parsnip/library/mature.webp": {
+   "kind": "image",
+   "sha": "4e5642ea733f66c3",
+   "size": [
+    600,
+    600
+   ]
+  },
+  "art/plants/parsnip/library/past.webp": {
+   "kind": "image",
+   "sha": "f9e4e44780f48cbe",
+   "size": [
+    600,
+    600
+   ]
+  },
+  "art/plants/parsnip/library/seedling.webp": {
+   "kind": "image",
+   "sha": "d3ef81e99acf221c",
+   "size": [
+    600,
+    600
+   ]
+  },
+  "art/plants/parsnip/library/young.webp": {
+   "kind": "image",
+   "sha": "4de7c1d7a73833b4",
+   "size": [
+    600,
+    600
+   ]
+  },
+  "art/plants/pea/euclid/dead@1x.webp": {
+   "kind": "image",
+   "sha": "5942b2bdef187d5a",
+   "size": [
+    127,
+    420
+   ]
+  },
+  "art/plants/pea/euclid/dead@2x.webp": {
+   "kind": "image",
+   "sha": "2add8508f485e3ef",
+   "size": [
+    254,
+    840
+   ]
+  },
+  "art/plants/pea/euclid/index.json": {
+   "kind": "index",
+   "sha": "5e607226437654ed",
+   "checks_passed": true,
+   "engine": "14261ba7aa",
+   "blender": "5.0.1"
+  },
+  "art/plants/pea/euclid/mature-v1@1x.webp": {
+   "kind": "image",
+   "sha": "6f571caa0c874c0e",
+   "size": [
+    127,
+    420
+   ]
+  },
+  "art/plants/pea/euclid/mature-v1@2x.webp": {
+   "kind": "image",
+   "sha": "f6056abd446b0f9e",
+   "size": [
+    254,
+    840
+   ]
+  },
+  "art/plants/pea/euclid/mature-v2@1x.webp": {
+   "kind": "image",
+   "sha": "6ed8b73b29f6bca1",
+   "size": [
+    127,
+    420
+   ]
+  },
+  "art/plants/pea/euclid/mature-v2@2x.webp": {
+   "kind": "image",
+   "sha": "b92e4028d371b32a",
+   "size": [
+    254,
+    840
+   ]
+  },
+  "art/plants/pea/euclid/mature-v3@1x.webp": {
+   "kind": "image",
+   "sha": "2d3c0c30d2eb2a5b",
+   "size": [
+    127,
+    420
+   ]
+  },
+  "art/plants/pea/euclid/mature-v3@2x.webp": {
+   "kind": "image",
+   "sha": "2627da847f412139",
+   "size": [
+    254,
+    840
+   ]
+  },
+  "art/plants/pea/euclid/past@1x.webp": {
+   "kind": "image",
+   "sha": "a290268be3e63d63",
+   "size": [
+    127,
+    420
+   ]
+  },
+  "art/plants/pea/euclid/past@2x.webp": {
+   "kind": "image",
+   "sha": "45031de81ec525fa",
+   "size": [
+    254,
+    840
+   ]
+  },
+  "art/plants/pea/euclid/seedling@1x.webp": {
+   "kind": "image",
+   "sha": "5d2a4653469c449e",
+   "size": [
+    127,
+    420
+   ]
+  },
+  "art/plants/pea/euclid/seedling@2x.webp": {
+   "kind": "image",
+   "sha": "a28cdb3d85baaab5",
+   "size": [
+    254,
+    840
+   ]
+  },
+  "art/plants/pea/euclid/young@1x.webp": {
+   "kind": "image",
+   "sha": "1653eeeed5bb70bb",
+   "size": [
+    127,
+    420
+   ]
+  },
+  "art/plants/pea/euclid/young@2x.webp": {
+   "kind": "image",
+   "sha": "aea631b958f2e0d2",
+   "size": [
+    254,
+    840
+   ]
+  },
+  "art/plants/pea/gltf/dead.glb": {
+   "kind": "model",
+   "sha": "635bf59a079e70f6",
+   "triangles": 3764,
+   "vertices": 3117,
+   "materials": 5
+  },
+  "art/plants/pea/gltf/mature.glb": {
+   "kind": "model",
+   "sha": "70b37b0c362c351f",
+   "triangles": 3989,
+   "vertices": 2993,
+   "materials": 6
+  },
+  "art/plants/pea/gltf/past.glb": {
+   "kind": "model",
+   "sha": "2e5feb6bbaad3cb6",
+   "triangles": 4318,
+   "vertices": 3423,
+   "materials": 6
+  },
+  "art/plants/pea/gltf/seedling.glb": {
+   "kind": "model",
+   "sha": "0901731550161921",
+   "triangles": 1996,
+   "vertices": 1314,
+   "materials": 3
+  },
+  "art/plants/pea/gltf/young.glb": {
+   "kind": "model",
+   "sha": "488dd7f7be7a3650",
+   "triangles": 1998,
+   "vertices": 1598,
+   "materials": 3
+  },
+  "art/plants/pea/library/dead-plate.webp": {
+   "kind": "image",
+   "sha": "f4af38dbaa024e4d",
+   "size": [
+    880,
+    1100
+   ]
+  },
+  "art/plants/pea/library/dead-shadow.webp": {
+   "kind": "image",
+   "sha": "4573353dd74598a5",
+   "size": [
+    880,
+    1100
+   ]
+  },
+  "art/plants/pea/library/index.json": {
+   "kind": "index",
+   "sha": "b85f355409280114",
+   "checks_passed": true,
+   "engine": "14261ba7aa",
+   "blender": "5.0.1"
+  },
+  "art/plants/pea/library/mature-plate.webp": {
+   "kind": "image",
+   "sha": "16e29a0a25cfcb87",
+   "size": [
+    880,
+    1100
+   ]
+  },
+  "art/plants/pea/library/mature-shadow.webp": {
+   "kind": "image",
+   "sha": "5d428afbf8fa8b5f",
+   "size": [
+    880,
+    1100
+   ]
+  },
+  "art/plants/pea/library/past-plate.webp": {
+   "kind": "image",
+   "sha": "2c347f916d24696d",
+   "size": [
+    880,
+    1100
+   ]
+  },
+  "art/plants/pea/library/past-shadow.webp": {
+   "kind": "image",
+   "sha": "3a4b96ac59c9fdef",
+   "size": [
+    880,
+    1100
+   ]
+  },
+  "art/plants/pea/library/seedling-plate.webp": {
+   "kind": "image",
+   "sha": "0a01575b53032bb7",
+   "size": [
+    880,
+    1100
+   ]
+  },
+  "art/plants/pea/library/seedling-shadow.webp": {
+   "kind": "image",
+   "sha": "e4dfbb7da676bd54",
+   "size": [
+    880,
+    1100
+   ]
+  },
+  "art/plants/pea/library/young-plate.webp": {
+   "kind": "image",
+   "sha": "ce0f25b3289843f7",
+   "size": [
+    880,
+    1100
+   ]
+  },
+  "art/plants/pea/library/young-shadow.webp": {
+   "kind": "image",
+   "sha": "6d656af6ea2af681",
+   "size": [
+    880,
+    1100
+   ]
+  },
+  "art/plants/romanesco/game/harvest.webp": {
+   "kind": "image",
+   "sha": "3bb87c50e2ce2cb3",
+   "size": [
+    346,
+    253
+   ]
+  },
+  "art/plants/romanesco/game/index.json": {
+   "kind": "index",
+   "sha": "791330198908fcc5",
+   "checks_passed": null,
+   "engine": null,
+   "blender": null
+  },
+  "art/plants/romanesco/game/mature.webp": {
+   "kind": "image",
+   "sha": "dbd02d954085536f",
+   "size": [
+    351,
+    256
+   ]
+  },
+  "art/plants/romanesco/game/past.webp": {
+   "kind": "image",
+   "sha": "b8ebcd50d310711c",
+   "size": [
+    330,
+    256
+   ]
+  },
+  "art/plants/romanesco/game/seedling.webp": {
+   "kind": "image",
+   "sha": "8b83b3257d283b46",
+   "size": [
+    96,
+    146
+   ]
+  },
+  "art/plants/romanesco/game/young.webp": {
+   "kind": "image",
+   "sha": "70a2529406ccaccc",
+   "size": [
+    370,
+    256
+   ]
+  },
+  "art/plants/romanesco/gltf/harvest.glb": {
+   "kind": "model",
+   "sha": "f0446fddb3e0a119",
+   "triangles": 1800,
+   "vertices": 1115,
+   "materials": 2
+  },
+  "art/plants/romanesco/gltf/mature.glb": {
+   "kind": "model",
+   "sha": "01fb3f2d4ac89c05",
+   "triangles": 1792,
+   "vertices": 1254,
+   "materials": 3
+  },
+  "art/plants/romanesco/gltf/past.glb": {
+   "kind": "model",
+   "sha": "1fffca9c67380ef6",
+   "triangles": 1793,
+   "vertices": 1480,
+   "materials": 4
+  },
+  "art/plants/romanesco/gltf/seedling.glb": {
+   "kind": "model",
+   "sha": "8e6caf857999d626",
+   "triangles": 1796,
+   "vertices": 1132,
+   "materials": 3
+  },
+  "art/plants/romanesco/gltf/young.glb": {
+   "kind": "model",
+   "sha": "2bc8567b0d9a081f",
+   "triangles": 1795,
+   "vertices": 1209,
+   "materials": 3
+  },
+  "art/plants/romanesco/library/harvest.webp": {
+   "kind": "image",
+   "sha": "b62eb655fe134111",
+   "size": [
+    600,
+    600
+   ]
+  },
+  "art/plants/romanesco/library/index.json": {
+   "kind": "index",
+   "sha": "7ebddf68af851c81",
+   "checks_passed": true,
+   "engine": "adbe9349d9",
+   "blender": "5.0.1"
+  },
+  "art/plants/romanesco/library/mature.webp": {
+   "kind": "image",
+   "sha": "fe0d3a8c31abfac3",
+   "size": [
+    600,
+    600
+   ]
+  },
+  "art/plants/romanesco/library/past.webp": {
+   "kind": "image",
+   "sha": "e9c9f47311d3d013",
+   "size": [
+    600,
+    600
+   ]
+  },
+  "art/plants/romanesco/library/seedling.webp": {
+   "kind": "image",
+   "sha": "7f5d1e63d9131199",
+   "size": [
+    600,
+    600
+   ]
+  },
+  "art/plants/romanesco/library/young.webp": {
+   "kind": "image",
+   "sha": "574e2c152f78388f",
+   "size": [
+    600,
+    600
+   ]
+  },
+  "art/plants/vegetables-sheet.png": {
+   "kind": "image",
+   "sha": "b80712533813bdc8",
+   "size": [
+    1220,
+    1540
+   ]
+  },
+  "art/plants/weeping_willow/euclid/dead@1x.webp": {
+   "kind": "image",
+   "sha": "85d0427054775845",
+   "size": [
+    508,
+    425
+   ]
+  },
+  "art/plants/weeping_willow/euclid/dead@2x.webp": {
+   "kind": "image",
+   "sha": "d86636cffe540d44",
+   "size": [
+    1016,
+    850
+   ]
+  },
+  "art/plants/weeping_willow/euclid/index.json": {
+   "kind": "index",
+   "sha": "a680424e989028b5",
+   "checks_passed": true,
+   "engine": "dca105e3ca",
+   "blender": "5.0.1"
+  },
+  "art/plants/weeping_willow/euclid/mature-v1@1x.webp": {
+   "kind": "image",
+   "sha": "0e5af9990f6c1be2",
+   "size": [
+    508,
+    425
+   ]
+  },
+  "art/plants/weeping_willow/euclid/mature-v1@2x.webp": {
+   "kind": "image",
+   "sha": "775c1274d208a1de",
+   "size": [
+    1016,
+    850
+   ]
+  },
+  "art/plants/weeping_willow/euclid/mature-v2@1x.webp": {
+   "kind": "image",
+   "sha": "d59346b6dfa4aa4d",
+   "size": [
+    508,
+    425
+   ]
+  },
+  "art/plants/weeping_willow/euclid/mature-v2@2x.webp": {
+   "kind": "image",
+   "sha": "104e2bc4e7a65766",
+   "size": [
+    1016,
+    850
+   ]
+  },
+  "art/plants/weeping_willow/euclid/mature-v3@1x.webp": {
+   "kind": "image",
+   "sha": "eb3f738596e6757b",
+   "size": [
+    508,
+    425
+   ]
+  },
+  "art/plants/weeping_willow/euclid/mature-v3@2x.webp": {
+   "kind": "image",
+   "sha": "b6d1262eb6221145",
+   "size": [
+    1016,
+    850
+   ]
+  },
+  "art/plants/weeping_willow/euclid/past@1x.webp": {
+   "kind": "image",
+   "sha": "7adf694181fa87b3",
+   "size": [
+    508,
+    425
+   ]
+  },
+  "art/plants/weeping_willow/euclid/past@2x.webp": {
+   "kind": "image",
+   "sha": "57c8af18d547c476",
+   "size": [
+    1016,
+    850
+   ]
+  },
+  "art/plants/weeping_willow/euclid/seedling@1x.webp": {
+   "kind": "image",
+   "sha": "edc4a01683f7e29f",
+   "size": [
+    508,
+    425
+   ]
+  },
+  "art/plants/weeping_willow/euclid/seedling@2x.webp": {
+   "kind": "image",
+   "sha": "4dd993191e000eb9",
+   "size": [
+    1016,
+    850
+   ]
+  },
+  "art/plants/weeping_willow/euclid/young@1x.webp": {
+   "kind": "image",
+   "sha": "aecc3408cd3c1ce8",
+   "size": [
+    508,
+    425
+   ]
+  },
+  "art/plants/weeping_willow/euclid/young@2x.webp": {
+   "kind": "image",
+   "sha": "46d39f04bb3335cb",
+   "size": [
+    1016,
+    850
+   ]
+  },
+  "art/plants/weeping_willow/gltf/dead.glb": {
+   "kind": "model",
+   "sha": "2faf503a7b6c4141",
+   "triangles": 7716,
+   "vertices": 9093,
+   "materials": 2
+  },
+  "art/plants/weeping_willow/gltf/mature.glb": {
+   "kind": "model",
+   "sha": "a703f6586f5d9a9d",
+   "triangles": 7904,
+   "vertices": 9652,
+   "materials": 3
+  },
+  "art/plants/weeping_willow/gltf/past.glb": {
+   "kind": "model",
+   "sha": "7b6bed0426c4c1a7",
+   "triangles": 8038,
+   "vertices": 9794,
+   "materials": 3
+  },
+  "art/plants/weeping_willow/gltf/seedling.glb": {
+   "kind": "model",
+   "sha": "71127585a3226b32",
+   "triangles": 1156,
+   "vertices": 736,
+   "materials": 3
+  },
+  "art/plants/weeping_willow/gltf/young.glb": {
+   "kind": "model",
+   "sha": "0eb5d68d9a3a9add",
+   "triangles": 3674,
+   "vertices": 3912,
+   "materials": 3
+  },
+  "art/plants/weeping_willow/library/dead-plate.webp": {
+   "kind": "image",
+   "sha": "ed0a0a83db0c58c8",
+   "size": [
+    1430,
+    1100
+   ]
+  },
+  "art/plants/weeping_willow/library/dead-shadow.webp": {
+   "kind": "image",
+   "sha": "9a8432c82a1af6d0",
+   "size": [
+    1430,
+    1100
+   ]
+  },
+  "art/plants/weeping_willow/library/index.json": {
+   "kind": "index",
+   "sha": "a9226b52d71511e5",
+   "checks_passed": true,
+   "engine": "dca105e3ca",
+   "blender": "5.0.1"
+  },
+  "art/plants/weeping_willow/library/mature-plate.webp": {
+   "kind": "image",
+   "sha": "10515d4030efa554",
+   "size": [
+    1430,
+    1100
+   ]
+  },
+  "art/plants/weeping_willow/library/mature-shadow.webp": {
+   "kind": "image",
+   "sha": "2a2250b84fd38e5f",
+   "size": [
+    1430,
+    1100
+   ]
+  },
+  "art/plants/weeping_willow/library/past-plate.webp": {
+   "kind": "image",
+   "sha": "298094c51a53f34d",
+   "size": [
+    1430,
+    1100
+   ]
+  },
+  "art/plants/weeping_willow/library/past-shadow.webp": {
+   "kind": "image",
+   "sha": "02d2dd19d6790a18",
+   "size": [
+    1430,
+    1100
+   ]
+  },
+  "art/plants/weeping_willow/library/seedling-plate.webp": {
+   "kind": "image",
+   "sha": "c0c26982ab88c5f9",
+   "size": [
+    1430,
+    1100
+   ]
+  },
+  "art/plants/weeping_willow/library/seedling-shadow.webp": {
+   "kind": "image",
+   "sha": "2f1aab57be687d65",
+   "size": [
+    1430,
+    1100
+   ]
+  },
+  "art/plants/weeping_willow/library/young-plate.webp": {
+   "kind": "image",
+   "sha": "eec0c07028fde9e6",
+   "size": [
+    1430,
+    1100
+   ]
+  },
+  "art/plants/weeping_willow/library/young-shadow.webp": {
+   "kind": "image",
+   "sha": "cc89576cd850acc2",
+   "size": [
+    1430,
+    1100
+   ]
+  }
+ }
+}
