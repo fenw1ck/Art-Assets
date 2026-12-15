@@ -1,0 +1,28 @@
+# Animals in the art engine
+
+Animals are real-time 3D models for Godot (glTF with a skeleton and animations), built in Blender from
+measured proportions. The first subject is the Alaskan husky for Balance's dogsledding game (owner,
+15 Dec 2026).
+
+```
+python3.11 engine/animals/blockout.py alaskan_husky   # block-out: .blend and .glb in engine/out/alaskan_husky/
+python3.11 engine/animals/views.py alaskan_husky      # side, front, back, sled camera, team of 8 -> sheet.png, team.png
+```
+
+## Process (the owner's Blender method, done in code)
+
+1. **Measurements** in `engine/subjects/animals/<id>.json`, with sources; estimates marked `[est]`.
+2. **Block-out.** A stick skeleton for one side plus the centre line (`skeleton()` in `blockout.py`),
+   given a body of blended metaballs, cut at the centre line and mirrored. Radii include the coat, so
+   the outline already reads furred.
+3. **Shape check.** Side, front and back at one true scale with the measured withers-height range drawn
+   on, plus the game's sled camera, alone and as a team of 8. The owner approves the shape here.
+4. Then, in order: the game mesh and UVs; the coat-region mask (base, saddle, mask, socks, belly, tail
+   tip, paw pads, nose) and the recolouring shader for the 10 coats; fur cards on the ruff, tail and
+   back legs, with fine fur baked from a high-detail hair render; the rig; animations (run first, then
+   the limp layer, then the rest); booties and harness as parts; export to Godot.
+
+## Block-out v1 (15 Dec 2026)
+
+3,549 triangles (proposed budget 2,000 to 4,000). Withers at 0.62 m, inside the 0.58 to 0.66 m range.
+Review images: `art/animals/alaskan_husky/blockout/`.
