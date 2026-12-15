@@ -25,12 +25,12 @@ def setup(blend):
     sc.render.film_transparent = False
     sc.view_settings.view_transform = "Standard"
     dog = [o for o in sc.objects if o.type == "MESH"][0]
-    clay = bpy.data.materials.new("clay")
-    clay.use_nodes = True
-    b = clay.node_tree.nodes["Principled BSDF"]
-    b.inputs["Base Color"].default_value = (0.55, 0.55, 0.57, 1)
-    b.inputs["Roughness"].default_value = 0.8
-    dog.data.materials.append(clay)
+    for m, col in (("coat", (0.55, 0.55, 0.57, 1)), ("eyes_nose", (0.02, 0.02, 0.02, 1))):
+        mat = bpy.data.materials[m]
+        mat.use_nodes = True
+        b = mat.node_tree.nodes["Principled BSDF"]
+        b.inputs["Base Color"].default_value = col
+        b.inputs["Roughness"].default_value = 0.8 if m == "coat" else 0.25
     snow = bpy.data.materials.new("snow")
     snow.use_nodes = True
     snow.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.85, 0.88, 0.92, 1)

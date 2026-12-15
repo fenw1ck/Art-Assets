@@ -41,18 +41,18 @@ def skeleton(S):
     pt("chest", (0, sh_y - 0.07 * k, chest_z + 0.01 * k), (0.11 * k, D / 2 + 0.01 * k), "ribs")
     pt("withers", (0, sh_y - 0.03 * k, H - 0.05 * k), (0.09 * k, 0.09 * k), "chest")
     # neck: medium and arched, with the ruff; head carried up when standing
-    pt("neck", (0, sh_y + 0.02 * k, H + 0.02 * k), (0.085 * k, 0.09 * k), "withers")
-    pt("ruff", (0.05 * k, sh_y + 0.0 * k, H - 0.02 * k), (0.065 * k, 0.07 * k), "neck")
-    pt("occiput", (0, sh_y + 0.06 * k, H + 0.10 * k), (0.072 * k, 0.072 * k), "neck")
+    pt("neck", (0, sh_y + 0.025 * k, H + 0.02 * k), (0.09 * k, 0.095 * k), "withers")
+    pt("ruff", (0.045 * k, sh_y + 0.02 * k, H + 0.02 * k), (0.07 * k, 0.08 * k), "neck")
+    pt("occiput", (0, sh_y + 0.06 * k, H + 0.075 * k), (0.085 * k, 0.08 * k), "neck")
     sk = HL / (1 + S["head"]["muzzle_to_skull"]["base"])     # stop to occiput = stop to nose
-    hy = sh_y + 0.06 * k
-    pt("skull", (0, hy + sk * 0.55, H + 0.11 * k), (0.078 * k, 0.07 * k), "occiput")
-    pt("stop", (0, hy + sk, H + 0.095 * k), (0.05 * k, 0.048 * k), "skull")
-    pt("muzzle", (0, hy + sk * 1.5, H + 0.075 * k), (0.036 * k, 0.032 * k), "stop")
-    pt("nose", (0, hy + sk * 2.0, H + 0.07 * k), (0.022 * k, 0.021 * k), "muzzle")
+    hy = sh_y + 0.065 * k
+    pt("skull", (0, hy + sk * 0.55, H + 0.09 * k), (0.096 * k, 0.078 * k), "occiput")
+    pt("stop", (0, hy + sk, H + 0.075 * k), (0.056 * k, 0.052 * k), "skull")
+    pt("muzzle", (0, hy + sk * 1.5, H + 0.055 * k), (0.04 * k, 0.036 * k), "stop")
+    pt("nose", (0, hy + sk * 2.0, H + 0.05 * k), (0.026 * k, 0.025 * k), "muzzle")
     # ears: high, close, erect
-    pt("ear_base", (0.042 * k, hy + sk * 0.4, H + 0.165 * k), (0.032 * k, 0.013 * k), "skull")
-    pt("ear_tip", (0.048 * k, hy + sk * 0.42, H + 0.235 * k), (0.007 * k, 0.005 * k), "ear_base")
+    pt("ear_base", (0.046 * k, hy + sk * 0.35, H + 0.15 * k), (0.035 * k, 0.014 * k), "skull")
+    pt("ear_tip", (0.052 * k, hy + sk * 0.37, H + 0.225 * k), (0.008 * k, 0.005 * k), "ear_base")
     # tail: round fox brush in a sickle over the back
     pt("tail0", (0, cr_y - 0.03 * k, H + 0.0 * k), (0.045 * k, 0.045 * k), "croup")
     pt("tail1", (0, cr_y - 0.10 * k, H + 0.08 * k), (0.065 * k, 0.065 * k), "tail0")
@@ -64,14 +64,20 @@ def skeleton(S):
     pt("shoulder", (fx, sh_y - 0.02 * k, H - D * 0.45), (0.055 * k, 0.065 * k), "chest")
     pt("elbow", (fx, sh_y - 0.07 * k, H - D - 0.01 * k), (0.045 * k, 0.048 * k), "shoulder")
     pt("wrist", (fx, sh_y - 0.06 * k, 0.09 * k), (0.032 * k, 0.032 * k), "elbow")
-    pt("fpaw", (fx, sh_y - 0.03 * k, 0.03 * k), (0.037 * k, 0.03 * k), "wrist")
+    pt("fpaw", (fx, sh_y - 0.04 * k, 0.03 * k), (0.037 * k, 0.03 * k), "wrist")
+    pt("ftoe", (fx, sh_y + 0.0 * k, 0.025 * k), (0.035 * k, 0.025 * k), "fpaw")
     # hind leg: thigh well furred ("pants"), stifle forward, hock back
     hx = 0.072 * k
-    pt("hip", (hx, cr_y + 0.06 * k, H - 0.14 * k), (0.07 * k, 0.085 * k), "croup")
-    pt("stifle", (hx, cr_y + 0.16 * k, H - 0.33 * k), (0.052 * k, 0.055 * k), "hip")
-    pt("hock", (hx, cr_y + 0.0 * k, 0.15 * k), (0.032 * k, 0.034 * k), "stifle")
-    pt("hpaw", (hx, cr_y + 0.03 * k, 0.03 * k), (0.037 * k, 0.03 * k), "hock")
-    return P, R, E
+    pt("hip", (hx, cr_y + 0.06 * k, H - 0.13 * k), (0.075 * k, 0.10 * k), "croup")
+    pt("thigh", (hx, cr_y + 0.06 * k, H - 0.24 * k), (0.07 * k, 0.095 * k), "hip")
+    pt("stifle", (hx, cr_y + 0.09 * k, H - 0.35 * k), (0.05 * k, 0.055 * k), "thigh")
+    pt("hock", (hx, cr_y - 0.02 * k, 0.15 * k), (0.032 * k, 0.036 * k), "stifle")
+    pt("hpaw", (hx, cr_y - 0.01 * k, 0.03 * k), (0.037 * k, 0.03 * k), "hock")
+    pt("htoe", (hx, cr_y + 0.03 * k, 0.025 * k), (0.035 * k, 0.025 * k), "hpaw")
+    # built face parts (centre, radius): eyes set a trifle obliquely between stop and skull; nose leather
+    F = {"eye": ((0.036 * k, hy + sk * 0.88, H + 0.098 * k), 0.012 * k),
+         "nose": ((0, hy + sk * 2.0 + 0.028 * k, H + 0.06 * k), 0.017 * k)}
+    return P, R, E, F
 
 
 VIS = 0.575   # an isolated metaball ellipsoid shows at 0.575 of its size (threshold 0.6)
@@ -83,7 +89,7 @@ def build(S, swell=0.80, res=0.008):
     mirrored (the owner's symmetry step). swell offsets the extra size where balls overlap."""
     import numpy as np, bmesh
     bpy.ops.wm.read_factory_settings(use_empty=True)
-    P, R, E = skeleton(S)
+    P, R, E, F = skeleton(S)
     mb = bpy.data.metaballs.new("dog")
     mb.resolution = mb.render_resolution = res
     mo = bpy.data.objects.new("dog_meta", mb)
@@ -103,9 +109,40 @@ def build(S, swell=0.80, res=0.008):
         for t in np.linspace(0, 1, n):
             ball(tuple(pa + (pb - pa) * t), tuple(ra + (rb - ra) * t))
     dg = bpy.context.evaluated_depsgraph_get()
-    me = bpy.data.meshes.new_from_object(mo.evaluated_get(dg))
+    body = bpy.data.meshes.new_from_object(mo.evaluated_get(dg))
     bpy.data.objects.remove(mo)
+    tmp = bpy.data.objects.new("tmp", body)
+    bpy.context.scene.collection.objects.link(tmp)
+    d = tmp.modifiers.new("Decimate", "DECIMATE")
+    d.ratio = 0.045          # game-sized version of the block-out shape
+    dg = bpy.context.evaluated_depsgraph_get()
+    me = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg))
+    bpy.data.objects.remove(tmp)
+    coat = bpy.data.materials.new("coat")
+    coat.diffuse_color = (0.55, 0.55, 0.57, 1)
+    dark = bpy.data.materials.new("eyes_nose")
+    dark.diffuse_color = (0.03, 0.03, 0.03, 1)
+    me.materials.append(coat)
+    me.materials.append(dark)
+    # seat each face part on the head's real surface: cast a ray from in front and to the side
+    from mathutils import Vector
+    from mathutils.bvhtree import BVHTree
     bm = bmesh.new(); bm.from_mesh(me)
+    tree = BVHTree.FromBMesh(bm)
+    seat = {"eye": (Vector((-0.75, -0.66, 0.0)), 0.45), "nose": (Vector((0, -1, 0)), 0.35)}
+    for name, (c, r) in list(F.items()):
+        d, sink = seat[name]
+        d.normalize()
+        hit = tree.ray_cast(Vector(c) - d * 0.3, d)[0]
+        if hit is not None:
+            F[name] = (tuple(hit + d * r * sink), r)
+    for name, (c, r) in F.items():
+        sx = (1.0, 1.0, 0.8) if name == "eye" else (1.15, 0.8, 0.8)
+        ret = bmesh.ops.create_uvsphere(bm, u_segments=10, v_segments=6, radius=r)
+        for v in ret["verts"]:
+            v.co = (v.co.x * sx[0] + c[0], v.co.y * sx[1] + c[1], v.co.z * sx[2] + c[2])
+        for f in {f for v in ret["verts"] for f in v.link_faces}:
+            f.material_index = 1
     geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
     bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, 0), plane_no=(1, 0, 0), clear_inner=True)
     bm.to_mesh(me); bm.free()
@@ -113,9 +150,6 @@ def build(S, swell=0.80, res=0.008):
     bpy.context.scene.collection.objects.link(ob)
     mir = ob.modifiers.new("Mirror", "MIRROR")
     mir.use_clip = mir.use_mirror_merge = True
-    # game-sized version of the block-out shape (the real game mesh is made after approval)
-    dec = ob.modifiers.new("Decimate", "DECIMATE")
-    dec.ratio = 0.055
     for f in me.polygons:
         f.use_smooth = True
     return ob
