@@ -24,13 +24,17 @@ def setup(blend):
     sc.cycles.use_denoising = True
     sc.render.film_transparent = False
     sc.view_settings.view_transform = "Standard"
-    dog = [o for o in sc.objects if o.type == "MESH"][0]
-    clay = bpy.data.materials.new("clay")
-    clay.use_nodes = True
-    b = clay.node_tree.nodes["Principled BSDF"]
-    b.inputs["Base Color"].default_value = (0.55, 0.55, 0.57, 1)
-    b.inputs["Roughness"].default_value = 0.8
-    dog.data.materials.append(clay)
+    for m, col in (("coat", (0.55, 0.55, 0.57, 1)), ("eyes", (0.02, 0.02, 0.02, 1)), ("nose", (0.02, 0.02, 0.02, 1)), ("pads", (0.05, 0.04, 0.04, 1)),
+                   ("mouth", (0.25, 0.08, 0.09, 1)), ("tongue", (0.85, 0.42, 0.48, 1)),
+                   ("lips", (0.04, 0.035, 0.035, 1)), ("pupil", (0.0, 0.0, 0.0, 1)), ("glint", (1.0, 1.0, 1.0, 1)), ("harness", (0.62, 0.07, 0.07, 1))):
+        mat = bpy.data.materials[m]
+        mat.use_nodes = True
+        b = mat.node_tree.nodes["Principled BSDF"]
+        b.inputs["Base Color"].default_value = col
+        b.inputs["Roughness"].default_value = 0.25 if m in ("eyes", "nose", "pupil") else 0.75
+        if m == "glint":
+            b.inputs["Emission Color"].default_value = col
+            b.inputs["Emission Strength"].default_value = 2.0
     snow = bpy.data.materials.new("snow")
     snow.use_nodes = True
     snow.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.85, 0.88, 0.92, 1)
@@ -46,6 +50,9 @@ def setup(blend):
     sun.data.angle = math.radians(8)
     sun.rotation_euler = (math.radians(50), 0, math.radians(35))
     sc.collection.objects.link(sun)
+    for o in sc.objects:                     # the plain views show the dog without its harness
+        if o.name.endswith(("_harness", "_fur", "_fur_under_harness")):   # the plain shape: smooth, no harness
+            o.hide_render = True
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     sc.collection.objects.link(cam)
     sc.camera = cam
@@ -82,17 +89,39 @@ def main():
     cam.data.lens = 35
     look(cam, (0.3, -1.9, 1.35), (0, 0.15, 0.4))
     render(sc, os.path.join(vd, "sled.png"), 600, 600)
+    # the head close up: mouth closed and open (the jaw turns on its hinge, as the jaw bone will)
+    jaw = [o for o in sc.objects if o.name.endswith("_jaw")][0]
+    head = Vector((0, 0.42, 0.68))
+    cam.data.lens = 50
+    for name, deg in (("head-closed", 0), ("head-open", -28)):
+        jaw.rotation_euler = (math.radians(deg), 0, 0)
+        look(cam, head + Vector((0.55, 0.45, 0.08)), head)
+        render(sc, os.path.join(vd, name + "-side.png"), 400, 400)
+        look(cam, head + Vector((0.12, 0.7, 0.0)), head)
+        render(sc, os.path.join(vd, name + "-front.png"), 400, 400)
+    jaw.rotation_euler = (0, 0, 0)
+    heads = Image.new("RGB", (1630, 400), (255, 255, 255))
+    for i, n in enumerate(("head-closed-side", "head-closed-front", "head-open-side", "head-open-front")):
+        heads.paste(Image.open(os.path.join(vd, n + ".png")).convert("RGB"), (i * 410, 0))
+    heads.save(os.path.join(out, "head.png"))
+    cam.data.lens = 35
     # the team: 4 pairs on a gangline, wheel dogs nearest the sled (spacing proposed)
-    dog = [o for o in sc.objects if o.type == "MESH" and o.name.endswith("_blockout")][0]
+    dog = [o for o in sc.objects if o.name.endswith("_blockout")][0]
     team = []
     for i in range(4):
         for side in (-1, 1):
             d = dog.copy()
             sc.collection.objects.link(d)
+            for c in dog.children:
+                cc = c.copy()
+                sc.collection.objects.link(cc)
+                cc.parent = d
             d.location = (side * 0.38, i * 2.3, 0)
             d.scale = [0.94 + 0.04 * ((i * 2 + side) % 3)] * 3
             team.append(d)
     dog.hide_render = True
+    for c in dog.children:
+        c.hide_render = True
     line = bpy.data.objects.new("gangline", bpy.data.meshes.new("g"))
     line.data.from_pydata([(0, -2.0, 0.45), (0, 7.6, 0.45)], [(0, 1)], [])
     sc.collection.objects.link(line)
