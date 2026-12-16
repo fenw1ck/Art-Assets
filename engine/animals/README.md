@@ -202,3 +202,21 @@ out, paws in); the tail on the snow curling forward round one back leg. Curl: a 
 (rolling the hips rolled the whole back, so the bottom thigh is laid flat on its own), the bottom
 elbow planted, the tail over the thigh toward the nose. Still to refine: the curl's tucked face and
 tail across the nose, and the sitting tail. A straight-on view is added to the pose sheet.
+
+Third pass (owner, 15 Dec 2026): play bow, jump up and sitting square are approved and kept in
+`poses/finished/`; the bundled sheet shows only the poses still in work. Lying: the cheek rests on the
+tops of the forearms with the nose turned to one side. Cocked hip, lying and sitting: the hips roll
+about the spine while the chest rolls back so the shoulders stay square; the bottom thigh lies flat.
+
+Why the curl is hard, and the fix: the hips are the root of the spine chain with both back legs on it,
+so rolling the hips rolls everything; four back and two neck joints share about 300 degrees of bend, so
+the distance-based skin pinches; nose, tail and thigh do not touch anything (no contact or targets); and
+settling only lowers the lowest point. Fix: a pelvis bone of its own, more back joints, IK targets for
+the nose and tail tip, and corrective shapes for the deep bend and the sitting thighs (loaf-shaped: a
+flatter inner edge, a fuller rounded outer side, the leg coming out from under that disc of muscle).
+
+## Limping (owner, 15 Dec 2026)
+
+`walk_limp` and `trot_limp` in `rig.py`: one fore paw tucked and never touching; the other leg of that
+pair steps toward the middle; the sound pair stays down longer and takes more weight; the head lifts as
+the sore paw would land. Loops in `run/`.

@@ -150,6 +150,16 @@ GAITS = {
             "front": 44, "hind": 40, "fold": 1.0, "flex": 11, "bob": 0.028, "bobs": 2, "head": 5,
             "tail": 55, "ears": 32, "jaw": -16, "flights": (0.41, 0.9)},
 }
+# Limping (owner, 15 Dec 2026): like walking and running, but one paw is tucked up and never touches,
+# so the other three compensate: the other leg of that pair steps a little toward the middle, the sound
+# pair stays down longer and takes more of the weight, and the head lifts when the sore leg would land.
+for _g in ("walk", "trot"):
+    _G = dict(GAITS[_g])
+    _G["stance"] = {b_: (st, min(0.8, ln + (0.12 if b_.startswith("thigh") else 0.08)))
+                    for b_, (st, ln) in GAITS[_g]["stance"].items()}
+    _G["lame"] = "R"                     # the right fore paw held up
+    _G["ears"] = 15
+    GAITS[_g + "_limp"] = _G
 
 
 def gait_cycle(arm, k, name):
@@ -203,12 +213,25 @@ def gait_cycle(arm, k, name):
             key(pose[n], frame, rx=base + 6 * math.sin(w - 0.8 * i), rz=4 * math.sin(w + i))
         for s_ in ("L", "R"):
             key(pose["ear." + s_], frame, rx=G["ears"])
+        lame = G.get("lame")
+        if lame:
+            # the head lifts as the sore paw would land (its stance starts)
+            st = G["stance"]["upperarm." + lame][0]
+            lift = max(0.0, math.cos(2 * math.pi * (ph - st))) ** 2
+            pose["neck0"].rotation_euler.x += math.radians(10 * lift)
+            pose["neck0"].keyframe_insert("rotation_euler", frame=frame)
         for side in ("L", "R"):
+            if lame == side:                                  # held up, tucked, swinging a little
+                key(pose["upperarm." + side], frame, rx=18 + 6 * math.sin(w))
+                key(pose["forearm." + side], frame, rx=-55)
+                key(pose["fpaw." + side], frame, rx=-95)
+                continue
             a, fold, planted = leg(ph, *G["stance"]["upperarm." + side])
             fold *= G["fold"]
             up_ = G["front"] * a
             fore = -26 * fold
-            key(pose["upperarm." + side], frame, rx=up_)
+            toward_middle = (8 if side == "L" else -8) if lame else 0      # steps toward the centre line
+            key(pose["upperarm." + side], frame, rx=up_, rz=toward_middle)
             key(pose["forearm." + side], frame, rx=fore)
             key(pose["fpaw." + side], frame, rx=-(up_ + fore) if planted else -85 * fold)
             a, fold, planted = leg(ph, *G["stance"]["thigh." + side])
@@ -304,7 +327,10 @@ def main():
     sc.render.fps = 24
     font = ImageFont.load_default()
     footfall_chart(os.path.join(rd, "footfalls.png"), font)
+    render_only = sys.argv[2:] or list(acts)
     for g, act in acts.items():
+        if g not in render_only:
+            continue
         arm.animation_data.action = act
         frames = GAITS[g]["frames"]
         sc.frame_start, sc.frame_end = 1, frames

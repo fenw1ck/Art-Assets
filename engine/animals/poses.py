@@ -72,17 +72,17 @@ POSES = {
         # back legs tucked (thighs arcing, paws by the ribs); the tail tucked along one side round the thigh
         **both("upperarm", 18), **both("forearm", 98), **both("fpaw", -64),
         **both("thigh", 85, 0, -12), **both("shin", -120), **both("meta", 70), **both("hpaw", -20),
-        "neck0": (-42, 0, 0), "neck1": (-12, 0, 0), "head": (-2, 0, 0),
+        "neck0": (-40, 0, 28), "neck1": (-14, 0, 22), "head": (-6, 55, 10),   # cheek on the forearms, nose to one side
         "tail0": (100, 0, 25), "tail1": (8, 0, 40), "tail2": (4, 0, 40), "tail3": (0, 0, 35), "tail4": (0, 0, 30),
         "ear.L": (6, 0, 0), "ear.R": (6, 0, 0), "jaw": (0, 0, 0),
     },
     "lie_crossed": {
-        "spine0": (0, -30, 8), "spine1": (0, -10, 0),
+        "spine0": (0, 40, 0), "spine2": (0, -20, 0), "spine3": (0, -20, 0),   # hips rolled, shoulders square
         "upperarm.L": (20, 0, 8), "forearm.L": (98, 0, 16), "fpaw.L": (-64, 0, 0),
         "upperarm.R": (16, 0, -2), "forearm.R": (98, 0, -4), "fpaw.R": (-64, 0, 0),
         **both("shin", -125), **both("meta", 75), **both("hpaw", -20),
-        "thigh.L": (70, 0, 35), "thigh.R": (80, 0, 20),
-        "neck0": (-42, 0, 4), "neck1": (-12, 0, 0), "head": (-2, 6, 0),
+        "thigh.L": (75, 0, -10), "thigh.R": (60, 0, 75),                     # the bottom thigh flat on the snow
+        "neck0": (-40, 0, -28), "neck1": (-14, 0, -22), "head": (-6, -55, -10),
         "tail0": (100, 0, -25), "tail1": (8, 0, -40), "tail2": (4, 0, -40), "tail3": (0, 0, -35), "tail4": (0, 0, -30),
         "ear.L": (6, 0, 0), "ear.R": (6, 0, 0),
     },
@@ -97,15 +97,18 @@ POSES = {
         "tail0": (70, 0, 45), "tail1": (0, 0, 45), "tail2": (0, 0, 42), "tail3": (0, 0, 38), "tail4": (0, 0, 30),
     },
     "sit_cocked": {
-        "root": (54, -12, 0),
-        "spine0": (-10, -18, 6), "spine1": (4, 0, 0), "spine2": (4, 0, 0),
+        "root": (56, 0, 0),
+        "spine0": (-10, 35, 0), "spine1": (4, 0, 0), "spine2": (4, -18, 0), "spine3": (0, -17, 0),
         **both("upperarm", -52), **both("forearm", -6), **both("fpaw", 6),
-        "thigh.L": (120, 0, -40), "shin.L": (-150, 0, 10), "meta.L": (118, 0, 0), "hpaw.L": (-38, 0, 0),
-        "thigh.R": (138, 0, 10), "shin.R": (-165, 0, -10), "meta.R": (128, 0, 0), "hpaw.R": (-38, 0, 0),
+        "thigh.L": (138, 0, -10), "shin.L": (-165, 0, 10), "meta.L": (128, 0, 0), "hpaw.L": (-38, 0, 0),
+        "thigh.R": (100, 0, 70), "shin.R": (-150, 0, 0), "meta.R": (118, 0, 0), "hpaw.R": (-38, 0, 0),
         "neck0": (-30, 0, 0), "neck1": (-8, 0, 0), "head": (-5, 8, 6),
         "tail0": (70, 0, 45), "tail1": (0, 0, 45), "tail2": (0, 0, 42), "tail3": (0, 0, 38), "tail4": (0, 0, 30),
     },
 }
+
+
+FINISHED = ("play_bow", "jump_up", "sit_straight")       # approved by the owner (15 Dec 2026)
 
 
 def set_pose(arm, body, spec):
@@ -164,7 +167,16 @@ def main():
             row.append(fp)
         cells.append((name, row))
         arm.animation_data.action = None
-    sheet = Image.new("RGB", (4 * 336, len(cells) * 322), (255, 255, 255))
+    os.makedirs(os.path.join(pd, "finished"), exist_ok=True)
+    for name, row in cells:
+        if name in FINISHED:
+            one = Image.new("RGB", (4 * 336, 322), (255, 255, 255))
+            for j, fp in enumerate(row):
+                one.paste(Image.open(fp).convert("RGB"), (j * 336, 20))
+            ImageDraw.Draw(one).text((4, 4), name.replace("_", " ") + " (approved)", fill=(20, 20, 20), font=font)
+            one.save(os.path.join(pd, "finished", name + ".png"))
+    cells = [c for c in cells if c[0] not in FINISHED]
+    sheet = Image.new("RGB", (4 * 336, max(1, len(cells)) * 322), (255, 255, 255))
     for i, (name, row) in enumerate(cells):
         for j, fp in enumerate(row):
             sheet.paste(Image.open(fp).convert("RGB"), (j * 336, i * 322 + 20))
