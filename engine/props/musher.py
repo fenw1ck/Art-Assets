@@ -1,7 +1,7 @@
 """The musher for the Crystal dogsledding game (owner, 15 Dec 2026), built and rigged in Blender and
 exported as glTF for Godot.
 
-A stylized musher to match the huskies: mukluks, snow pants, a long parka with a fur-ruffed hood, and
+A stylized musher to match the huskies: mukluks, snow pants, a long kuspuk with a fur-ruffed hood, and
 thin inner gloves (the giant outer mittens stay on the sled's handlebar; engine/props/sledding.py).
 Feet apart, one on each runner (0.54 m), hands forward on the handlebar. Each part rides one bone.
 
@@ -86,22 +86,22 @@ for s in ("L", "R"):
 
 
 def build():
-    parka = mat("parka", srgb("#1f6f78"), 0.85)
-    trim = mat("parka_trim", srgb("#e8b437"), 0.8)
+    kuspuk = mat("kuspuk", srgb("#1f6f78"), 0.85)
+    trim = mat("kuspuk_trim", srgb("#e8b437"), 0.8)
     ruff = mat("fur_ruff", srgb("#cdb38a"), 1.0)
     pants = mat("snow_pants", srgb("#23232a"), 0.8)
     boots = mat("mukluks", srgb("#7a5235"), 0.9)
     gloves = mat("inner_gloves", srgb("#3a3a40"), 0.8)
     skin = mat("face", srgb("#e7b99a"), 0.7)
     dark = mat("eyes_dark", srgb("#1a1414"), 0.5)
-    mats = [parka, trim, ruff, pants, boots, gloves, skin, dark]
+    mats = [kuspuk, trim, ruff, pants, boots, gloves, skin, dark]
     bm = bmesh.new()
     parts = {}      # bone -> faces
 
     def add(bone, faces):
         parts.setdefault(bone, []).extend(faces)
     V = {k: Vector(v) for k, v in J.items()}
-    # body: a long parka over the hips, a trim band at its hem
+    # body: a long kuspuk over the hips, a trim band at its hem
     add("hips", ellipsoid(bm, (0, 0.0, 1.0), (0.23, 0.18, 0.22), 0, 14, 9))
     add("chest", ellipsoid(bm, (0, 0.03, 1.3), (0.25, 0.19, 0.24), 0, 14, 9))
     add("hips", ellipsoid(bm, (0, 0.0, 0.82), (0.24, 0.19, 0.06), 1, 14, 5))
