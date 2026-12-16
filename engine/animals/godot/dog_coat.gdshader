@@ -7,8 +7,8 @@
 //   COLOR.b  tail tip
 //   the heart on the rear is drawn per pixel from the model's own coordinates (crisp on big triangles)
 //
-// Status (15 Dec 2026): written with the block-out; not yet run in Godot. Check on first import that
-// COLOR arrives unchanged (glTF COLOR_0 is linear data here, not a colour to convert).
+// Status (15 Dec 2026): first used in Balance-RPG's Crystal sledding tutorial. COLOR is glTF COLOR_0
+// (linear data, not a colour to convert).
 shader_type spatial;
 
 uniform vec3 coat_colour : source_color = vec3(0.12, 0.11, 0.105);
@@ -22,6 +22,11 @@ uniform vec3 tail_tip_colour : source_color = vec3(0.95, 0.94, 0.91);
 uniform bool use_patches = false;            // piebald
 uniform vec3 patches_colour : source_color = vec3(0.12, 0.11, 0.105);
 uniform float patch_seed = 0.0;
+// fur option 1 (owner, 15 Dec 2026): the painted stroke map (art/animals/<id>/run/<id>-strokes.png),
+// dark strokes between clumps and light ones on their tops, strongest toward the outline
+uniform bool use_strokes = false;
+uniform sampler2D strokes : filter_linear_mipmap, repeat_disable;
+uniform float stroke_strength = 0.55;
 uniform bool use_heart = false;
 uniform vec3 heart_colour : source_color = vec3(0.95, 0.94, 0.91);
 // the heart's place, from coat_params.json beside the model (Blender axes: x left, y forward, z up)
@@ -88,6 +93,11 @@ void fragment() {
 	}
 	if (use_tail_tip) {
 		col = mix(col, tail_tip_colour, smoothstep(0.3, 0.55, COLOR.b));
+	}
+	if (use_strokes) {
+		float v = texture(strokes, UV).r;
+		float edge = 1.0 - abs(dot(NORMAL, VIEW));
+		col *= 1.0 + (v - 0.5) * 2.0 * stroke_strength * (0.45 + 0.55 * edge);
 	}
 	ALBEDO = col;
 	ROUGHNESS = 0.85;
