@@ -149,3 +149,20 @@ In Godot: show the harness and hide that part, or the reverse. Harness colour pe
    coloured by the coat beneath them, three flat tones and the strokes lightly. 2,690 triangles.
 
 Owner to choose. The direction rules (`fur.direction`) carry over to whichever is chosen.
+
+## Fur option 1 chosen; the rig and the run (15 Dec 2026)
+
+- Owner chose fur option 1 (painted strokes in the UV texture). The fur cards stay in the files for now.
+- `rig.py`: bones from the measured skeleton (spine, neck, head, jaw, tail, ears, four legs; every
+  bone's local X is the dog's left-right axis, so side-view bending is a rotation about X); the body
+  weighted by distance relative to each bone's thickness, legs and ears only on their own side; the
+  lower jaw rides the jaw bone.
+- The run: a dog's rotary gallop, one stride in 16 frames (24 fps), with two flights a stride (owner:
+  dogs have all four feet off the ground twice a stride, a horse once): stretched out after the hind
+  legs push off, gathered after the front legs push off. Each leg is planted for about a quarter of the
+  stride, the left before the right, paws level while planted; the back stretches and arches with the
+  flights; two bobs a stride; head steadier than the body; tail streaming back; ears back; panting.
+- Review: `art/animals/alaskan_husky/run/` (run-side.gif, run-sled.gif, run-sheet.png) and
+  `alaskan_husky-rigged.glb` (body, jaw, rig and the "run" animation, for Godot).
+- To do: feet exactly on the ground (foot IK), the harness on the rig, the other actions in the
+  roadmap (trot, slow, stop, sleep, tangle, crab, scoop snow, limp, the yard).
