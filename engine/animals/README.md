@@ -179,3 +179,18 @@ Owner to choose. The direction rules (`fur.direction`) carry over to whichever i
   to lengthen the stride. (The first version was a transverse gallop: fore left before fore right.)
 - In every gait the head moves in a circle: the neck's two joints a quarter-turn apart.
 - Loops: `run/<gait>-side.gif`, `run/<gait>-sled.gif`; every frame: `run/<gait>-sheet.png`.
+
+## Held poses (15 Dec 2026, owner's notes; first pass)
+
+`poses.py` (after `rig.py`); one action each (`pose_<name>`) in `alaskan_husky-rigged.glb`; each pose
+settles so its lowest point rests on the snow. Sheet: `art/animals/alaskan_husky/poses/poses.png`.
+- Play bow and jumping up (alike: arched back, front legs reaching, back legs spread and stable; head up,
+  toward the camera or tilted): both read well.
+- Lying down, elbows under the shoulders, front legs ahead, jaw on the paws: straight paws with the back
+  legs tucked (thighs arcing, paws by the ribs); crossed paws with the hips twisted so both back paws are
+  to one side. Read as lying; the tucked back legs need a closer look.
+- Sitting, square or with the hip cocked: close; the folded back legs (thigh, shin and hock stacked
+  under the hip) need another pass.
+- Curled, nose just behind the tail, front legs tucked, jaw on the thigh: the curve is there but the
+  nose doesn't reach the tail yet and the dog sits a little high on its folded legs.
+- Notes for later poses: a cat curls deeper; a moose or rabbit tucks its legs under the body.
