@@ -16,7 +16,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import views
 
-SLOTS = ("coat", "eyes", "mouth", "tongue", "lips", "nose", "pads", "pupil", "glint", "fur", "harness")
+SLOTS = ("coat", "eyes", "mouth", "tongue", "lips", "nose", "pads", "pupil", "glint", "fur", "harness", "teeth")
 
 
 def lin(hexcol):

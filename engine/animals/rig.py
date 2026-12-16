@@ -466,6 +466,87 @@ def make_collar(body, arm, width=0.018, thick=0.005):
     return ob
 
 
+def add_hackles(body, P, k):
+    """Hackles (owner, 15 Dec 2026: an angry dog's hackles go up): a shape key that raises the fur along
+    the top line from behind the ears to the base of the tail, strongest over the shoulders and the rump,
+    in uneven tufts. Exported as a blend shape; the game turns it up with the snarl."""
+    if not body.data.shape_keys:
+        body.shape_key_add(name="Basis")
+    sk = body.shape_key_add(name="hackles")
+    cr, nk = Vector(P["croup"]), Vector(P["neck"])
+    wi = Vector(P["withers"])
+    for v in body.data.vertices:
+        c = v.co
+        if not (cr.y - 0.02 * k < c.y < nk.y + 0.01 * k) or abs(c.x) > 0.05 * k:
+            continue
+        t = (c.y - cr.y) / (nk.y - cr.y)
+        top = cr.z + (nk.z - cr.z) * t + 0.02 * k * math.sin(math.pi * t)
+        if c.z < top - 0.05 * k:
+            continue
+        across = 1 - abs(c.x) / (0.05 * k)
+        along = 0.55 + 0.45 * max(math.exp(-((c.y - wi.y) / (0.12 * k)) ** 2), math.exp(-((c.y - cr.y) / (0.1 * k)) ** 2))
+        tuft = 0.6 + 0.4 * ((v.index * 7919) % 11) / 10
+        lift = 0.04 * k * across * along * tuft
+        sk.data[v.index].co = c + (v.normal * 0.6 + Vector((0, 0, 0.4))).normalized() * lift
+    sk.value = 0.0
+    return sk
+
+
+def emotion_actions(arm):
+    """How the dogs show what they feel (owner, 15 Dec 2026).
+    snarl: angry (owner's photo): a broad stance with all four paws down, the shoulders lower than the
+           hips, head down, ears back, tail straight out behind, mouth open on the teeth; a slight shudder
+           (the game raises the hackles blend shape with it).
+    flinch_paw: a friendly dog caught in a fight: leaning and turning away, ears half back, tail low, one
+           front paw circling in the air asking the musher to untie it."""
+    pose = arm.pose.bones
+    acts = {}
+    for name in ("snarl", "flinch_paw"):
+        act = bpy.data.actions.new(name)
+        act.use_fake_user = True
+        arm.animation_data_create().action = act
+        acts[name] = act
+        for f in range(17):
+            w = 2 * math.pi * f / 16
+            fr = f + 1
+            if name == "snarl":
+                sh = math.sin(4 * w)
+                key(pose["root"], fr, rx=-12)                # shoulders lower than the hips
+                key(pose["spine0"], fr, rx=6)
+                key(pose["neck0"], fr, rx=-34 + 1.5 * sh)     # head down and forward
+                key(pose["neck1"], fr, rx=-14)
+                key(pose["head"], fr, rx=4)
+                key(pose["jaw"], fr, rx=-24 - 2 * sh)
+                key(pose["ear.L"], fr, 100, 0, -22)          # flat back against the head and neck
+                key(pose["ear.R"], fr, 100, 0, 22)
+                key(pose["tail0"], fr, rx=88)                # owner: the tail straight out behind
+                for i, t in enumerate(("tail1", "tail2", "tail3", "tail4")):
+                    key(pose[t], fr, rx=-6, rz=2 * sh)
+                # owner's photo: front legs braced wide, head low, hind legs spread, all four paws down
+                for sd in ("L", "R"):
+                    o = -1 if sd == "L" else 1
+                    key(pose["upperarm." + sd], fr, rx=6, rz=18 * o)
+                    key(pose["forearm." + sd], fr, rx=-4)
+                    key(pose["fpaw." + sd], fr, rx=-2)
+                    key(pose["thigh." + sd], fr, rx=-4, rz=10 * o)
+            else:
+                key(pose["root"], fr, rz=-14)                # turned away (a turn on the snow: feet stay down)
+                key(pose["spine2"], fr, rz=-8)
+                key(pose["neck0"], fr, rx=-10, rz=-26)
+                key(pose["neck1"], fr, rz=-14)
+                key(pose["head"], fr, rx=-6, ry=-12)
+                key(pose["ear.L"], fr, 40, 0, -10)
+                key(pose["ear.R"], fr, 40, 0, 10)
+                key(pose["tail0"], fr, rx=45, rz=6 * math.sin(2 * w))
+                # owner: the elbow goes round in counterclockwise circles (seen from in front of the dog)
+                # while the wrist bends and the paw dangles; the other three feet stay on the snow
+                up = 68 + 12 * math.sin(w)
+                key(pose["upperarm.L"], fr, rx=up, rz=-14 * math.cos(w))
+                key(pose["forearm.L"], fr, rx=-up + 48)      # the forearm reaches forward from the circling elbow
+                key(pose["fpaw.L"], fr, rx=-105 - 10 * math.sin(w + 0.8))  # limp at the wrist, the paw dangling
+    return acts
+
+
 def breathe_action(arm):
     """Sleeping (owner, 15 Dec 2026): sleep is one of the lying poses (curled, lying straight, or lying
     with the hip tilted), on a neck collar and chain. This slow breath plays over any of them: the ribs
@@ -634,6 +715,7 @@ def main():
     B = bones_from_skeleton(P, R, J, k)
     arm = build_armature(B)
     skin(body, B)
+    add_hackles(body, P, k)
     # the X-back harness rides on the rig too (on and off in the game; hidden in these renders)
     harness = [o for o in sc.objects if o.name.endswith("_harness") and "_fur" not in o.name]
     for hz in harness:
@@ -685,6 +767,13 @@ def main():
     acts["scoop_snow"] = scoop_action(arm)
     GAITS["scoop_snow"] = {"frames": 20}
     acts["breathe"] = breathe_action(arm)
+    full = (0.0, 0.999)                      # every paw down for the whole loop, except the circling one
+    for nm_, a_ in emotion_actions(arm).items():
+        acts[nm_] = a_
+        GAITS[nm_] = {"frames": 16, "stance": {b_: full for b_ in ("thigh.L", "thigh.R", "upperarm.L", "upperarm.R")}}
+        if nm_ == "flinch_paw":
+            GAITS[nm_]["lame"] = ("fore", "L")
+        plant_feet(arm, a_, nm_)
     GAITS["breathe"] = {"frames": 48}
     ears = ear_actions(arm)
     acts["wag"] = wag_cycle(arm, k, "wag", 12, 26)

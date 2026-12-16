@@ -67,6 +67,19 @@ POSES = {
         "tail0": (80, 0, 0), "tail1": (40, 0, 0), "tail2": (40, 0, 0), "tail3": (35, 0, 0), "tail4": (30, 0, 0),
         "ear.L": (25, 0, 0), "ear.R": (25, 0, 0),
     },
+    "tangled_down": {
+        # (owner, 15 Dec 2026) the dog that needs saving now: down on the snow, caught by the line round its
+        # legs or neck, butt up in the air and legs sticking out at odd angles; the most urgent tangle
+        "root": (0, 70, 0),
+        "pelvis": (-25, -55, 0), "spine0": (0, -20, 10), "spine1": (-10, 0, 10), "spine2": (-10, 0, 0),
+        "neck0": (-20, 0, 45), "neck1": (-15, 0, 25), "head": (-10, 35, 10),
+        "upperarm.L": (75, 0, 20), "forearm.L": (-10, 0, 0), "fpaw.L": (-20, 0, 0),
+        "upperarm.R": (-45, 0, -10), "forearm.R": (60, 0, 0), "fpaw.R": (-40, 0, 0),
+        "thigh.L": (-50, 0, 45), "shin.L": (-20, 0, 0), "meta.L": (10, 0, 0),
+        "thigh.R": (70, 0, -10), "shin.R": (-90, 0, 0), "meta.R": (60, 0, 0),
+        "tail0": (30, 0, 20), "tail1": (10, 0, 15),
+        "ear.L": (60, 0, 0), "ear.R": (60, 0, 0), "jaw": (-14, 0, 0),
+    },
     "lie_straight": {
         # on the belly, elbows under the shoulders, front legs flat ahead; the cheek rests on the tops of
         # the forearms with the nose pointing off to one side; back legs tucked against the stomach; the

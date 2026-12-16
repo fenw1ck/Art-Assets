@@ -217,6 +217,21 @@ def mirrored(name, me, bm, origin=(0, 0, 0)):
     return ob
 
 
+def tooth(bm, base, tip, r, mi, sides=5):
+    """A tooth: a cone from its root (in the gum) to its point."""
+    base, tip = Vector(base), Vector(tip)
+    d = (tip - base).normalized()
+    a = d.cross(Vector((1, 0, 0)) if abs(d.x) < 0.9 else Vector((0, 1, 0))).normalized()
+    b = d.cross(a)
+    ring = [bm.verts.new(base + (a * math.cos(t) + b * math.sin(t)) * r) for t in (2 * math.pi * i / sides for i in range(sides))]
+    top = bm.verts.new(tip)
+    for i in range(sides):
+        f = bm.faces.new((ring[i], ring[(i + 1) % sides], top))
+        f.material_index = mi
+    f = bm.faces.new(ring[::-1])
+    f.material_index = mi
+
+
 def build(S):
     """The body, with built eyes, nose and lip line; and the lower jaw as its own hinged piece."""
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -264,8 +279,10 @@ def build(S):
     fb.inputs["Base Color"].default_value = (0.55, 0.55, 0.57, 1)
     harness_m = bpy.data.materials.new("harness")
     harness_m.diffuse_color = (0.7, 0.08, 0.08, 1)
-    mats = (coat, dark, mouth_m, tongue_m, lips_m, nose_m, pads_m, pupil_m, glint_m, fur_m, harness_m)
-    for m in mats:   # slots: 0 coat, 1 iris, 2 mouth, 3 tongue, 4 lips and eyelids, 5 nose, 6 pads, 7 pupil, 8 glint, 9 fur, 10 harness
+    teeth_m = bpy.data.materials.new("teeth")
+    teeth_m.diffuse_color = (0.95, 0.93, 0.86, 1)
+    mats = (coat, dark, mouth_m, tongue_m, lips_m, nose_m, pads_m, pupil_m, glint_m, fur_m, harness_m, teeth_m)
+    for m in mats:   # slots: 0 coat, 1 iris, 2 mouth, 3 tongue, 4 lips and eyelids, 5 nose, 6 pads, 7 pupil, 8 glint, 9 fur, 10 harness, 11 teeth
         me.materials.append(m)
     # seat each face part on the head's real surface: cast a ray from in front and to the side
     bm = bmesh.new(); bm.from_mesh(me)
@@ -373,6 +390,13 @@ def build(S):
     cut(bm, [f for f in bm.faces if f.material_index == 0 and below_line(f.calc_center_median())])
     mid = (fy + cy) / 2
     ellipsoid(bm, (0, mid - 0.004 * k, smile(mid) + 0.002 * k), (0.03 * k, (fy - cy) / 2 + 0.006 * k, 0.011 * k), 2, u=14, v=8)
+    # teeth (owner, 15 Dec 2026: an angry dog shows its teeth): upper canines hanging from just inside the
+    # lip line near the front, small incisors between them; hidden behind the lips until the mouth opens
+    yc = fy - (fy - cy) * 0.22
+    tooth(bm, (0.017 * k, yc, smile(yc) + 0.004 * k), (0.015 * k, yc + 0.003 * k, smile(yc) - 0.02 * k), 0.0055 * k, 11)
+    for xi in (0.005, 0.011):
+        yi = fy - 0.006 * k
+        tooth(bm, (xi * k, yi, smile(yi) + 0.002 * k), (xi * k, yi + 0.001 * k, smile(yi) - 0.009 * k), 0.003 * k, 11, sides=4)
     # fur cards on the ruff, tail and back legs, and the X-back harness as its own part (engine/animals/fur.py)
     H = S["body"]["withers_height"]["base"]
     D = H * S["body"]["chest_depth_to_height"]["base"]
@@ -427,6 +451,11 @@ def build(S):
         if f.material_index == 0 and c.y > cy and c.z > smile(c.y) - lip_w:
             f.material_index = 4
     ellipsoid(jb, J["tongue"][0], J["tongue"][1], 3, u=12, v=6)
+    ylc = fy - (fy - cy) * 0.32                                  # lower canines, just behind the upper ones
+    tooth(jb, (0.016 * k, ylc, smile(ylc) - 0.005 * k), (0.017 * k, ylc + 0.003 * k, smile(ylc) + 0.014 * k), 0.005 * k, 11)
+    for xi in (0.005, 0.011):
+        yi = fy - 0.012 * k
+        tooth(jb, (xi * k, yi, smile(yi) - 0.003 * k), (xi * k, yi + 0.001 * k, smile(yi) + 0.007 * k), 0.0028 * k, 11, sides=4)
     jaw = mirrored(S["id"] + "_jaw", jm, jb, origin=J["hinge"])
     jaw.parent = ob
     # coat regions on both pieces (engine/animals/coat.py)

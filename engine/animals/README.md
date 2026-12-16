@@ -309,3 +309,16 @@ plastic shoes and foot boards, brushbow, stanchions, slatted bed, side rails, sl
 the hinged brake bar with its ice-teeth claws as its own object, the snow hook on the handlebar),
 three arctic black spruce and three winter birch. Output in `art/props/sledding/`; in the Crystal
 tutorial they replace the box sled and the cone "mountains".
+
+**Emotion cues (15 Dec 2026, owner's notes and photo).**
+- Teeth: upper and lower canines and small incisors, hidden behind the lips until the mouth opens
+  (material slot 11, `teeth`).
+- `hackles`: a blend shape (shape key) that raises the fur along the top line from behind the ears to
+  the tail, strongest over the shoulders and rump, in uneven tufts; the game turns it up with the snarl.
+- `snarl`: a broad stance with all four paws planted, shoulders lower than the hips, head down and
+  forward, ears flat back, tail straight out behind, mouth open on the teeth, a slight shudder.
+- `flinch_paw`: a friendly dog caught in a fight: turned away, ears half back, tail low; the left
+  elbow goes round in counterclockwise circles while the wrist is limp and the paw dangles; the other
+  three paws stay on the snow (pinned with the gait foot solver).
+- `pose_tangled_down`: the dog that needs saving now: down, butt up, legs sticking out at odd angles.
+See `poses/emotions.png`. 29 actions in the glb.
