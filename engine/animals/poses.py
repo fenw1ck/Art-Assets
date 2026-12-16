@@ -55,17 +55,17 @@ POSES = {
         "tail0": (40, 0, 0), "ear.L": (-10, 0, 0), "ear.R": (-10, 0, 0), "jaw": (-16, 0, 0),
     },
     "curl": {
-        # a ring on the snow, nose just behind the tail: the back bends round, the hips roll so the
-        # bottom (right) thigh lies flat with the right elbow planted; the tail curls over the thigh and
-        # across the nose to tuck the face in
-        "spine0": (0, 0, 46), "pelvis": (0, 35, 46), "spine1": (0, 0, 48), "spine2": (0, 0, 46), "spine3": (0, 0, 40),
-        "neck0": (-30, 0, 52), "neck1": (-12, 0, 45), "head": (-20, 0, 35),
-        "upperarm.R": (-35, 0, 30), "forearm.R": (95, 0, 0), "fpaw.R": (-130, 0, 0),     # elbow planted
-        "upperarm.L": (-15, 0, 0), "forearm.L": (95, 0, 0), "fpaw.L": (-140, 0, 0),
-        "thigh.R": (60, 0, 80), "shin.R": (-100, 0, 0), "meta.R": (55, 0, 0), "hpaw.R": (10, 0, 0),    # flat on the snow
-        "thigh.L": (75, 0, -10), "shin.L": (-120, 0, 0), "meta.L": (60, 0, 0), "hpaw.L": (10, 0, 0),
-        "tail0": (95, 0, 35), "tail1": (10, 0, 42), "tail2": (5, 0, 42), "tail3": (0, 0, 40), "tail4": (0, 0, 35),
-        "ear.L": (25, 0, 0), "ear.R": (25, 0, 0), "jaw": (0, 0, 0),
+        # (owner's photos, 15 Dec 2026) curled on its side into a ring: the back rounds (the spine and
+        # neck bend belly-in, which lying on its side makes a ring on the snow), the legs fold into the
+        # middle, the back legs reaching forward so the nose comes to about the top knee, and the tail
+        # wraps round to the nose. Seen from above: a round bundle of back and flank, face tucked in.
+        "root": (0, 68, 0), "_ik": "curl",
+        "pelvis": (15, 0, 0), "spine0": (-45, 0, 0), "spine1": (-50, 0, 0), "spine2": (-50, 0, 0), "spine3": (-40, 0, 0),
+        "neck0": (-50, 0, 0), "neck1": (-35, 0, 0), "head": (-25, 0, 0),
+        **both("upperarm", -10), **both("forearm", 130), **both("fpaw", -80),
+        **both("thigh", 70), **both("shin", -130), **both("meta", 90), **both("hpaw", -20),
+        "tail0": (80, 0, 0), "tail1": (40, 0, 0), "tail2": (40, 0, 0), "tail3": (35, 0, 0), "tail4": (30, 0, 0),
+        "ear.L": (25, 0, 0), "ear.R": (25, 0, 0),
     },
     "lie_straight": {
         # elbows under the shoulders, front legs ahead flat on the snow, a little bend at the wrists;
@@ -97,13 +97,14 @@ POSES = {
         "tail0": (70, 0, 45), "tail1": (0, 0, 45), "tail2": (0, 0, 42), "tail3": (0, 0, 38), "tail4": (0, 0, 30),
     },
     "sit_cocked": {
-        "root": (56, 0, 0), "_ik": "sit",
-        "spine0": (-10, 0, 0), "pelvis": (-10, 35, 0), "spine1": (4, 0, 0), "spine2": (4, 0, 0),
+        # the tucked-leg sit (owner's photos, 15 Dec 2026): the spine stays upright and square; the
+        # pelvis rolls so the right back leg flops out to the side, hock and paw on the snow out wide;
+        # the left leg tucks as in the straight sit; the body leans a little toward the flopped leg
+        "root": (56, 0, 0), "_ik": "sit", "_splay": "R",
+        "spine0": (-10, 0, 0), "pelvis": (-10, 25, 0), "spine1": (4, -6, 0), "spine2": (4, -4, 0),
         **both("upperarm", -52), **both("forearm", -6), **both("fpaw", 6),
-        "thigh.L": (138, 0, -10), "shin.L": (-165, 0, 10), "meta.L": (128, 0, 0), "hpaw.L": (-38, 0, 0),
-        "thigh.R": (100, 0, 70), "shin.R": (-150, 0, 0), "meta.R": (118, 0, 0), "hpaw.R": (-38, 0, 0),
-        "neck0": (-30, 0, 0), "neck1": (-8, 0, 0), "head": (-5, 8, 6),
-        "tail0": (70, 0, 45), "tail1": (0, 0, 45), "tail2": (0, 0, 42), "tail3": (0, 0, 38), "tail4": (0, 0, 30),
+        "neck0": (-30, 0, 0), "neck1": (-8, 0, 0), "head": (-5, 14, 6),
+        "tail0": (70, 0, -45), "tail1": (0, 0, -45), "tail2": (0, 0, -42), "tail3": (0, 0, -38), "tail4": (0, 0, -30),
     },
 }
 
@@ -161,6 +162,35 @@ def _flatten(arm, bone):
     bpy.context.view_layer.update()
 
 
+def _aim(arm, bone, direction):
+    """Turn a bone in place (about its head) so it points along a world direction; children follow."""
+    from mathutils import Matrix
+    pb = arm.pose.bones[bone]
+    d = (pb.tail - pb.head).normalized()
+    q = d.rotation_difference(Vector(direction).normalized())
+    h = pb.head.copy()
+    pb.matrix = Matrix.Translation(h) @ q.to_matrix().to_4x4() @ Matrix.Translation(-h) @ pb.matrix
+    bpy.context.view_layer.update()
+
+
+def _two_bone(arm, upper, lower, target, hint):
+    """Place a two-bone limb exactly: the lower bone's tail on the target, the middle joint bent
+    toward the hint direction (armature space, which is world space here)."""
+    pb = arm.pose.bones
+    H = pb[upper].head.copy()
+    T = Vector(target)
+    a, b = pb[upper].length, pb[lower].length
+    d = max(min((T - H).length, a + b - 1e-4), abs(a - b) + 1e-4)
+    u = (T - H).normalized()
+    hint = Vector(hint)
+    side = (hint - u * hint.dot(u)).normalized()
+    x = (a * a - b * b + d * d) / (2 * d)
+    hgt = math.sqrt(max(a * a - x * x, 0.0))
+    K = H + u * x + side * hgt
+    _aim(arm, upper, K - H)
+    _aim(arm, lower, T - pb[lower].head)
+
+
 def _sit_contacts(arm, body):
     """Sitting (owner, 15 Dec 2026): the rump on the snow (the point of the buttock pinned there), the
     body at the angle that puts the shoulder joints one front leg above the snow, then each leg solved:
@@ -182,13 +212,41 @@ def _sit_contacts(arm, body):
             break
         root.rotation_euler.x += math.radians(-1.0 if sh > reach * 0.97 else 1.0)
         pin()
+    splay = arm.get("_splay")
     for s_ in ("L", "R"):
         sh = mw @ arm.pose.bones["upperarm." + s_].head
         _bake_ik(arm, "forearm." + s_, (sh.x, sh.y + 0.03, 0.065), (sh.x, sh.y - 0.4, 0.3), 2)
         _flatten(arm, "fpaw." + s_)
+        # back legs (owner's photos, 15 Dec 2026): the hock lies flat on the snow from the heel, a
+        # little ahead of the hip, forward to the paw, which lands behind and outside the front paw; the
+        # knee points forward and out, so the thigh is a round disc beside the body and the legs make a V
+        # from the front. In the tucked-leg sit one leg flops out to the side, heel and paw out wide.
         hip = mw @ arm.pose.bones["thigh." + s_].head
-        _bake_ik(arm, "meta." + s_, (hip.x * 1.15, hip.y + 0.2, 0.03), (hip.x * 1.3, hip.y + 0.6, 0.25), 3)
-        _flatten(arm, "hpaw." + s_)
+        if s_ == splay:
+            heel, pole = (hip.x * 3.0, hip.y + 0.12, 0.035), (hip.x * 6, hip.y + 0.3, 0.1)
+        else:
+            heel, pole = (hip.x * 1.5, hip.y + 0.11, 0.035), (hip.x * 2.2, hip.y + 0.6, 0.35)
+        _two_bone(arm, "thigh." + s_, "shin." + s_, heel, Vector(pole) - hip)
+        out = (1 if hip.x > 0 else -1) * (0.7 if s_ == splay else 0.15)
+        _aim(arm, "meta." + s_, (out, 1, 0))
+        _aim(arm, "hpaw." + s_, (out, 1, -0.05))
+
+
+def _curl_contacts(arm, body):
+    """Fold the back legs forward into the ring (the hocks toward the middle, toward the nose), the
+    upper leg above the lower, so the nose rests at about the top knee."""
+    mw = arm.matrix_world
+    pb = arm.pose.bones
+    pts = [mw @ pb[b].head for b in ("pelvis", "spine1", "spine2", "spine3", "neck0")] + [mw @ pb["head"].tail]
+    cen = sum(pts, Vector()) / len(pts)
+    cen.z = 0
+    nose = mw @ pb["head"].tail
+    lo, hi = sorted("LR", key=lambda s_: (mw @ pb["thigh." + s_].head).z)
+    for s_, h in ((lo, 0.05), (hi, 0.16)):
+        tgt = cen + (Vector((nose.x, nose.y, 0)) - cen) * 0.55
+        tgt.z = h
+        _bake_ik(arm, "meta." + s_, tuple(tgt), (nose.x, nose.y, h + 0.1), 3)
+    _ground(arm, body)
 
 
 def set_pose(arm, body, spec):
@@ -201,6 +259,9 @@ def set_pose(arm, body, spec):
         x, y, z = v
         arm.pose.bones[name].rotation_euler = (math.radians(x), math.radians(y), math.radians(z))
     _ground(arm, body)
+    arm["_splay"] = spec.get("_splay") or ""
+    if spec.get("_ik") == "curl":
+        _curl_contacts(arm, body)
     if spec.get("_ik") == "sit":
         _sit_contacts(arm, body)
 

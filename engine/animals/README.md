@@ -255,3 +255,29 @@ See `run/ears.png` (front and side) and `run/ear_twitch.gif`. Limp v2 for a fron
 front leg reaches 30% further and the two hind legs land almost together with one bigger bob, so the
 back end hops to help. For a hind limp, the sound hind leg reaches 30% further. The glb now has 20
 actions (gaits, limps, wags, ears, poses).
+
+**Poses, planted feet, harness and new run actions (15 Dec 2026, from the owner's photos).**
+- Curl: the dog lies on its side and the back and neck round belly-in, which makes a ring on the snow.
+  The legs fold into the middle, with the back legs reaching forward so the nose comes to about the top
+  knee (the owner: about the knee, not on the thigh). The tail wraps round to the nose. From above it is a
+  round bundle of back and flank with the face tucked in (`_curl_contacts` in `poses.py`).
+- Sitting: the hock lies flat on the snow from the heel (a little ahead of the hip) forward to the paw,
+  which lands behind and outside the front paw. The knee points forward and out, so the thigh is a disc
+  beside the body and the back legs make a V from the front. The legs are placed exactly with a two-bone
+  solve (`_two_bone`); Blender's IK pole had no effect for this leg. In the tucked-leg sit (`sit_cocked`)
+  the right back leg flops out wide, heel and paw on the snow, while the spine stays upright.
+- Bent ear: the ears now keep detail through decimation (as the muzzle does), so a folded tip reads.
+  `ear_bent` in a coat variant (copper with white socks, piebald) folds that dog's left ear tip; in Godot
+  the fold is a SkeletonModifier3D (`ear_fold.gd` in Balance) on top of any animation.
+- Planted feet (`plant_feet`): in every gait, from landing to lift-off each pad sits at snow height and
+  slides straight back at an even speed; the two upper leg bones are re-solved to reach it and the paw
+  keeps its angle.
+- Harness on the rig: the X-back harness is skinned to the same bones and exported in the glb (material
+  `harness`, recoloured per team in the game). See `run/harness-run.png`.
+- New actions: `crab` (a trot angled 20 degrees off the line, the spine bowed back and the steps going
+  across), `tangle` (a walk with the left front leg caught out to the side over a line, the dog looking
+  back), `scoop_snow` (neck, head and jaw only, 20 frames, to play over a trot or run: the head dips to
+  the inside with the mouth open, then back to the centre with no correction; the spray is a particle
+  effect in the game), and `breathe` (48 frames, a slow breath over any lying pose for sleeping).
+  Sleep is one of the lying poses (curled, straight, or with the hip tilted) plus `breathe`.
+- The glb now has 24 actions.

@@ -205,6 +205,14 @@ for _g in ("walk", "trot"):
         GAITS[_g + "_limp" + ("" if _end == "fore" else "_hind")] = _G
 
 
+# Crabbing (owner, 15 Dec 2026): running off the gangline, the body angled to one side, the hind end
+# swung out and the legs stepping across (often a badly sized harness). Tangled: a front leg caught
+# over a line, held out to the side; the dog hobbles at a walk, looking back at it.
+GAITS["crab"] = dict(GAITS["trot"], yaw=20, ears=8)
+GAITS["tangle"] = dict(GAITS["walk"], lame=("fore", "L"), caught=True, ears=-10)
+GAITS["tangle"]["stance"] = {b_: (st, min(0.8, ln + 0.1)) for b_, (st, ln) in GAITS["walk"]["stance"].items()}
+
+
 def gait_cycle(arm, k, name):
     """One stride of a gait, looping (an action named after the gait)."""
     G = GAITS[name]
@@ -239,17 +247,19 @@ def gait_cycle(arm, k, name):
         pose["root"].location = (0, 0, G["bob"] * k * up)
         pose["root"].keyframe_insert("location", frame=frame)
         fx = G["flex"]
-        key(pose["root"], frame, rx=-0.3 * fx * flex)
+        yaw = G.get("yaw", 0)                 # crabbing: the body angled off the line, the spine bowed back
+        key(pose["root"], frame, rx=-0.3 * fx * flex, rz=yaw)
         key(pose["spine0"], frame, rx=-0.75 * fx * flex)
         key(pose["pelvis"], frame, rx=-0.75 * fx * flex)
         key(pose["spine1"], frame, rx=0.55 * fx * flex)
-        key(pose["spine2"], frame, rx=0.45 * fx * flex)
-        key(pose["spine3"], frame, rx=-0.35 * fx * flex)
+        key(pose["spine2"], frame, rx=0.45 * fx * flex, rz=-yaw * 0.35)
+        key(pose["spine3"], frame, rx=-0.35 * fx * flex, rz=-yaw * 0.35)
         # the head in a circle: the neck's two joints a quarter-turn apart
         hb, hw = G["head"], G["bobs"] * w
         reach = -14 if name == "run" else (-8 if name == "trot" else -4)
-        key(pose["neck0"], frame, rx=reach + hb * math.sin(hw))
-        key(pose["neck1"], frame, rx=reach * 0.4 + hb * math.cos(hw))
+        look_back = 35 if G.get("caught") else 0      # tangled: looking back at the caught leg
+        key(pose["neck0"], frame, rx=reach + hb * math.sin(hw), rz=-yaw * 0.4 - look_back * 0.6)
+        key(pose["neck1"], frame, rx=reach * 0.4 + hb * math.cos(hw), rz=-look_back * 0.5)
         key(pose["head"], frame, rx=-reach * 0.9 - hb * 0.8 * math.sin(hw))
         key(pose["jaw"], frame, rx=G["jaw"] - (3 * math.sin(4 * w) if name == "run" else 0))
         for i, n in enumerate(("tail0", "tail1", "tail2", "tail3", "tail4")):
@@ -267,7 +277,11 @@ def gait_cycle(arm, k, name):
             pose["neck0"].keyframe_insert("rotation_euler", frame=frame)
         for side in ("L", "R"):
             # front leg
-            if lame and lame == ("fore", side):               # held up and tucked, swinging a little
+            if lame and lame == ("fore", side) and G.get("caught"):   # caught over a line: out to the side
+                key(pose["upperarm." + side], frame, rx=30 + 8 * math.sin(w), rz=-35 if side == "L" else 35)
+                key(pose["forearm." + side], frame, rx=-20)
+                key(pose["fpaw." + side], frame, rx=-60)
+            elif lame and lame == ("fore", side):               # held up and tucked, swinging a little
                 key(pose["upperarm." + side], frame, rx=18 + 6 * math.sin(w))
                 key(pose["forearm." + side], frame, rx=-55)
                 key(pose["fpaw." + side], frame, rx=-95)
@@ -277,7 +291,8 @@ def gait_cycle(arm, k, name):
                 up_ = G["front"] * a
                 fore = -26 * fold
                 inward = lame and lame[0] == "fore"           # the other front leg steps toward the middle
-                key(pose["upperarm." + side], frame, rx=up_, rz=(8 if side == "L" else -8) if inward else 0)
+                cross = -0.45 * yaw * a                       # crabbing: the step goes across
+                key(pose["upperarm." + side], frame, rx=up_, rz=((8 if side == "L" else -8) if inward else 0) + cross)
                 key(pose["forearm." + side], frame, rx=fore)
                 key(pose["fpaw." + side], frame, rx=-(up_ + fore) if planted else -85 * fold)
             # hind leg
@@ -293,10 +308,130 @@ def gait_cycle(arm, k, name):
                 shin = -42 * fold
                 meta = 52 * fold
                 inward = lame and lame[0] == "hind"           # the other hind leg steps toward the middle
-                key(pose["thigh." + side], frame, rx=th, rz=(-6 if side == "L" else 6) * -1 if inward else 0)
+                cross = 0.45 * yaw * a
+                key(pose["thigh." + side], frame, rx=th, rz=((-6 if side == "L" else 6) * -1 if inward else 0) + cross)
                 key(pose["shin." + side], frame, rx=shin)
                 key(pose["meta." + side], frame, rx=meta)
                 key(pose["hpaw." + side], frame, rx=-(th + shin + meta) if planted else -40 * fold)
+    return act
+
+
+def _aim(arm, pb, direction):
+    from mathutils import Matrix
+    d = (pb.tail - pb.head).normalized()
+    q = d.rotation_difference(Vector(direction).normalized())
+    h = pb.head.copy()
+    pb.matrix = Matrix.Translation(h) @ q.to_matrix().to_4x4() @ Matrix.Translation(-h) @ pb.matrix
+    bpy.context.view_layer.update()
+
+
+def plant_feet(arm, act, name):
+    """Pin each paw while it is down (owner: the feet should be on the ground): from landing to lift-off
+    the pad stays at snow height and slides straight back at an even speed (the ground going by under a
+    dog running in place), the leg's two upper bones re-solved to reach it, the paw kept as it was."""
+    G = GAITS[name]
+    frames = G["frames"]
+    sc = bpy.context.scene
+    pose = arm.pose.bones
+    arm.animation_data.action = act
+    legs = {"upperarm": ("forearm", ("fpaw",)), "thigh": ("shin", ("meta", "hpaw"))}
+    lame = G.get("lame")
+
+    def pad(side, top):
+        b = pose[legs[top][1][-1] + "." + side]
+        return (b.head + b.tail) / 2
+
+    # snow height of each pad at rest
+    saved = arm.animation_data.action
+    arm.animation_data.action = None
+    for pb_ in pose:
+        pb_.rotation_euler = (0, 0, 0)
+        pb_.location = (0, 0, 0)
+    bpy.context.view_layer.update()
+    rest = {(s_, t): pad(s_, t).z for s_ in "LR" for t in legs}
+    arm.animation_data.action = saved
+
+    def at(ph):
+        f = 1 + ph * frames
+        sc.frame_set(int(f), subframe=f - int(f))
+        bpy.context.view_layer.update()
+    ends = {}
+    for top in legs:
+        for s_ in "LR":
+            if lame and lame == (("fore" if top == "upperarm" else "hind"), s_):
+                continue
+            st, ln = G["stance"][top + "." + s_]
+            at(st % 1)
+            p0 = pad(s_, top).copy()
+            at((st + ln) % 1)
+            p1 = pad(s_, top).copy()
+            ends[(s_, top)] = (st, ln, p0, p1)
+    for f in range(frames + 1):
+        ph = (f % frames) / frames
+        sc.frame_set(f + 1)
+        bpy.context.view_layer.update()
+        for (s_, top), (st, ln, p0, p1) in ends.items():
+            u = ((ph - st) % 1) / ln
+            if u > 1:
+                continue
+            want = p0.lerp(p1, u)
+            want.z = rest[(s_, top)]
+            upper, lower = pose[top + "." + s_], pose[legs[top][0] + "." + s_]
+            kids = [pose[c + "." + s_] for c in legs[top][1]]
+            keep = [c.matrix.copy() for c in kids]
+            end0 = lower.tail.copy()
+            target = end0 + (want - pad(s_, top))
+            H = upper.head.copy()
+            a, b = upper.length, lower.length
+            d = max(min((target - H).length, a + b - 1e-4), abs(a - b) + 1e-4)
+            uu = (target - H).normalized()
+            hint = upper.tail - H
+            side = hint - uu * hint.dot(uu)
+            side = side.normalized() if side.length > 1e-6 else Vector((0, 1, 0))
+            x = (a * a - b * b + d * d) / (2 * d)
+            K = H + uu * x + side * math.sqrt(max(a * a - x * x, 0.0))
+            _aim(arm, upper, K - H)
+            _aim(arm, lower, target - lower.head)
+            from mathutils import Matrix
+            for c, m in zip(kids, keep):             # the paw keeps its angle, moved with the leg
+                c.matrix = Matrix.Translation(c.head - m.to_translation()) @ m
+                bpy.context.view_layer.update()
+            for b_ in [upper, lower] + kids:
+                b_.rotation_euler = b_.matrix_basis.to_euler("XYZ")
+                b_.keyframe_insert("rotation_euler", frame=f + 1)
+
+
+def scoop_action(arm):
+    """Scooping snow on the run (owner, 15 Dec 2026): the head dips to the inside, mouth open for a bite
+    of snow (the spray is a particle effect in the game), then back to the centre with no correction.
+    Neck, head and jaw only, to play over a trot or run; 20 frames."""
+    pose = arm.pose.bones
+    act = bpy.data.actions.new("scoop_snow")
+    act.use_fake_user = True
+    arm.animation_data_create().action = act
+    for f in range(21):
+        t = f / 20
+        dip = math.sin(math.pi * min(1.0, t / 0.7)) if t < 0.7 else 0.0
+        key(pose["neck0"], f + 1, rx=-45 * dip, rz=22 * dip)
+        key(pose["neck1"], f + 1, rx=-20 * dip, rz=12 * dip)
+        key(pose["head"], f + 1, rx=-15 * dip, ry=10 * dip)
+        key(pose["jaw"], f + 1, rx=-24 * max(0.0, math.sin(math.pi * min(1.0, max(0.0, (t - 0.2) / 0.4)))))
+    return act
+
+
+def breathe_action(arm):
+    """Sleeping (owner, 15 Dec 2026): sleep is one of the lying poses (curled, lying straight, or lying
+    with the hip tilted), on a neck collar and chain. This slow breath plays over any of them: the ribs
+    (spine1, spine2) rise and fall, the head settles a little; 48 frames at 24 fps (two seconds)."""
+    pose = arm.pose.bones
+    act = bpy.data.actions.new("breathe")
+    act.use_fake_user = True
+    arm.animation_data_create().action = act
+    for f in range(49):
+        b = 0.5 - 0.5 * math.cos(2 * math.pi * f / 48)
+        key(pose["spine1"], f + 1, rx=1.5 * b)
+        key(pose["spine2"], f + 1, rx=-1.5 * b)
+        key(pose["head"], f + 1, rx=-1.0 * b)
     return act
 
 
@@ -452,6 +587,22 @@ def main():
     B = bones_from_skeleton(P, R, J, k)
     arm = build_armature(B)
     skin(body, B)
+    # the X-back harness rides on the rig too (on and off in the game; hidden in these renders)
+    harness = [o for o in sc.objects if o.name.endswith("_harness") and "_fur" not in o.name]
+    for hz in harness:
+        hw_ = hz.matrix_world.copy()
+        hz.parent = None
+        hz.matrix_world = hw_
+        apply_mirror(hz)
+        bpy.context.view_layer.update()
+        skin(hz, B, offset=hz.matrix_world.translation - body.matrix_world.translation)
+        hm = hz.modifiers.new("Armature", "ARMATURE")
+        hm.object = arm
+        hz.parent = arm
+        hz.matrix_world = hw_
+        hz.data.materials.clear()
+        hz.data.materials.append(coats.plain("harness", (0.7, 0.08, 0.08, 1), 0.6))
+        hz.hide_render = True
     mod = body.modifiers.new("Armature", "ARMATURE")
     mod.object = arm
     body.parent = arm
@@ -479,6 +630,12 @@ def main():
         sheet.paste(Image.open(fp), (i * 530, 0))
     sheet.save(os.path.join(rd, "rig.png"))
     acts = {g: gait_cycle(arm, k, g) for g in GAITS}
+    for g, act in acts.items():
+        plant_feet(arm, act, g)
+    acts["scoop_snow"] = scoop_action(arm)
+    GAITS["scoop_snow"] = {"frames": 20}
+    acts["breathe"] = breathe_action(arm)
+    GAITS["breathe"] = {"frames": 48}
     ears = ear_actions(arm)
     acts["wag"] = wag_cycle(arm, k, "wag", 12, 26)
     acts["wag_happy"] = wag_cycle(arm, k, "wag_happy", 8, 36, hips=6)
@@ -553,7 +710,7 @@ def main():
 
     # export for Godot: body, jaw, rig and the run
     bpy.ops.object.select_all(action="DESELECT")
-    for o in (arm, body, jaw):
+    for o in [arm, body, jaw] + harness:
         o.select_set(True)
     bpy.context.view_layer.objects.active = arm
     bpy.ops.export_scene.gltf(filepath=os.path.abspath(os.path.join(out, "rigged.glb")), use_selection=True,

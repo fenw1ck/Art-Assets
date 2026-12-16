@@ -224,8 +224,15 @@ def build(S):
     J = F.pop("jaw")
     k = S["body"]["withers_height"]["base"] / 0.62
     stop = P["stop"]
-    me = meta_mesh(P, R, E, 0.19,            # game-sized version; the muzzle keeps more detail
-                   keep=lambda c: c.y > stop[1] - 0.01 * k and stop[2] - 0.065 * k < c.z < stop[2] + 0.01 * k)
+    eb, et = Vector(P["ear_base"]), Vector(P["ear_tip"])
+
+    def near_ear(c):                         # the ears keep detail too, so a tip can fold (owner, 15 Dec 2026)
+        c = Vector((abs(c.x), c.y, c.z))
+        u = et - eb
+        t = max(0.0, min(1.0, (c - eb).dot(u) / u.length_squared))
+        return (c - (eb + u * t)).length < 0.03 * k and c.z > eb.z - 0.01 * k
+    me = meta_mesh(P, R, E, 0.19,            # game-sized version; the muzzle and ears keep more detail
+                   keep=lambda c: (c.y > stop[1] - 0.01 * k and stop[2] - 0.065 * k < c.z < stop[2] + 0.01 * k) or near_ear(c))
     coat = bpy.data.materials.new("coat")
     coat.diffuse_color = (0.55, 0.55, 0.57, 1)
     dark = bpy.data.materials.new("eyes")
