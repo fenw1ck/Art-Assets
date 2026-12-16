@@ -51,7 +51,7 @@ def setup(blend):
     sun.rotation_euler = (math.radians(50), 0, math.radians(35))
     sc.collection.objects.link(sun)
     for o in sc.objects:                     # the plain views show the dog without its harness
-        if o.name.endswith("_harness"):
+        if o.name.endswith(("_harness", "_fur", "_fur_under_harness")):   # the plain shape: smooth, no harness
             o.hide_render = True
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     sc.collection.objects.link(cam)

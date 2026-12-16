@@ -59,13 +59,50 @@ def _seg_dist(p, a, b):
     return (p - (a + ab * t)).length, t, ab.normalized()
 
 
+def direction(region, p, n, P, k, H, D):
+    """How the fur lies at p (owner, 15 Dec 2026): back and down over the body, toward the tail and the
+    feet; down the legs, longer and lying along the back edges of the front legs and the thighs; a whorl
+    in the middle of the chest; flaring out and back from the cheeks and behind the jaw; a brush round
+    the tail. Returns (flow, lift in radians, length, width) before scaling by k."""
+    sh_y = P["withers"][1] + 0.03 * k
+    skull = Vector(P["skull"])
+    if region == "tail":
+        return None, 0.62, 0.06, 0.05
+    if region == "pants":
+        return Vector((0, -0.45, -1.0)), 0.3, 0.05, 0.045
+    if region == "legs":
+        if n.y < -0.3:                                      # the back edge: feathering, lying along it
+            return Vector((0, -0.55, -1.0)), 0.32, 0.06, 0.045
+        return Vector((0, -0.15, -1.0)), 0.12, 0.028, 0.04
+    swirl_c = Vector((0, sh_y + 0.07 * k, H - D * 0.5))
+    if region in ("head", "ruff", "body") and n.y > 0.35 and p.y > sh_y - 0.03 * k \
+            and H - D - 0.01 * k < p.z < H - 0.02 * k and abs(p.x) < 0.075 * k:   # the chest whorl
+        if True:
+            r = p - swirl_c
+            if r.length < 1e-4:
+                return Vector((0, 0, -1)), 0.2, 0.04, 0.045
+            t = n.cross(r).normalized()
+            return (t * 0.85 + r.normalized() * 0.45 + Vector((0, 0, -0.25))), 0.3, 0.055, 0.05
+    if region in ("head", "ruff"):
+        if p.y > sh_y - 0.01 * k and p.z < P["stop"][2] + 0.02 * k:          # cheeks and behind the jaw: flare
+            out = p - skull
+            out.y = min(out.y, 0.0)
+            return (out.normalized() * 0.7 + Vector((0, -0.7, -0.1))), 0.55, 0.062, 0.05
+        if region == "head":
+            return Vector((0, -1.0, 0.1)), 0.1, 0.026, 0.04
+        return Vector((0, -0.8, -0.55)), 0.32, 0.05, 0.048                  # neck: back and down
+    return Vector((0, -1.0, -0.55)), 0.24, 0.052, 0.056                    # body: toward the tail and feet
+
+
 def card_sites(faces, P, k, H, D, rnd):
     """Where cards grow: (root, normal, flow direction, length, width) on the dog's left half."""
     sh_y = P["withers"][1] + 0.03 * k
     cr_y = P["croup"][1] - 0.04 * k
     tail = [Vector(P[n]) for n in ("tail0", "tail1", "tail2", "tail3", "tail4")]
-    want = {"ruff": 150, "tail": 80, "pants": 60}
+    want = {"ruff": 150, "tail": 80, "pants": 60, "body": 380, "legs": 110, "head": 60}
     pools = {r: [] for r in want}
+    stop_y = P["stop"][1]
+    elbow_z = H - D
     for f in faces:
         c, n = f.calc_center_median(), f.normal
         if c.x < 0.004 * k:
@@ -78,6 +115,14 @@ def card_sites(faces, P, k, H, D, rnd):
             pools["ruff"].append((f, a))
         elif c.y < cr_y + 0.12 * k and 0.17 * k < c.z < H - 0.08 * k and n.y < -0.15 and c.x > 0.025 * k:
             pools["pants"].append((f, a))
+        elif c.y > stop_y - 0.03 * k or c.z > H + 0.13 * k or c.z < 0.06 * k:
+            continue                            # no cards on the face, the ears or the feet
+        elif c.y > sh_y + 0.04 * k:
+            pools["head"].append((f, a))
+        elif c.z < elbow_z and (abs(c.y - P["elbow"][1]) < 0.09 * k or abs(c.y - P["stifle"][1]) < 0.12 * k):
+            pools["legs"].append((f, a))
+        else:
+            pools["body"].append((f, a))
     sites = []
     for region, pool in pools.items():
         if not pool:
@@ -94,14 +139,10 @@ def card_sites(faces, P, k, H, D, rnd):
             s = sum(w)
             p = sum((v * (wi / s) for v, wi in zip(vs, w)), Vector())
             n = f.normal.copy()
-            if region == "ruff":
-                flow, lift, L, W = Vector((0, -0.75, -0.45)), 0.32, 0.05, 0.048
-            elif region == "pants":
-                flow, lift, L, W = Vector((0, -0.35, -1.0)), 0.28, 0.045, 0.045
-            else:
+            flow, lift, L, W = direction(region, p, n, P, k, H, D)
+            if flow is None:                          # the tail: a brush along it, toward the tip
                 i = min(range(4), key=lambda i: _seg_dist(p, tail[i], tail[i + 1])[0])
-                axis = (tail[i + 1] - tail[i]).normalized()
-                flow, lift, L, W = axis, 0.62, 0.06, 0.05
+                flow = (tail[i + 1] - tail[i]).normalized()
             t = flow - n * flow.dot(n)
             if t.length < 1e-4:
                 t = Vector((0, -1, 0)) - n * (-n.y)
@@ -147,19 +188,38 @@ def catmull(points, per=10):
 
 
 def harness_paths(P, k, H, D):
-    """The strap centre lines on the dog's left half (x >= 0), before projection onto the coat."""
+    """The strap centre lines on the dog's left half (x >= 0), before projection onto the coat, with
+    each strap's width. X-back as the owner set it from reference photos (15 Dec 2026):
+      a neck loop, and a chest piece down the sternum;
+      at the base of the sternum it splits; each side rises behind the armpit (the girth strap);
+      a diamond on the back: front corner at the top of the neck loop, side corners behind the armpits
+        (where the girth straps meet it), rear corner over the hips, where the harness ends (the tug
+        loop); seen from the side its rear edge is the rise from the armpit to the hips;
+      an X inside the diamond, joining its edges just behind the shoulders and over the loin.
+    The tail is not involved. Only the left half is drawn; the Mirror makes the other side and the X."""
     sh_y = P["withers"][1] + 0.03 * k
     cr_y = P["croup"][1] - 0.04 * k
-    collar = [(0, sh_y - 0.035 * k, H + 0.075 * k), (0.06 * k, sh_y - 0.005 * k, H + 0.03 * k),
-              (0.085 * k, sh_y + 0.03 * k, H - 0.04 * k), (0.06 * k, sh_y + 0.065 * k, H - 0.11 * k),
-              (0, sh_y + 0.08 * k, H - 0.15 * k)]
-    chest = [(0, sh_y + 0.08 * k, H - 0.15 * k), (0, sh_y + 0.03 * k, H - D + 0.02 * k),
-             (0.012 * k, sh_y - 0.06 * k, H - D - 0.005 * k)]
-    side = [(0.012 * k, sh_y - 0.06 * k, H - D - 0.005 * k), (0.075 * k, sh_y - 0.15 * k, H - D + 0.03 * k),
-            (0.11 * k, 0.0, H - D * 0.62), (0.1 * k, cr_y + 0.26 * k, H - 0.11 * k),
-            (0.06 * k, cr_y + 0.2 * k, H - 0.03 * k), (0, cr_y + 0.15 * k, H + 0.0 * k),
-            (0.045 * k, cr_y + 0.08 * k, H - 0.02 * k), (0.02 * k, cr_y + 0.035 * k, H - 0.02 * k)]
-    return {"collar": collar, "chest": chest, "side": side}
+    elbow = P["elbow"]
+    # the neck loop sits low, at the base of the neck in front of the shoulders, not at collar height:
+    # the pull comes from the rear corner, so nothing lifts it up the neck (owner, 15 Dec 2026)
+    top = (0, sh_y - 0.05 * k, H + 0.035 * k)                         # diamond front = neck loop top
+    side = (0.1 * k, elbow[1] - 0.085 * k, H - D * 0.6)               # diamond side = behind the armpit
+    rear = (0, cr_y + 0.09 * k, H - 0.03 * k)                         # diamond rear = over the hips
+    xf = (0.085 * k, sh_y - 0.11 * k, H - 0.045 * k)                  # X meets the front edges
+    xr = (0.085 * k, cr_y + 0.24 * k, H - 0.075 * k)                  # X meets the rear edges
+    xm = (0, (xf[1] + xr[1]) / 2, H + 0.0 * k)                        # the crossing
+    w = 0.022
+    return {
+        "neck": ([top, (0.065 * k, sh_y - 0.02 * k, H + 0.0 * k), (0.09 * k, sh_y + 0.02 * k, H - 0.06 * k),
+                  (0.065 * k, sh_y + 0.06 * k, H - 0.115 * k), (0, sh_y + 0.08 * k, H - 0.14 * k)], w),
+        "sternum": ([(0, sh_y + 0.08 * k, H - 0.14 * k), (0, sh_y + 0.06 * k, H - D * 0.75),
+                     (0, elbow[1] + 0.01 * k, H - D - 0.005 * k)], 0.03),
+        "girth": ([(0, elbow[1] + 0.01 * k, H - D - 0.005 * k),
+                   (0.024 * k, elbow[1] - 0.06 * k, H - D + 0.005 * k), side], w),
+        "diamond": ([top, (0.065 * k, sh_y - 0.08 * k, H + 0.0 * k), xf, side,
+                     (0.105 * k, 0.0, H - D * 0.42), xr, (0.05 * k, cr_y + 0.16 * k, H - 0.045 * k), rear], w),
+        "x": ([xf, xm, xr], 0.032),
+    }
 
 
 def project(tree, q, P, k, H, D):
@@ -167,6 +227,8 @@ def project(tree, q, P, k, H, D):
     sh_y = P["withers"][1] + 0.03 * k
     zc = H - D / 2 if q.y < sh_y - 0.02 * k else H - 0.05 * k
     out = Vector((q.x, 0, q.z - zc))
+    if q.z < H - D + 0.025 * k and q.x < 0.045 * k:
+        out = Vector((0, 0, -1))             # under the chest, between the legs: from straight below
     if out.length < 1e-4:
         out = Vector((0, 0, 1))
     out.normalize()
@@ -176,11 +238,11 @@ def project(tree, q, P, k, H, D):
     return hit, nor
 
 
-def harness(bm, tree, P, k, H, D, mat, width=0.022, lift=0.0045):
+def harness(bm, tree, P, k, H, D, mat, lift=0.0045):
     """Strap ribbons on the coat; returns the strap centre samples (for clearing fur under them)."""
     samples = []
-    for name, pts in harness_paths(P, k, H, D).items():
-        line = [project(tree, q, P, k, H, D) for q in catmull(pts, per=12)]
+    for name, (pts, width) in harness_paths(P, k, H, D).items():
+        line = [project(tree, q, P, k, H, D) for q in catmull(pts, per=8)]
         prev = None
         for i, (p, n) in enumerate(line):
             a = line[max(i - 1, 0)][0]
@@ -195,8 +257,9 @@ def harness(bm, tree, P, k, H, D, mat, width=0.022, lift=0.0045):
             prev = pair
             samples.append(p)
     # the tug loop above the tail
-    end = line[-1][0]
-    nrm = line[-1][1]
+    end = project(tree, Vector(harness_paths(P, k, H, D)["diamond"][0][-1]), P, k, H, D)[0].copy()
+    end.x = 0.0                              # one loop on the centre line, not one per side
+    nrm = Vector((0, -0.3, 1)).normalized()
     ring = []
     for j in range(10):
         a = 2 * math.pi * j / 10
@@ -207,3 +270,14 @@ def harness(bm, tree, P, k, H, D, mat, width=0.022, lift=0.0045):
         f = bm.faces.new((outer[j], outer[(j + 1) % 10], inner[(j + 1) % 10], inner[j]))
         f.material_index = mat
     return samples
+
+
+def body_without_tail(bm, P, k, H):
+    """A copy of the body without the tail, for laying straps (the tail curls over the hips)."""
+    import bmesh
+    tail = [Vector(P[n]) for n in ("tail0", "tail1", "tail2", "tail3", "tail4")]
+    c = bm.copy()
+    gone = [f for f in c.faces if min(_seg_dist(f.calc_center_median(), tail[i], tail[i + 1])[0] for i in range(4)) < 0.07 * k
+            and f.calc_center_median().z > H - 0.04 * k]
+    bmesh.ops.delete(c, geom=gone, context="FACES")
+    return c

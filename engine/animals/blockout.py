@@ -372,10 +372,13 @@ def build(S):
     ftree = BVHTree.FromBMesh(bm)
     sites = fur.card_sites([f for f in bm.faces if f.material_index == 0], P, k, H, D, random.Random(7))
     hb = bmesh.new()
-    straps = fur.harness(hb, ftree, P, k, H, D, 10)
+    notail = fur.body_without_tail(bm, P, k, H)
+    straps = fur.harness(hb, BVHTree.FromBMesh(notail), P, k, H, D, 10)
+    notail.free()
     ub = bmesh.new()
+    fb_ = bmesh.new()                        # the fur is its own part: the smooth models are the dog without it
     parts = []
-    for b_ in (bm, ub):
+    for b_ in (fb_, ub):
         parts.append((b_, b_.loops.layers.uv.verify(), b_.verts.layers.float_vector.new("root"),
                       b_.verts.layers.float_vector.new("rootn")))
     rnd = random.Random(11)
@@ -390,9 +393,13 @@ def build(S):
     for m in mats:
         me_u.materials.append(m)
         me_h.materials.append(m)
+    me_f = bpy.data.meshes.new("fur")
+    for m in mats:
+        me_f.materials.append(m)
+    fur_ob = mirrored(S["id"] + "_fur", me_f, fb_)
     fur_under = mirrored(S["id"] + "_fur_under_harness", me_u, ub)
     harness_ob = mirrored(S["id"] + "_harness", me_h, hb)
-    for o in (fur_under, harness_ob):
+    for o in (fur_ob, fur_under, harness_ob):
         for f in o.data.polygons:
             f.use_smooth = False
         o.parent = ob
@@ -418,6 +425,7 @@ def build(S):
     # coat regions on both pieces (engine/animals/coat.py)
     coat_regions.write(me, P, R, H, D, k)
     coat_regions.write(me_u, P, R, H, D, k)
+    coat_regions.write(me_f, P, R, H, D, k)
     coat_regions.write(jm, P, R, H, D, k, offset=J["hinge"])
     return ob
 
@@ -441,7 +449,9 @@ def main():
     bpy.ops.export_scene.gltf(filepath=os.path.abspath(os.path.join(out, "blockout.glb")),
                               use_selection=True, export_apply=True, export_vertex_color="ACTIVE")
     dg = bpy.context.evaluated_depsgraph_get()
-    tris = sum(len(p.vertices) - 2 for o in [ob] + list(ob.children) for p in o.evaluated_get(dg).data.polygons)
+    parts_t = {o.name: sum(len(p.vertices) - 2 for p in o.evaluated_get(dg).data.polygons) for o in [ob] + list(ob.children)}
+    tris = {"smooth (body and jaw)": sum(v for n, v in parts_t.items() if not n.endswith(("_fur", "_fur_under_harness", "_harness"))),
+            "fur": sum(v for n, v in parts_t.items() if "_fur" in n), "harness": sum(v for n, v in parts_t.items() if n.endswith("_harness"))}
     P, R, E, F = skeleton(S)
     k = S["body"]["withers_height"]["base"] / 0.62
     json.dump({"heart": coat_regions.heart_params(P, k)}, open(os.path.join(out, "coat_params.json"), "w"), indent=2)

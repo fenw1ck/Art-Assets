@@ -116,3 +116,21 @@ In Godot: show the harness and hide that part, or the reverse. Harness colour pe
   Godot a lower level of detail for the far pairs (fewer cards; they are 40 px tall).
 - Still to do: side straps that run along the lower ribs before rising (now a straight diagonal); padding
   and a little thickness on the straps; the cards' glTF alpha mode (alpha scissor in Godot).
+
+## Two sets, the real X-back, fur direction (15 Dec 2026)
+
+- The smooth models (no fur cards) are the first set of ten: `coats/coats.png`. The furred set (fur over
+  the whole body, `<id>_fur`) is the second: `coats/coats-fur.png`. The fur is its own part, so one model
+  gives both.
+- X-back harness as the owner set it from reference photos: a neck loop low at the base of the neck (the
+  pull comes from the rear corner, so nothing lifts it up the neck); a chest piece down the sternum that
+  splits and rises behind each armpit; a diamond on the back (front corner at the neck loop, side
+  corners behind the armpits, rear corner over the hips, where it ends and the tug loop sits); an X
+  inside the diamond. The tail is not involved (straps are laid on the body with the tail removed).
+  Views: `harness/x-back.png`.
+- Fur direction: back and down over the body toward the tail and feet; down the legs, longer and lying
+  along the back edges of the front legs and thighs; a whorl in the middle of the chest; flaring out and
+  back from the cheeks and behind the jaw; along the tail.
+- Owner (15 Dec 2026): the cards read chunky and "oily". Next: fur drawn the 2D way (in the coat's
+  texture and shading, with a few silhouette tufts), options under discussion.
+- Triangles: smooth 3,703; fur 3,422; harness 1,122.

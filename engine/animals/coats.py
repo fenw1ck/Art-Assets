@@ -173,7 +173,7 @@ HP = {}
 TEAM_HARNESS = ((0.62, 0.07, 0.07, 1), (0.05, 0.22, 0.6, 1))
 
 
-def dress(sc, body, jaw, v, C, seed, harness=False, harness_colour=(0.7, 0.08, 0.08, 1)):
+def dress(sc, body, jaw, v, C, seed, harness=False, harness_colour=(0.7, 0.08, 0.08, 1), furred=True):
     """Copies of the dog and its parts wearing coat v (materials on the objects, meshes shared).
     With the harness on, the fur cards that lie under its straps are hidden."""
     hp = HP.get("heart")
@@ -199,13 +199,41 @@ def dress(sc, body, jaw, v, C, seed, harness=False, harness_colour=(0.7, 0.08, 0
         if o.name.startswith(body.name.replace("_blockout", "") + "_harness"):
             o.hide_render = not harness
         if "_fur_under_harness" in o.name:
-            o.hide_render = harness
+            o.hide_render = harness or not furred
+        elif o.name.split(".")[0].endswith("_fur"):
+            o.hide_render = not furred
     return d, parts
 
 
 def remove(parts):
     for o in reversed(parts):
         bpy.data.objects.remove(o)
+
+
+def coat_sheet(sc, cam, body, jaw, V, C, vd, out, sheet_name, furred, font):
+    tag = "fur" if furred else "smooth"
+    cells = []
+    for i, v in enumerate(V):
+        d, parts = dress(sc, body, jaw, v, C, seed=1.7 * i, furred=furred)
+        cam.data.type = "PERSP"
+        cam.data.lens = 40
+        views.look(cam, (0.95, 1.55, 0.95), (0, 0.1, 0.45))
+        views.render(sc, os.path.join(vd, v["id"] + f"-{tag}-front.png"), 300, 300)
+        views.look(cam, (0.3, -1.9, 1.35), (0, 0.15, 0.4))
+        cam.data.lens = 35
+        views.render(sc, os.path.join(vd, v["id"] + f"-{tag}-sled.png"), 300, 300)
+        remove(parts)
+        cell = Image.new("RGB", (604, 322), (255, 255, 255))
+        cell.paste(Image.open(os.path.join(vd, v["id"] + f"-{tag}-front.png")).convert("RGB"), (0, 22))
+        cell.paste(Image.open(os.path.join(vd, v["id"] + f"-{tag}-sled.png")).convert("RGB"), (304, 22))
+        extra = ", ".join(f"{k} {v[k]}" for k in ("points", "heart", "socks", "tail_tip", "patches") if v.get(k))
+        label = f"{i + 1}. {v['coat']}" + (f" ({extra})" if extra else "") + f" | pads {v['pads']}, nose {v['nose']}, eyes {'/'.join(v['eyes'])}"
+        ImageDraw.Draw(cell).text((4, 5), label, fill=(20, 20, 20), font=font)
+        cells.append(cell)
+    sheet = Image.new("RGB", (604 * 5 + 40, 322 * 2 + 10), (255, 255, 255))
+    for i, c in enumerate(cells):
+        sheet.paste(c, ((i % 5) * 614, (i // 5) * 332))
+    sheet.save(os.path.join(out, sheet_name))
 
 
 def main():
@@ -225,29 +253,10 @@ def main():
     ground = [o for o in sc.objects if o.name.startswith("Plane")][0]
     font = ImageFont.load_default()
 
-    # each coat: front three-quarter and the sled camera
-    cells = []
-    for i, v in enumerate(V):
-        d, parts = dress(sc, body, jaw, v, C, seed=1.7 * i)
-        cam.data.type = "PERSP"
-        cam.data.lens = 40
-        views.look(cam, (0.95, 1.55, 0.95), (0, 0.1, 0.45))
-        views.render(sc, os.path.join(vd, v["id"] + "-front.png"), 300, 300)
-        views.look(cam, (0.3, -1.9, 1.35), (0, 0.15, 0.4))
-        cam.data.lens = 35
-        views.render(sc, os.path.join(vd, v["id"] + "-sled.png"), 300, 300)
-        remove(parts)
-        cell = Image.new("RGB", (604, 322), (255, 255, 255))
-        cell.paste(Image.open(os.path.join(vd, v["id"] + "-front.png")).convert("RGB"), (0, 22))
-        cell.paste(Image.open(os.path.join(vd, v["id"] + "-sled.png")).convert("RGB"), (304, 22))
-        extra = ", ".join(f"{k} {v[k]}" for k in ("points", "heart", "socks", "tail_tip", "patches") if v.get(k))
-        label = f"{i + 1}. {v['coat']}" + (f" ({extra})" if extra else "") + f" | pads {v['pads']}, nose {v['nose']}, eyes {'/'.join(v['eyes'])}"
-        ImageDraw.Draw(cell).text((4, 5), label, fill=(20, 20, 20), font=font)
-        cells.append(cell)
-    sheet = Image.new("RGB", (604 * 5 + 40, 322 * 2 + 10), (255, 255, 255))
-    for i, c in enumerate(cells):
-        sheet.paste(c, ((i % 5) * 614, (i // 5) * 332))
-    sheet.save(os.path.join(out, "coats.png"))
+    # each coat: front three-quarter and the sled camera; the smooth set, then the furred set
+    for furred, sheet_name in ((False, "coats.png"), (True, "coats-fur.png")):
+        coat_sheet(sc, cam, body, jaw, V, C, vd, out, sheet_name, furred, font)
+
 
     # fur and harness: three coats, without and with the X-back harness, from the side and from behind
     fur_cells = []
