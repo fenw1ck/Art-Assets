@@ -1,0 +1,253 @@
+"""Review renders of every coat in the schema on the block-out: each coat from the front three-quarter
+(the face mask) and from the sled camera (the view the game shows most), a team of 8 in different
+coats, and the paw pads from below.
+
+    python3.11 engine/animals/coats.py alaskan_husky
+
+Reads engine/out/<id>/blockout.blend; writes coats.png, coats-team.png and pads.png beside it.
+The colours follow the same rules as godot/dog_coat.gdshader, reading the mesh's "coat" attribute.
+"""
+import json, os, sys, math
+import bpy
+from mathutils import Vector
+from PIL import Image, ImageDraw, ImageFont
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import views
+
+SLOTS = ("coat", "eyes", "mouth", "tongue", "lips", "nose", "pads")
+
+
+def lin(hexcol):
+    """sRGB hex to linear RGBA."""
+    c = [int(hexcol[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    return tuple(x / 12.92 if x <= 0.04045 else ((x + 0.055) / 1.055) ** 2.4 for x in c) + (1.0,)
+
+
+def principled(name, rough=0.85):
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Roughness"].default_value = rough
+    return m, m.node_tree, b
+
+
+def mix(nt, a, b, fac):
+    """Mix two colour sockets by a factor socket; returns the result socket."""
+    n = nt.nodes.new("ShaderNodeMix")
+    n.data_type = "RGBA"
+    nt.links.new(fac, n.inputs["Factor"])
+    for sock, src in ((n.inputs[6], a), (n.inputs[7], b)):
+        if isinstance(src, tuple):
+            sock.default_value = src
+        else:
+            nt.links.new(src, sock)
+    return n.outputs[2]
+
+
+def ramp(nt, x, lo, hi):
+    """A factor going 0 to 1 as x goes lo to hi (clamped, smooth); lo > hi reverses it."""
+    n = nt.nodes.new("ShaderNodeMapRange")
+    n.interpolation_type = "SMOOTHSTEP"
+    nt.links.new(x, n.inputs["Value"])
+    n.inputs["From Min"].default_value, n.inputs["From Max"].default_value = lo, hi
+    return n.outputs["Result"]
+
+
+def math(nt, op, a, b=None):
+    n = nt.nodes.new("ShaderNodeMath")
+    n.operation = op
+    for i, src in enumerate((a, b)):
+        if src is None:
+            continue
+        if isinstance(src, (int, float)):
+            n.inputs[i].default_value = src
+        else:
+            nt.links.new(src, n.inputs[i])
+    return n.outputs[0]
+
+
+def heart_factor(nt, hp):
+    """The heart on the rear, per pixel (same formula as the Godot shader)."""
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sx = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["Object"], sx.inputs["Vector"])
+    x, y, z = sx.outputs["X"], sx.outputs["Y"], sx.outputs["Z"]
+    u = math(nt, "DIVIDE", x, hp["size"])
+    w = math(nt, "DIVIDE", math(nt, "SUBTRACT", z, hp["centre_z"]), hp["size"])
+    uu = math(nt, "MULTIPLY", u, u)
+    a = math(nt, "SUBTRACT", math(nt, "ADD", uu, math(nt, "MULTIPLY", w, w)), 1.0)
+    f = math(nt, "SUBTRACT", math(nt, "MULTIPLY", math(nt, "MULTIPLY", a, a), a),
+             math(nt, "MULTIPLY", uu, math(nt, "MULTIPLY", math(nt, "MULTIPLY", w, w), w)))
+    inside = ramp(nt, f, 0.04, -0.04)
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    sn = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(geo.outputs["Normal"], sn.inputs["Vector"])
+    back = ramp(nt, sn.outputs["Y"], -0.05, -0.35)
+    rear = ramp(nt, y, hp["rear_y"], hp["rear_y"] - 0.06)
+    heart = math(nt, "MULTIPLY", math(nt, "MULTIPLY", inside, back), rear)
+    # the stem: a strip between the hind legs from the heart's point down to the belly
+    stem = math(nt, "MULTIPLY", ramp(nt, math(nt, "ABSOLUTE", x), hp["stem_width"], hp["stem_width"] * 0.6),
+                math(nt, "MULTIPLY", ramp(nt, z, hp["centre_z"] - hp["size"] * 0.7, hp["centre_z"] - hp["size"] * 0.9),
+                     math(nt, "MULTIPLY", ramp(nt, z, hp["stem_bottom_z"] - 0.01, hp["stem_bottom_z"]),
+                          ramp(nt, y, hp["rear_y"] + 0.14, hp["rear_y"] + 0.1))))
+    return math(nt, "MAXIMUM", heart, stem)
+
+
+def coat_material(v, C, seed, hp=None):
+    m, nt, b = principled("coat_" + v["id"])
+    ca = nt.nodes.new("ShaderNodeVertexColor")
+    ca.layer_name = "coat"
+    sep = nt.nodes.new("ShaderNodeSeparateColor")
+    nt.links.new(ca.outputs["Color"], sep.inputs["Color"])
+    col = lin(C[v["coat"]])
+    if v.get("patches"):                                    # piebald: seeded noise in the dog's space
+        tc = nt.nodes.new("ShaderNodeTexCoord")
+        nz = nt.nodes.new("ShaderNodeTexNoise")
+        nz.noise_dimensions = "4D"
+        nz.inputs["Scale"].default_value = 5.0
+        nz.inputs["Detail"].default_value = 1.0
+        nz.inputs["W"].default_value = seed
+        nt.links.new(tc.outputs["Object"], nz.inputs["Vector"])
+        col = mix(nt, col, lin(C[v["patches"]]), ramp(nt, nz.outputs["Fac"], 0.52, 0.56))
+    if v.get("points"):
+        col = mix(nt, col, lin(C[v["points"]]), ramp(nt, sep.outputs["Red"], 0.35, 0.6))
+    if v.get("heart"):
+        col = mix(nt, col, lin(C[v["heart"]]), heart_factor(nt, hp))
+    if v.get("socks"):
+        h = v.get("socks_height", 0.1) / 0.35
+        col = mix(nt, col, lin(C[v["socks"]]), ramp(nt, sep.outputs["Green"], h, h - 0.04))
+    if v.get("tail_tip"):
+        col = mix(nt, col, lin(C[v["tail_tip"]]), ramp(nt, sep.outputs["Blue"], 0.3, 0.55))
+    if isinstance(col, tuple):
+        b.inputs["Base Color"].default_value = col
+    else:
+        nt.links.new(col, b.inputs["Base Color"])
+    return m
+
+
+def eyes_material(v, C):
+    m, nt, b = principled("eyes_" + v["id"], 0.2)
+    tc = nt.nodes.new("ShaderNodeTexCoord")
+    sx = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(tc.outputs["Object"], sx.inputs["Vector"])
+    left = nt.nodes.new("ShaderNodeMath")
+    left.operation = "GREATER_THAN"                         # +X is the dog's left
+    nt.links.new(sx.outputs["X"], left.inputs[0])
+    nt.links.new(mix(nt, lin(C[v["eyes"][1]]), lin(C[v["eyes"][0]]), left.outputs[0]), b.inputs["Base Color"])
+    return m
+
+
+def plain(name, col, rough=0.8):
+    m, nt, b = principled(name, rough)
+    b.inputs["Base Color"].default_value = col
+    return m
+
+
+HP = {}
+
+
+def dress(sc, body, jaw, v, C, seed):
+    """Copies of the body and jaw wearing coat v (materials on the objects, the mesh is shared)."""
+    mats = {"coat": coat_material(v, C, seed, HP.get("heart")), "eyes": eyes_material(v, C),
+            "nose": plain("nose_" + v["id"], lin(C[v["nose"]]), 0.3),
+            "pads": plain("pads_" + v["id"], lin(C[v["pads"]]), 0.7)}
+    d = body.copy()
+    sc.collection.objects.link(d)
+    j = jaw.copy()
+    sc.collection.objects.link(j)
+    j.parent = d
+    for o in (d, j):
+        for i, slot in enumerate(o.material_slots):
+            name = SLOTS[i]
+            if name in mats:
+                slot.link = "OBJECT"
+                slot.material = mats[name]
+        o.hide_render = False
+    return d, j
+
+
+def main():
+    sid = sys.argv[1]
+    S = json.load(open(os.path.join(HERE, "..", "subjects", "animals", sid + ".json")))
+    C, V = S["coat"]["colours"], S["coat"]["variants"]
+    out = os.path.join(HERE, "..", "out", sid)
+    vd = os.path.join(out, "coats")
+    os.makedirs(vd, exist_ok=True)
+    HP.update(json.load(open(os.path.join(out, "coat_params.json"))))
+    sc, cam = views.setup(os.path.abspath(os.path.join(out, "blockout.blend")))
+    sc.cycles.samples = 20
+    body = [o for o in sc.objects if o.name.endswith("_blockout")][0]
+    jaw = [o for o in sc.objects if o.name.endswith("_jaw")][0]
+    body.hide_render = jaw.hide_render = True
+    ground = [o for o in sc.objects if o.name.startswith("Plane")][0]
+    font = ImageFont.load_default()
+
+    # each coat: front three-quarter and the sled camera
+    cells = []
+    for i, v in enumerate(V):
+        d, j = dress(sc, body, jaw, v, C, seed=1.7 * i)
+        cam.data.type = "PERSP"
+        cam.data.lens = 40
+        views.look(cam, (0.95, 1.55, 0.95), (0, 0.1, 0.45))
+        views.render(sc, os.path.join(vd, v["id"] + "-front.png"), 300, 300)
+        views.look(cam, (0.3, -1.9, 1.35), (0, 0.15, 0.4))
+        cam.data.lens = 35
+        views.render(sc, os.path.join(vd, v["id"] + "-sled.png"), 300, 300)
+        for o in (j, d):
+            bpy.data.objects.remove(o)
+        cell = Image.new("RGB", (604, 322), (255, 255, 255))
+        cell.paste(Image.open(os.path.join(vd, v["id"] + "-front.png")).convert("RGB"), (0, 22))
+        cell.paste(Image.open(os.path.join(vd, v["id"] + "-sled.png")).convert("RGB"), (304, 22))
+        extra = ", ".join(f"{k} {v[k]}" for k in ("points", "heart", "socks", "tail_tip", "patches") if v.get(k))
+        label = f"{i + 1}. {v['coat']}" + (f" ({extra})" if extra else "") + f" | pads {v['pads']}, nose {v['nose']}, eyes {'/'.join(v['eyes'])}"
+        ImageDraw.Draw(cell).text((4, 5), label, fill=(20, 20, 20), font=font)
+        cells.append(cell)
+    sheet = Image.new("RGB", (604 * 5 + 40, 322 * 2 + 10), (255, 255, 255))
+    for i, c in enumerate(cells):
+        sheet.paste(c, ((i % 5) * 614, (i // 5) * 332))
+    sheet.save(os.path.join(out, "coats.png"))
+
+    # the heart coat, close up from behind and a little below the musher's eye line
+    hv = [v for v in V if v.get("heart")]
+    if hv:
+        d, j = dress(sc, body, jaw, hv[0], C, seed=0)
+        cam.data.lens = 45
+        views.look(cam, (0.25, -1.45, 0.75), (0, -0.25, 0.42))
+        views.render(sc, os.path.join(out, "heart.png"), 450, 450)
+        bpy.data.objects.remove(j)
+        bpy.data.objects.remove(d)
+
+    # a team of 8 in different coats, from the sled camera
+    order = [3, 7, 4, 5, 9, 2, 8, 0]
+    team = []
+    for n, vi in enumerate(order):
+        pair, side = n // 2, (-1 if n % 2 == 0 else 1)
+        d, j = dress(sc, body, jaw, V[vi], C, seed=3.1 * n)
+        d.location = (side * 0.38, pair * 2.3, 0)
+        d.scale = [0.94 + 0.04 * ((pair * 2 + side) % 3)] * 3
+        team.append((d, j))
+    cam.data.lens = 30
+    views.look(cam, (0.0, -4.6, 2.6), (0, 3.0, 0.2))
+    views.render(sc, os.path.join(out, "coats-team.png"), 900, 600)
+    for d, j in team:
+        bpy.data.objects.remove(j)
+        bpy.data.objects.remove(d)
+
+    # paw pads from below: black pads and pink pads
+    ground.hide_render = True
+    pads = []
+    for n, vi in enumerate((4, 7)):
+        d, j = dress(sc, body, jaw, V[vi], C, seed=0)
+        d.location = (n * 0.5 - 0.25, 0, 0)
+        pads.append((d, j))
+    hind_y = body.data.vertices[0].co.y * 0 + min(v.co.y for v in body.data.vertices if v.co.z < 0.03)
+    cam.data.lens = 50
+    views.look(cam, (0.0, hind_y - 0.04, -0.6), (0, hind_y + 0.0, 0.0))   # the hind soles, from straight below
+    views.render(sc, os.path.join(out, "pads.png"), 700, 450)
+    print(os.path.join(out, "coats.png"))
+
+
+if __name__ == "__main__":
+    main()

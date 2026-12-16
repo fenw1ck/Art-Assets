@@ -15,6 +15,8 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import coat as coat_regions
 
 
 def skeleton(S):
@@ -202,6 +204,7 @@ def mirrored(name, me, bm, origin=(0, 0, 0)):
     for vt in bm.verts:
         vt.co -= Vector(origin)
     bm.to_mesh(me); bm.free()
+    me.validate()                           # drop any degenerate faces left by the cuts
     ob = bpy.data.objects.new(name, me)
     ob.location = origin
     bpy.context.scene.collection.objects.link(ob)
@@ -219,19 +222,24 @@ def build(S):
     J = F.pop("jaw")
     k = S["body"]["withers_height"]["base"] / 0.62
     stop = P["stop"]
-    me = meta_mesh(P, R, E, 0.24,            # game-sized version; the muzzle keeps more detail
+    me = meta_mesh(P, R, E, 0.22,            # game-sized version; the muzzle keeps more detail
                    keep=lambda c: c.y > stop[1] - 0.01 * k and stop[2] - 0.065 * k < c.z < stop[2] + 0.01 * k)
     coat = bpy.data.materials.new("coat")
     coat.diffuse_color = (0.55, 0.55, 0.57, 1)
-    dark = bpy.data.materials.new("eyes_nose")
+    dark = bpy.data.materials.new("eyes")
     dark.diffuse_color = (0.03, 0.03, 0.03, 1)
+    nose_m = bpy.data.materials.new("nose")
+    nose_m.diffuse_color = (0.03, 0.03, 0.03, 1)
+    pads_m = bpy.data.materials.new("pads")
+    pads_m.diffuse_color = (0.05, 0.04, 0.04, 1)
     mouth_m = bpy.data.materials.new("mouth")
     mouth_m.diffuse_color = (0.25, 0.08, 0.09, 1)
     tongue_m = bpy.data.materials.new("tongue")
     tongue_m.diffuse_color = (0.85, 0.42, 0.48, 1)
     lips_m = bpy.data.materials.new("lips")
     lips_m.diffuse_color = (0.05, 0.04, 0.04, 1)
-    for m in (coat, dark, mouth_m, tongue_m, lips_m):   # slots: 0 coat, 1 eyes/nose, 2 mouth, 3 tongue, 4 lips
+    mats = (coat, dark, mouth_m, tongue_m, lips_m, nose_m, pads_m)
+    for m in mats:   # slots: 0 coat, 1 eyes, 2 mouth, 3 tongue, 4 lips, 5 nose, 6 paw pads
         me.materials.append(m)
     # seat each face part on the head's real surface: cast a ray from in front and to the side
     bm = bmesh.new(); bm.from_mesh(me)
@@ -246,7 +254,13 @@ def build(S):
             F[name] = (tuple(hit + d * r * sink), r)
     for name, (c, r) in F.items():
         sx = (1.0, 1.0, 0.8) if name == "eye" else (1.15, 0.8, 0.8)
-        ellipsoid(bm, c, [r * q for q in sx], 1)
+        ellipsoid(bm, c, [r * q for q in sx], 1 if name == "eye" else 5)
+    # paw pads under every foot: one big pad and four toe pads (pink or black per dog)
+    for paw, toe in (("fpaw", "ftoe"), ("hpaw", "htoe")):
+        px, py = P[paw][0], (P[paw][1] + P[toe][1]) / 2
+        ellipsoid(bm, (px, py - 0.008 * k, 0.003 * k), (0.019 * k, 0.015 * k, 0.0052 * k), 6, u=10, v=3)
+        for dx, dy in ((-0.019, 0.011), (-0.0068, 0.022), (0.0068, 0.022), (0.019, 0.011)):
+            ellipsoid(bm, (px + dx * k, py + dy * k, 0.003 * k), (0.0085 * k, 0.0095 * k, 0.005 * k), 6, u=5, v=2)
     # the lip line: a thin black ribbon laid flat on the surface (a decal), from under the nose, down
     # the philtrum and back along the upper lip to the corner. The lower lip is the jaw's black rim.
     k = S["body"]["withers_height"]["base"] / 0.62
@@ -286,7 +300,7 @@ def build(S):
     ob = mirrored(S["id"] + "_blockout", me, bm)
     # the lower jaw: its own mesh, origin at the hinge (the corner of the smile), parented to the body
     jm = meta_mesh(J["P"], J["R"], J["E"], 0.2)
-    for m in (coat, dark, mouth_m, tongue_m, lips_m):
+    for m in mats:
         jm.materials.append(m)
     jb = bmesh.new(); jb.from_mesh(jm)
     def above_line(c):                      # and nothing behind the hinge: the jaw ends at the corner
@@ -303,6 +317,11 @@ def build(S):
     ellipsoid(jb, J["tongue"][0], J["tongue"][1], 3, u=12, v=6)
     jaw = mirrored(S["id"] + "_jaw", jm, jb, origin=J["hinge"])
     jaw.parent = ob
+    # coat regions on both pieces (engine/animals/coat.py)
+    H = S["body"]["withers_height"]["base"]
+    D = H * S["body"]["chest_depth_to_height"]["base"]
+    coat_regions.write(me, P, R, H, D, k)
+    coat_regions.write(jm, P, R, H, D, k, offset=J["hinge"])
     return ob
 
 
@@ -322,9 +341,12 @@ def main():
         c.select_set(True)
     bpy.context.view_layer.objects.active = ob
     bpy.ops.export_scene.gltf(filepath=os.path.abspath(os.path.join(out, "blockout.glb")),
-                              use_selection=True, export_apply=True)
+                              use_selection=True, export_apply=True, export_vertex_color="ACTIVE")
     dg = bpy.context.evaluated_depsgraph_get()
     tris = sum(len(p.vertices) - 2 for o in [ob] + list(ob.children) for p in o.evaluated_get(dg).data.polygons)
+    P, R, E, F = skeleton(S)
+    k = S["body"]["withers_height"]["base"] / 0.62
+    json.dump({"heart": coat_regions.heart_params(P, k)}, open(os.path.join(out, "coat_params.json"), "w"), indent=2)
     print(json.dumps({"subject": a.subject, "triangles": tris, "out": out}))
 
 

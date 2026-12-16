@@ -7,6 +7,7 @@ measured proportions. The first subject is the Alaskan husky for Balance's dogsl
 ```
 python3.11 engine/animals/blockout.py alaskan_husky   # block-out: .blend and .glb in engine/out/alaskan_husky/
 python3.11 engine/animals/views.py alaskan_husky      # side, front, back, sled camera, team of 8 -> sheet.png, team.png
+python3.11 engine/animals/coats.py alaskan_husky      # every coat, a team in mixed coats, the heart, the pads
 ```
 
 ## Process (the owner's Blender method, done in code)
@@ -70,3 +71,21 @@ Review images: `art/animals/alaskan_husky/blockout/`.
   lip at rest), and an exact black band along the jaw's top edge. Pink only inside: the mouth cavity (an
   inner shape, as games do it, so nothing pokes out at the corners), the gums and the tongue.
 - 3,890 triangles (body and jaw). Closed, the black line no longer runs down behind the corner: the cut stops at the jaw's underside and the jaw reaches a little behind the hinge.
+
+## Coats and pads (15 Dec 2026)
+
+One model, any coat. `coat.py` writes a colour attribute on the mesh (`coat`, glTF COLOR_0): R the
+light "points" pattern (muzzle and cheeks, a bib down the chest, belly, inner and lower legs, under the
+tail), G height above the ground (socks at any height), B tail tip. The heart on the rear is drawn per
+pixel from the model's coordinates (`coat_params.json`), so it stays crisp. Pads, nose and eyes are their
+own materials: pads pink or black, nose black or liver, eyes blue, brown or one of each (left/right).
+
+The 10 coats are in the schema (`coat.variants`): solid black, white, copper; black with a white heart on
+the rear (owner: the white belly comes up between the hind legs to a heart under the tail; replaces solid
+grey); black, grey and copper with white points; black with white socks and tail tip; copper with white
+socks; piebald (seeded patches, different on every dog).
+
+- Review: `art/animals/alaskan_husky/coats/` (coats.png, coats-team.png, heart.png, pads.png).
+- Game: `godot/dog_coat.gdshader` and `godot/dog_eyes.gdshader` follow the same rules with per-dog
+  uniforms; written, not yet run in Godot (check COLOR arrives unchanged on import).
+- Pads: one big pad and four toe pads under each foot. 4,015 triangles with the pads.
