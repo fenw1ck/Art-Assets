@@ -303,3 +303,9 @@ actions (gaits, limps, wags, ears, poses).
 - `lie_down` (32 frames): stand, sit (butt down first), drop one shoulder as that front leg folds, down
   onto the belly. `get_up` (30 frames): one front paw pushes up, then the other into a sit, then the back
   end rises last. See `poses/transitions.png`. 26 actions in the glb.
+
+**Sledding props (15 Dec 2026):** `engine/props/sledding.py` builds the basket sled (runners with
+plastic shoes and foot boards, brushbow, stanchions, slatted bed, side rails, sled bag, handlebar bow,
+the hinged brake bar with its ice-teeth claws as its own object, the snow hook on the handlebar),
+three arctic black spruce and three winter birch. Output in `art/props/sledding/`; in the Crystal
+tutorial they replace the box sled and the cone "mountains".
