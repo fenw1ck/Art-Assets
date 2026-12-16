@@ -322,3 +322,9 @@ tutorial they replace the box sled and the cone "mountains".
   three paws stay on the snow (pinned with the gait foot solver).
 - `pose_tangled_down`: the dog that needs saving now: down, butt up, legs sticking out at odd angles.
 See `poses/emotions.png`. 29 actions in the glb.
+
+**The musher and the mittens (15 Dec 2026):** `engine/props/musher.py` builds a stylized musher to
+match the huskies (mukluks with fur cuffs, snow pants, a long teal parka with a fur-ruffed hood, thin
+inner gloves) on a small rig, each part riding one bone, with `ride`, `duck`, `run` and `work` (the
+cook stop); the hips are solved each frame so the feet stay on the board. The giant outer mittens
+(red, fur-cuffed) stay on the sled's handlebar (`sledding.py`). Output in `art/props/sledding/`.

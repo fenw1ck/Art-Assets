@@ -101,6 +101,16 @@ class Builder:
         f = self.bm.faces.new(rim[::-1])
         f.material_index = mi
 
+    def blob(self, centre, radii, material, u=10, v=6):
+        """An ellipsoid (a mitten, a cuff)."""
+        mi = self.m(material)
+        r = bmesh.ops.create_uvsphere(self.bm, u_segments=u, v_segments=v, radius=1.0)
+        vs = r["verts"]
+        for vv in vs:
+            vv.co = Vector(centre) + Vector((vv.co.x * radii[0], vv.co.y * radii[1], vv.co.z * radii[2]))
+        for f in {f for vv in vs for f in vv.link_faces}:
+            f.material_index = mi
+
     def finish(self, smooth=False):
         me = bpy.data.meshes.new(self.name)
         bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
@@ -158,6 +168,15 @@ def sled():
          [(half, hb_y - 0.06, 0.85), (half, hb_y, 0.5), (half, hb_y, 0.03)]
     B.tube(hb, 0.016, ash, sides=6)
     B.tube([(-half, hb_y, bed_z), (half, hb_y, bed_z)], 0.016, wood, sides=5)     # rear cross-bar (the brake's hinge)
+    # the giant outer mittens (owner, 15 Dec 2026): they stay on the handlebar, cuffs open toward the
+    # musher, who slips in wearing thin inner gloves
+    mitt = mat("outer_mittens", srgb("#b8262b"), 0.9)
+    fur_cuff = mat("mitten_cuff", srgb("#cdb38a"), 1.0)
+    for sx in (-1, 1):
+        g = Vector((sx * half * 0.78, hb_y - 0.12, 0.95))
+        B.blob(g + Vector((0, 0.02, 0.0)), (0.075, 0.13, 0.085), mitt)
+        B.blob(g + Vector((sx * -0.05, 0.03, 0.03)), (0.035, 0.05, 0.035), mitt)       # the thumb
+        B.blob(g + Vector((0, -0.11, 0.0)), (0.09, 0.035, 0.095), fur_cuff)
     # gangline bridle: a rope from the front bed bar to the brushbow's front, where the main line clips on
     B.tube([(-0.1, 0.38, bed_z), (0, tip + 0.19, 0.38), (0.1, 0.38, bed_z)], 0.008, rope, sides=4, cap=False)
     # the snow hook's line, tied to the handlebar
