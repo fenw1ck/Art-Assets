@@ -94,7 +94,7 @@ def skeleton(S):
          "E": [("occiput", "skull"), ("skull", "stop"), ("stop", "muzzle"), ("muzzle", "nose"), ("j0", "j1"), ("j1", "chin")],
          "tongue": ((0, hy + sk * 1.45, smile_z(hy + sk * 1.45) - 0.004 * k), (0.019 * k, 0.05 * k, 0.006 * k))}
     # built face parts (centre, radius): eyes set a trifle obliquely between stop and skull; nose leather
-    F = {"eye": ((0.026 * k, hy + sk * 1.0, H + 0.09 * k), 0.012 * k),
+    F = {"eye": ((0.028 * k, hy + sk * 1.0, H + 0.094 * k), 0.0205 * k),
          "nose": ((0, hy + sk * 2.0 + 0.028 * k, H + 0.06 * k), 0.017 * k)}
     # the line drawn: philtrum down from the nose, then along the smile to the corner
     M = [(0, fy + 0.02 * k, H + z * k) for z in (0.048, 0.043, 0.038)]
@@ -222,7 +222,7 @@ def build(S):
     J = F.pop("jaw")
     k = S["body"]["withers_height"]["base"] / 0.62
     stop = P["stop"]
-    me = meta_mesh(P, R, E, 0.22,            # game-sized version; the muzzle keeps more detail
+    me = meta_mesh(P, R, E, 0.19,            # game-sized version; the muzzle keeps more detail
                    keep=lambda c: c.y > stop[1] - 0.01 * k and stop[2] - 0.065 * k < c.z < stop[2] + 0.01 * k)
     coat = bpy.data.materials.new("coat")
     coat.diffuse_color = (0.55, 0.55, 0.57, 1)
@@ -238,29 +238,80 @@ def build(S):
     tongue_m.diffuse_color = (0.85, 0.42, 0.48, 1)
     lips_m = bpy.data.materials.new("lips")
     lips_m.diffuse_color = (0.05, 0.04, 0.04, 1)
-    mats = (coat, dark, mouth_m, tongue_m, lips_m, nose_m, pads_m)
-    for m in mats:   # slots: 0 coat, 1 eyes, 2 mouth, 3 tongue, 4 lips, 5 nose, 6 paw pads
+    pupil_m = bpy.data.materials.new("pupil")
+    pupil_m.diffuse_color = (0.0, 0.0, 0.0, 1)
+    glint_m = bpy.data.materials.new("glint")
+    glint_m.diffuse_color = (1, 1, 1, 1)
+    mats = (coat, dark, mouth_m, tongue_m, lips_m, nose_m, pads_m, pupil_m, glint_m)
+    for m in mats:   # slots: 0 coat, 1 iris, 2 mouth, 3 tongue, 4 lips and eyelids, 5 nose, 6 pads, 7 pupil, 8 glint
         me.materials.append(m)
     # seat each face part on the head's real surface: cast a ray from in front and to the side
     bm = bmesh.new(); bm.from_mesh(me)
     tree = BVHTree.FromBMesh(bm)
-    seat = {"eye": (Vector((-0.22, -0.97, 0.0)), 0.5), "nose": (Vector((0, -1, 0)), 0.35)}
+    seat = {"eye": (Vector((-0.3, -0.95, 0.0)), 0.0), "nose": (Vector((0, -1, 0)), 0.35)}
     mouth = F.pop("mouth")
+    eye_out = None
     for name, (c, r) in list(F.items()):
         d, sink = seat[name]
         d.normalize()
-        hit = tree.ray_cast(Vector(c) - d * 0.3, d)[0]
+        hit, nor, _, _ = tree.ray_cast(Vector(c) - d * 0.3, d)
         if hit is not None:
             F[name] = (tuple(hit + d * r * sink), r)
-    for name, (c, r) in F.items():
-        sx = (1.0, 1.0, 0.8) if name == "eye" else (1.15, 0.8, 0.8)
-        ellipsoid(bm, c, [r * q for q in sx], 1 if name == "eye" else 5)
-    # paw pads under every foot: one big pad and four toe pads (pink or black per dog)
+            if name == "eye":
+                eye_out = (hit, nor)
+    c, r = F["nose"]
+    ellipsoid(bm, c, (r * 1.15, r * 0.8, r * 0.8), 5)
+    # the eyes, drawn the cartoon way and laid flat on the face like the lips (owner, 15 Dec 2026): an
+    # almond-to-pentagon shape with the outer corner tilted up; a thin black lid border, the iris (brown
+    # or blue per dog) filling the shape, a black pupil and a white glint, each a hair above the last.
+    hit, nor = eye_out
+    r = F["eye"][1]
+    o = nor.normalized()
+    up = (Vector((0, 0, 1)) - o * o.z).normalized()
+    side = up.cross(o).normalized()
+    if side.x < 0:
+        side = -side                        # u runs toward the outside of the face, v up
+    outline = [(-1.25, -0.1), (-0.95, -0.42), (-0.25, -0.55), (0.55, -0.4), (1.1, 0.02),
+               (1.3, 0.45), (0.75, 0.6), (0.0, 0.58), (-0.75, 0.38)]
+    for _ in range(2):                      # round the corners (Chaikin)
+        sm = []
+        for i in range(len(outline)):
+            (ax, ay), (bx, by) = outline[i], outline[(i + 1) % len(outline)]
+            sm += [(0.75 * ax + 0.25 * bx, 0.75 * ay + 0.25 * by), (0.25 * ax + 0.75 * bx, 0.25 * ay + 0.75 * by)]
+        outline = sm
+
+    def decal(points, lift, mat, cx=0.0, cy=0.0):
+        """A flat fan laid on the head's surface: points in eye units (u out, v up) around (cx, cy)."""
+        def on_surface(u, v):
+            q = hit + side * u * r + up * v * r
+            h2 = tree.ray_cast(q + o * 0.03, -o)[0]
+            return (h2 if h2 is not None else q) + o * lift
+        centre = bm.verts.new(on_surface(cx, cy))
+        ring = [bm.verts.new(on_surface(u, v)) for u, v in points]
+        for i in range(len(ring)):
+            f = bm.faces.new((centre, ring[i], ring[(i + 1) % len(ring)]))
+            f.material_index = mat
+
+    def circle(cx, cy, rad, n=14):
+        return [(cx + rad * math.cos(2 * math.pi * i / n), cy + rad * math.sin(2 * math.pi * i / n)) for i in range(n)]
+    decal([(u * 1.16, v * 1.2) for u, v in outline], 0.0005 * k, 4)          # lid border
+    decal([(u * 0.98, v * 0.98) for u, v in outline], 0.0010 * k, 1)         # iris
+    decal(circle(0.0, 0.04, 0.33), 0.0015 * k, 7, 0.0, 0.04)            # pupil
+    decal(circle(0.22, 0.26, 0.13, 8), 0.0020 * k, 8, 0.22, 0.26)              # glint
+    # paw pads under every foot, sized from the sole: the set spans 90% of the sole (owner, 15 Dec 2026)
     for paw, toe in (("fpaw", "ftoe"), ("hpaw", "htoe")):
         px, py = P[paw][0], (P[paw][1] + P[toe][1]) / 2
-        ellipsoid(bm, (px, py - 0.008 * k, 0.003 * k), (0.019 * k, 0.015 * k, 0.0052 * k), 6, u=10, v=3)
-        for dx, dy in ((-0.019, 0.011), (-0.0068, 0.022), (0.0068, 0.022), (0.019, 0.011)):
-            ellipsoid(bm, (px + dx * k, py + dy * k, 0.003 * k), (0.0085 * k, 0.0095 * k, 0.005 * k), 6, u=5, v=2)
+        sole = [v.co for v in bm.verts if v.co.z < 0.028 * k and abs(v.co.x - px) < 0.05 * k
+                and abs(v.co.y - py) < 0.06 * k]
+        x0, x1 = min(v.x for v in sole), max(v.x for v in sole)
+        y0, y1 = min(v.y for v in sole), max(v.y for v in sole)
+        cx, cyp = (x0 + x1) / 2, (y0 + y1) / 2
+        hw, hl = 0.45 * (x1 - x0), 0.45 * (y1 - y0)          # half of 90% of the sole
+        tr = hw / 3.6                                        # four toe pads across the front
+        ellipsoid(bm, (cx, cyp - hl * 0.42, 0.003 * k), (hw * 0.62, hl * 0.52, 0.0055 * k), 6, u=10, v=2)
+        for i, ax in enumerate((-1.0, -0.36, 0.36, 1.0)):
+            ty = cyp + hl * (0.55 if abs(ax) < 0.5 else 0.25)
+            ellipsoid(bm, (cx + ax * (hw - tr), ty, 0.003 * k), (tr, tr * 1.12, 0.005 * k), 6, u=7, v=2)
     # the lip line: a thin black ribbon laid flat on the surface (a decal), from under the nose, down
     # the philtrum and back along the upper lip to the corner. The lower lip is the jaw's black rim.
     k = S["body"]["withers_height"]["base"] / 0.62

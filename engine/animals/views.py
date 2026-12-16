@@ -26,12 +26,15 @@ def setup(blend):
     sc.view_settings.view_transform = "Standard"
     for m, col in (("coat", (0.55, 0.55, 0.57, 1)), ("eyes", (0.02, 0.02, 0.02, 1)), ("nose", (0.02, 0.02, 0.02, 1)), ("pads", (0.05, 0.04, 0.04, 1)),
                    ("mouth", (0.25, 0.08, 0.09, 1)), ("tongue", (0.85, 0.42, 0.48, 1)),
-                   ("lips", (0.04, 0.035, 0.035, 1))):
+                   ("lips", (0.04, 0.035, 0.035, 1)), ("pupil", (0.0, 0.0, 0.0, 1)), ("glint", (1.0, 1.0, 1.0, 1))):
         mat = bpy.data.materials[m]
         mat.use_nodes = True
         b = mat.node_tree.nodes["Principled BSDF"]
         b.inputs["Base Color"].default_value = col
-        b.inputs["Roughness"].default_value = 0.25 if m in ("eyes", "nose") else 0.75
+        b.inputs["Roughness"].default_value = 0.25 if m in ("eyes", "nose", "pupil") else 0.75
+        if m == "glint":
+            b.inputs["Emission Color"].default_value = col
+            b.inputs["Emission Strength"].default_value = 2.0
     snow = bpy.data.materials.new("snow")
     snow.use_nodes = True
     snow.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.85, 0.88, 0.92, 1)

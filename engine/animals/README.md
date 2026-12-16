@@ -88,4 +88,9 @@ socks; piebald (seeded patches, different on every dog).
 - Review: `art/animals/alaskan_husky/coats/` (coats.png, coats-team.png, heart.png, pads.png).
 - Game: `godot/dog_coat.gdshader` and `godot/dog_eyes.gdshader` follow the same rules with per-dog
   uniforms; written, not yet run in Godot (check COLOR arrives unchanged on import).
-- Pads: one big pad and four toe pads under each foot. 4,015 triangles with the pads.
+- Pads: one big pad and four toe pads under each foot, the set measured from each sole to span 90% of it.
+- Eyes (owner, 15 Dec 2026): drawn the cartoon way and laid flat on the face (no bulge): an almond to
+  rounded-pentagon shape, outer corner tilted up, larger for a younger, cuter look; layers a hair apart:
+  a thin black lid border (shows on every coat), the iris filling the shape (brown or blue per eye), a
+  black pupil and a white glint. Close-ups: `coats/eyes-pads.png`.
+- 3,683 triangles with eyes and pads.
