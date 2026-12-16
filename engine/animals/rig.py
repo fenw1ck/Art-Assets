@@ -6,14 +6,13 @@ side view is a rotation about X (positive swings a leg forward). The body is wei
 bones by distance relative to each bone's thickness, each side's legs only to their own side; the
 lower jaw rides the jaw bone.
 
-The run is a gallop, the gait sled dogs use at speed: a rotary footfall (hind left, hind right, then
-front left, front right) with two flights a stride, stretched out and gathered (a horse has one); the
-back stretching and arching with them, two bobs a stride, the head steadier than the body, the tail
-streaming back, ears laid back, mouth open to pant.
+Gaits: walk (four beats, lateral sequence), trot (diagonal pairs) and the run, a rotary gallop with
+opposite leads and two flights a stride; the head moving in a circle in each (see GAITS).
 
     python3.11 engine/animals/rig.py alaskan_husky
 
-Writes engine/out/<id>/run/ (frames, run-side.gif, run-sled.gif, run-sheet.png) and rigged.glb.
+Writes engine/out/<id>/run/ (<gait>-side.gif, <gait>-sled.gif, <gait>-sheet.png, footfalls.png) and
+rigged.glb with an action per gait.
 """
 import json, os, sys, math
 import bpy, bmesh
@@ -24,7 +23,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import views, coats, blockout, fur_styles
 
-FRAMES = 16                 # one stride; at 24 fps that is 1.5 strides a second (a brisk gallop)
 COAT = fur_styles.COAT
 
 
@@ -129,62 +127,93 @@ def key(pb, frame, rx=0.0, ry=0.0, rz=0.0):
     pb.keyframe_insert("rotation_euler", frame=frame)
 
 
-def run_cycle(arm, k):
-    """A dog's gallop, one stride over FRAMES frames, looping: the rotary gallop has TWO moments of flight
-    a stride (owner, 15 Dec 2026; a horse's has one): stretched out after the hind legs push off (fronts
-    reaching, hinds trailing), and gathered after the front legs push off (all four under the body).
-    Each leg is on the ground for about a quarter of the stride, the left a little before the right."""
+# Gaits (owner, 15 Dec 2026). Footfalls as (start, length) of each foot's stance in the stride.
+#  walk: four beats, each foot lands separately, lateral sequence (hind left, fore left, hind right,
+#        fore right); each foot down about 65% of the stride, so two and three feet on the ground in
+#        turn; the hind foot reaches to near or just ahead of the fore foot's last print.
+#  trot: two beats, diagonal pairs (hind left with fore right, then hind right with fore left).
+#  gallop: rotary, with opposite leads (hind left, hind right, fore right, fore left: the footfalls go
+#        round the dog) and two flights a stride, stretched out and gathered (a horse has one); a
+#        flexible back lengthens the stride.
+#  In every gait the head moves in a circle, not just up and down.
+GAITS = {
+    "walk": {"frames": 24, "stance": {"thigh.L": (0.0, 0.65), "upperarm.L": (0.25, 0.65),
+                                      "thigh.R": (0.5, 0.65), "upperarm.R": (0.75, 0.65)},
+             "front": 24, "hind": 24, "fold": 0.55, "flex": 1.5, "bob": 0.006, "bobs": 2, "head": 4,
+             "tail": 0, "ears": 0, "jaw": -3, "flights": None},
+    "trot": {"frames": 16, "stance": {"thigh.L": (0.0, 0.42), "upperarm.R": (0.0, 0.42),
+                                      "thigh.R": (0.5, 0.42), "upperarm.L": (0.5, 0.42)},
+             "front": 30, "hind": 28, "fold": 0.8, "flex": 1.5, "bob": 0.012, "bobs": 2, "head": 4,
+             "tail": 25, "ears": 12, "jaw": -10, "flights": None},
+    "run": {"frames": 16, "stance": {"thigh.L": (0.02, 0.24), "thigh.R": (0.08, 0.24),
+                                     "upperarm.R": (0.47, 0.24), "upperarm.L": (0.54, 0.24)},
+            "front": 44, "hind": 40, "fold": 1.0, "flex": 11, "bob": 0.028, "bobs": 2, "head": 5,
+            "tail": 55, "ears": 32, "jaw": -16, "flights": (0.41, 0.9)},
+}
+
+
+def gait_cycle(arm, k, name):
+    """One stride of a gait, looping (an action named after the gait)."""
+    G = GAITS[name]
+    frames = G["frames"]
     pose = arm.pose.bones
-    act = bpy.data.actions.new("run")
+    act = bpy.data.actions.new(name)
+    act.use_fake_user = True
     arm.animation_data_create().action = act
-    stance = {"thigh.L": (0.02, 0.26), "thigh.R": (0.07, 0.26),          # (starts, length) in the stride
-              "upperarm.L": (0.47, 0.25), "upperarm.R": (0.52, 0.25)}
-    ext, gath = 0.4, 0.89                                                 # the two flights
 
     def smooth(t):
         return t * t * (3 - 2 * t)
 
     def leg(ph, start, length):
         """(swing angle from -1 back to +1 forward, fold 0..1, planted?)"""
-        s = (ph - start) % 1
-        if s < length:
-            return 1 - 2 * (s / length), 0.0, True
-        t = (s - length) / (1 - length)
+        s_ = (ph - start) % 1
+        if s_ < length:
+            return 1 - 2 * (s_ / length), 0.0, True
+        t = (s_ - length) / (1 - length)
         return -1 + 2 * smooth(t), math.sin(math.pi * t), False
 
-    for f in range(FRAMES + 1):
-        ph = (f % FRAMES) / FRAMES
+    for f in range(frames + 1):
+        ph = (f % frames) / frames
+        w = 2 * math.pi * ph
         frame = f + 1
-        # two bobs a stride: high in each flight
-        up = 0.5 + 0.5 * math.cos(4 * math.pi * (ph - ext))
-        pose["root"].location = (0, 0, 0.026 * k * up)
+        if G["flights"]:
+            ext, gath = G["flights"]
+            up = 0.5 + 0.5 * math.cos(4 * math.pi * (ph - ext))          # high in each flight
+            flex = math.cos(2 * math.pi * (ph - gath))                   # +1 gathered, -1 stretched
+        else:
+            up = 0.5 + 0.5 * math.cos(G["bobs"] * w)
+            flex = math.sin(G["bobs"] * w)
+        pose["root"].location = (0, 0, G["bob"] * k * up)
         pose["root"].keyframe_insert("location", frame=frame)
-        # the back: stretched in the first flight, arched (gathered) in the second
-        flex = math.cos(2 * math.pi * (ph - gath))                       # +1 gathered, -1 stretched
-        key(pose["root"], frame, rx=-3 * flex)
-        key(pose["spine0"], frame, rx=-8 * flex)
-        key(pose["spine1"], frame, rx=6 * flex)
-        key(pose["spine2"], frame, rx=5 * flex)
-        key(pose["spine3"], frame, rx=-4 * flex)
-        # neck and head steadier than the body, reaching forward and down a little
-        key(pose["neck0"], frame, rx=-14 + 4 * flex)
-        key(pose["neck1"], frame, rx=-6 + 2 * flex)
-        key(pose["head"], frame, rx=12 - 4 * flex)
-        key(pose["jaw"], frame, rx=-16 - 3 * math.sin(4 * math.pi * ph))   # open, panting
-        for i, n in enumerate(("tail0", "tail1", "tail2", "tail3", "tail4")):   # streaming back, a lag
-            key(pose[n], frame, rx=(55 if i == 0 else 22) + 6 * math.sin(2 * math.pi * ph - 0.8 * i),
-                rz=3 * math.sin(math.pi * ph * 2 + i))
+        fx = G["flex"]
+        key(pose["root"], frame, rx=-0.3 * fx * flex)
+        key(pose["spine0"], frame, rx=-0.75 * fx * flex)
+        key(pose["spine1"], frame, rx=0.55 * fx * flex)
+        key(pose["spine2"], frame, rx=0.45 * fx * flex)
+        key(pose["spine3"], frame, rx=-0.35 * fx * flex)
+        # the head in a circle: the neck's two joints a quarter-turn apart
+        hb, hw = G["head"], G["bobs"] * w
+        reach = -14 if name == "run" else (-8 if name == "trot" else -4)
+        key(pose["neck0"], frame, rx=reach + hb * math.sin(hw))
+        key(pose["neck1"], frame, rx=reach * 0.4 + hb * math.cos(hw))
+        key(pose["head"], frame, rx=-reach * 0.9 - hb * 0.8 * math.sin(hw))
+        key(pose["jaw"], frame, rx=G["jaw"] - (3 * math.sin(4 * w) if name == "run" else 0))
+        for i, n in enumerate(("tail0", "tail1", "tail2", "tail3", "tail4")):
+            base = G["tail"] if i == 0 else G["tail"] * 0.4
+            key(pose[n], frame, rx=base + 6 * math.sin(w - 0.8 * i), rz=4 * math.sin(w + i))
         for s_ in ("L", "R"):
-            key(pose["ear." + s_], frame, rx=32)                         # ears back
+            key(pose["ear." + s_], frame, rx=G["ears"])
         for side in ("L", "R"):
-            a, fold, planted = leg(ph, *stance["upperarm." + side])
-            up_ = 38 * a
+            a, fold, planted = leg(ph, *G["stance"]["upperarm." + side])
+            fold *= G["fold"]
+            up_ = G["front"] * a
             fore = -26 * fold
             key(pose["upperarm." + side], frame, rx=up_)
             key(pose["forearm." + side], frame, rx=fore)
             key(pose["fpaw." + side], frame, rx=-(up_ + fore) if planted else -85 * fold)
-            a, fold, planted = leg(ph, *stance["thigh." + side])
-            th = 34 * a
+            a, fold, planted = leg(ph, *G["stance"]["thigh." + side])
+            fold *= G["fold"]
+            th = G["hind"] * a
             shin = -42 * fold
             meta = 52 * fold
             key(pose["thigh." + side], frame, rx=th)
@@ -192,6 +221,27 @@ def run_cycle(arm, k):
             key(pose["meta." + side], frame, rx=meta)
             key(pose["hpaw." + side], frame, rx=-(th + shin + meta) if planted else -40 * fold)
     return act
+
+
+def footfall_chart(path, font):
+    """Each gait's footfalls as bars (the usual gait diagram), to check the timing at a glance."""
+    legs = [("hind left", "thigh.L"), ("fore left", "upperarm.L"), ("hind right", "thigh.R"), ("fore right", "upperarm.R")]
+    W, rowh = 600, 18
+    im = Image.new("RGB", (W + 110, len(GAITS) * (rowh * 4 + 40)), (255, 255, 255))
+    d = ImageDraw.Draw(im)
+    y = 6
+    for name, G in GAITS.items():
+        d.text((4, y), name, fill=(20, 20, 20), font=font)
+        y += 16
+        for lab, b in legs:
+            st, ln = G["stance"][b]
+            d.text((4, y + 3), lab, fill=(60, 60, 60), font=font)
+            for seg in ((st, min(1.0, st + ln)), (0.0, max(0.0, st + ln - 1))):
+                if seg[1] > seg[0]:
+                    d.rectangle([100 + seg[0] * W, y + 2, 100 + seg[1] * W, y + rowh - 3], fill=(60, 90, 140))
+            y += rowh
+        y += 22
+    im.save(path)
 
 
 def main():
@@ -250,33 +300,39 @@ def main():
     jaw.parent_bone = "jaw"
     bpy.context.view_layer.update()
     jaw.matrix_world = jaw_world
-    run_cycle(arm, k)
-    sc.frame_start, sc.frame_end = 1, FRAMES
+    acts = {g: gait_cycle(arm, k, g) for g in GAITS}
     sc.render.fps = 24
-
-    # renders: side and sled camera, every frame
     font = ImageFont.load_default()
-    seqs = {}
-    for nm, pos, tgt, lens in (("side", (1.7, 0.05, 0.55), (0, 0.0, 0.42), 40),
-                               ("sled", (0.4, -1.5, 1.05), (0, 0.05, 0.4), 35)):
-        cam.data.type = "PERSP"
-        cam.data.lens = lens
-        views.look(cam, pos, tgt)
-        files = []
-        for f in range(1, FRAMES + 1):
-            sc.frame_set(f)
-            fp = os.path.join(rd, f"{nm}-{f:02d}.png")
-            views.render(sc, fp, 420, 360)
-            files.append(fp)
-        seqs[nm] = files
-        ims = [Image.open(x).convert("RGB") for x in files]
-        ims[0].save(os.path.join(rd, f"run-{nm}.gif"), save_all=True, append_images=ims[1:], duration=1000 // 24 * 2, loop=0)
-    sheet = Image.new("RGB", (8 * 210, 4 * 180), (255, 255, 255))
-    for row, nm in enumerate(("side", "sled")):
-        for i, fp in enumerate(seqs[nm]):
-            im = Image.open(fp).convert("RGB").resize((210, 180))
-            sheet.paste(im, ((i % 8) * 210, (row * 2 + i // 8) * 180))
-    sheet.save(os.path.join(rd, "run-sheet.png"))
+    footfall_chart(os.path.join(rd, "footfalls.png"), font)
+    for g, act in acts.items():
+        arm.animation_data.action = act
+        frames = GAITS[g]["frames"]
+        sc.frame_start, sc.frame_end = 1, frames
+        seqs = {}
+        for nm, pos, tgt, lens in (("side", (1.7, 0.05, 0.55), (0, 0.0, 0.42), 40),
+                                   ("sled", (0.4, -1.5, 1.05), (0, 0.05, 0.4), 35)):
+            cam.data.type = "PERSP"
+            cam.data.lens = lens
+            views.look(cam, pos, tgt)
+            files = []
+            for f in range(1, frames + 1):
+                sc.frame_set(f)
+                fp = os.path.join(rd, f"{g}-{nm}-{f:02d}.png")
+                views.render(sc, fp, 420, 360)
+                files.append(fp)
+            seqs[nm] = files
+            ims = [Image.open(x).convert("RGB") for x in files]
+            ims[0].save(os.path.join(rd, f"{g}-{nm}.gif"), save_all=True, append_images=ims[1:],
+                        duration=1000 // 24 * 2, loop=0)
+        cols = 8
+        rows_side = (frames + cols - 1) // cols
+        sheet = Image.new("RGB", (cols * 210, 2 * rows_side * 180), (255, 255, 255))
+        for row, nm in enumerate(("side", "sled")):
+            for i, fp in enumerate(seqs[nm]):
+                im = Image.open(fp).convert("RGB").resize((210, 180))
+                sheet.paste(im, ((i % cols) * 210, (row * rows_side + i // cols) * 180))
+        sheet.save(os.path.join(rd, f"{g}-sheet.png"))
+    arm.animation_data.action = acts["run"]
 
     # export for Godot: body, jaw, rig and the run
     bpy.ops.object.select_all(action="DESELECT")

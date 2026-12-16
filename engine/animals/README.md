@@ -166,3 +166,16 @@ Owner to choose. The direction rules (`fur.direction`) carry over to whichever i
   `alaskan_husky-rigged.glb` (body, jaw, rig and the "run" animation, for Godot).
 - To do: feet exactly on the ground (foot IK), the harness on the rig, the other actions in the
   roadmap (trot, slow, stop, sleep, tangle, crab, scoop snow, limp, the yard).
+
+## Gaits: walk, trot and run (15 Dec 2026, owner's notes)
+
+`rig.py` GAITS, one action each in `alaskan_husky-rigged.glb`; `run/footfalls.png` charts the timing.
+- Walk: four beats, each foot lands separately, lateral sequence (hind left, fore left, hind right, fore
+  right); each foot down about 65% of the stride, so two and three feet on the ground in turn; the hind
+  reaches to near or just ahead of the fore foot's last print.
+- Trot: two beats, diagonal pairs (hind left with fore right, then hind right with fore left).
+- Run: a rotary gallop with opposite leads (hind left, hind right, fore right, fore left: the footfalls go
+  round the dog), two flights a stride (stretched out and gathered), more reach and a more flexible back
+  to lengthen the stride. (The first version was a transverse gallop: fore left before fore right.)
+- In every gait the head moves in a circle: the neck's two joints a quarter-turn apart.
+- Loops: `run/<gait>-side.gif`, `run/<gait>-sled.gif`; every frame: `run/<gait>-sheet.png`.
