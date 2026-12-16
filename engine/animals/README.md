@@ -48,3 +48,13 @@ Review images: `art/animals/alaskan_husky/blockout/`.
   lip edge isn't a few flat faces.
 - Close-up of the head, closed and open 28°: `art/animals/alaskan_husky/blockout/head.png`.
   3,792 triangles (body and jaw).
+
+## Block-out v4 (15 Dec 2026, owner's notes on the mouth)
+
+- Happy by default: the lip line dips a little behind the nose and sweeps up to the corners.
+- Loose upper lips (flews) hang slightly over the lower jaw's sides at rest.
+- Black lips on both jaws, as the boundary of the pink: the upper lip is a thin black ribbon laid on the
+  surface (a decal); the lower lip is the jaw's black rim. Pink (gums, tongue, roof) only inside it.
+- Still to come with the rig: the skin at the mouth corners, weighted half to the jaw bone, so the pink
+  inside runs smoothly from upper to lower jaw when the mouth opens (panting, eating and drinking, howling).
+- 3,818 triangles (body and jaw).

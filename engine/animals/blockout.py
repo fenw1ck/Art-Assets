@@ -52,6 +52,9 @@ def skeleton(S):
     pt("stop", (0, hy + sk, H + 0.075 * k), (0.056 * k, 0.052 * k), "skull")
     pt("muzzle", (0, hy + sk * 1.5, H + 0.055 * k), (0.04 * k, 0.036 * k), "stop")
     pt("nose", (0, hy + sk * 2.0, H + 0.05 * k), (0.026 * k, 0.025 * k), "muzzle")
+    # flews: the loose upper lips, hanging a little over the lower jaw's sides when resting
+    pt("flew0", (0.03 * k, hy + sk * 1.2, H + 0.036 * k), (0.012 * k, 0.014 * k))
+    pt("flew1", (0.025 * k, hy + sk * 1.7, H + 0.036 * k), (0.011 * k, 0.012 * k), "flew0")
     # ears: high, close, erect
     pt("ear_base", (0.056 * k, hy + sk * 0.35, H + 0.145 * k), (0.045 * k, 0.016 * k), "skull")
     pt("ear_tip", (0.068 * k, hy + sk * 0.37, H + 0.245 * k), (0.009 * k, 0.006 * k), "ear_base")
@@ -79,17 +82,17 @@ def skeleton(S):
     # the lower jaw is its own piece on a hinge (the jaw joint, below and behind the eye), so it can
     # open for panting, howling and eating; the tongue rides on it
     J = {"hinge": (0, hy + sk * 0.8, H + 0.045 * k),
-         "P": {"j0": (0, hy + sk * 0.95, H + 0.022 * k), "j1": (0, hy + sk * 1.4, H + 0.018 * k),
-               "chin": (0, hy + sk * 1.85, H + 0.022 * k)},
+         "P": {"j0": (0, hy + sk * 0.95, H + 0.028 * k), "j1": (0, hy + sk * 1.4, H + 0.025 * k),
+               "chin": (0, hy + sk * 1.85, H + 0.024 * k)},
          "R": {"j0": (0.04 * k, 0.022 * k), "j1": (0.032 * k, 0.018 * k), "chin": (0.021 * k, 0.015 * k)},
          "E": [("j0", "j1"), ("j1", "chin")],
-         "tongue": ((0, hy + sk * 1.4, H + 0.035 * k), (0.019 * k, 0.05 * k, 0.006 * k))}
+         "tongue": ((0, hy + sk * 1.35, H + 0.038 * k), (0.019 * k, 0.05 * k, 0.006 * k))}
     # built face parts (centre, radius): eyes set a trifle obliquely between stop and skull; nose leather
     F = {"eye": ((0.026 * k, hy + sk * 1.0, H + 0.09 * k), 0.012 * k),
          "nose": ((0, hy + sk * 2.0 + 0.028 * k, H + 0.06 * k), 0.017 * k)}
     # mouth: philtrum down from the nose, then the lip line back to the corner (below the eye)
     M = [(0, hy + sk * 2.0 + 0.02 * k, H + z * k) for z in (0.048, 0.043, 0.038)]
-    M += [(0, hy + sk * (2.0 - 0.9 * t), H + (0.035 - 0.004 * math.sin(math.pi * t) + 0.011 * t) * k) for t in [i / 15 for i in range(16)]]
+    M += [(0, hy + sk * (2.0 - 0.95 * t), H + (0.034 - 0.005 * math.sin(math.pi * t) + 0.017 * t ** 2.2) * k) for t in [i / 15 for i in range(16)]]
     F["mouth"] = M
     F["jaw"] = J
     return P, R, E, F
@@ -208,33 +211,28 @@ def build(S):
         c = f.calc_center_median()
         if f.material_index == 0 and y0 < c.y < y1 and f.normal.z < -0.6 and abs(c.x) < 0.022:
             f.material_index = 2
-    # the lip line: a thin dark tube seated half into the surface along the mouth (dogs' lips are dark)
-    pts = []
+    # the lip line: a thin black ribbon laid flat on the surface (a decal), from under the nose, down
+    # the philtrum and back along the upper lip to the corner. The lower lip is the jaw's black rim.
+    k = S["body"]["withers_height"]["base"] / 0.62
+    pts, nors = [], []
     n_m = len(mouth)
     for i, c in enumerate(mouth):
         t = max(0.0, (i - 2) / (n_m - 3))           # 0 at the front, 1 at the corner
         d = Vector((-min(1.0, 1.6 * t), -(1 - t), 0.0)).normalized() if i > 2 else Vector((0, -1, 0))
-        hit = tree.ray_cast(Vector(c) - d * 0.3, d)[0]
-        pts.append(hit - d * 0.0015 if hit is not None else Vector(c))
-    k = S["body"]["withers_height"]["base"] / 0.62
-    lip = pts[3:]
-    for f in bm.faces:                       # dark lips along the muzzle's lower edge (painted)
-        c = f.calc_center_median()
-        if f.material_index == 0 and min((c - q).length for q in lip) < 0.007 * k:
-            f.material_index = 4
-    pts = pts[:4]                            # the philtrum stays built, from the nose to the lip
-    lr = 0.0045 * k
-    rings = []
-    for i, p in enumerate(pts):
+        hit, nor, _, _ = tree.ray_cast(Vector(c) - d * 0.3, d)
+        pts.append(hit if hit is not None else Vector(c))
+        nors.append(nor if nor is not None else -d)
+    w = 0.0042 * k
+    prev = None
+    for i, (p, n) in enumerate(zip(pts, nors)):
         tan = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
-        a = tan.orthogonal().normalized()
-        b = tan.cross(a)
-        rings.append([bm.verts.new(p + (a * math.cos(j * math.pi / 2) + b * math.sin(j * math.pi / 2)) * lr)
-                      for j in range(4)])
-    for r0, r1 in zip(rings, rings[1:]):
-        for j in range(4):
-            f = bm.faces.new((r0[j], r0[(j + 1) % 4], r1[(j + 1) % 4], r1[j]))
-            f.material_index = 1
+        side = n.cross(tan).normalized()
+        lift = n * 0.0008 * k
+        pair = (bm.verts.new(p + side * w / 2 + lift), bm.verts.new(p - side * w / 2 + lift))
+        if prev:
+            f = bm.faces.new((prev[0], prev[1], pair[1], pair[0]))
+            f.material_index = 4
+        prev = pair
     ob = mirrored(S["id"] + "_blockout", me, bm)
     # the lower jaw: its own mesh, origin at the hinge, parented to the body (bound to a jaw bone later)
     jm = meta_mesh(J["P"], J["R"], J["E"], 0.12)
@@ -242,8 +240,11 @@ def build(S):
         jm.materials.append(m)
     jb = bmesh.new(); jb.from_mesh(jm)
     for f in jb.faces:                      # gums: the jaw's top faces are mouth-coloured
-        if f.normal.z > 0.35:
-            f.material_index = 2
+        c = f.calc_center_median()
+        if f.normal.z > 0.8 and abs(c.x) < J["R"]["j1"][0] * 0.4 and c.y < J["P"]["chin"][1]:
+            f.material_index = 2            # gums, inside the black lip
+        elif f.normal.z > 0.05:
+            f.material_index = 4            # the lower lip: black, the edge of the pink
     ellipsoid(jb, J["tongue"][0], J["tongue"][1], 3, u=12, v=6)
     jaw = mirrored(S["id"] + "_jaw", jm, jb, origin=J["hinge"])
     jaw.parent = ob
