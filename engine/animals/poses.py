@@ -55,45 +55,55 @@ POSES = {
         "tail0": (40, 0, 0), "ear.L": (-10, 0, 0), "ear.R": (-10, 0, 0), "jaw": (-16, 0, 0),
     },
     "curl": {
-        "root": (0, 12, 0),                                    # a little onto its side
-        "spine0": (0, 0, 42), "spine1": (0, 0, 44), "spine2": (0, 0, 42), "spine3": (0, 0, 36),
-        "neck0": (-40, 0, 48), "neck1": (-15, 0, 40), "head": (-22, 0, 30),
-        **both("upperarm", -10), **both("forearm", 92), **both("fpaw", -140),       # folded under the chest
-        **both("thigh", 65, 0, 0), **both("shin", -115), **both("meta", 55), **both("hpaw", 20),
-        "tail0": (85, 0, 30), "tail1": (10, 0, 40), "tail2": (5, 0, 40), "tail3": (0, 0, 35), "tail4": (0, 0, 30),
-        "ear.L": (20, 0, 0), "ear.R": (20, 0, 0), "jaw": (0, 0, 0),
+        # a ring on the snow, nose just behind the tail: the back bends round, the hips roll so the
+        # bottom (right) thigh lies flat with the right elbow planted; the tail curls over the thigh and
+        # across the nose to tuck the face in
+        "spine0": (0, 0, 46), "spine1": (0, 0, 48), "spine2": (0, 0, 46), "spine3": (0, 0, 40),
+        "neck0": (-30, 0, 52), "neck1": (-12, 0, 45), "head": (-20, 0, 35),
+        "upperarm.R": (-35, 0, 30), "forearm.R": (95, 0, 0), "fpaw.R": (-130, 0, 0),     # elbow planted
+        "upperarm.L": (-15, 0, 0), "forearm.L": (95, 0, 0), "fpaw.L": (-140, 0, 0),
+        "thigh.R": (60, 0, 80), "shin.R": (-100, 0, 0), "meta.R": (55, 0, 0), "hpaw.R": (10, 0, 0),    # flat on the snow
+        "thigh.L": (75, 0, -10), "shin.L": (-120, 0, 0), "meta.L": (60, 0, 0), "hpaw.L": (10, 0, 0),
+        "tail0": (95, 0, 35), "tail1": (10, 0, 42), "tail2": (5, 0, 42), "tail3": (0, 0, 40), "tail4": (0, 0, 35),
+        "ear.L": (25, 0, 0), "ear.R": (25, 0, 0), "jaw": (0, 0, 0),
     },
     "lie_straight": {
-        **both("upperarm", 20), **both("forearm", 85), **both("fpaw", -40),
+        # elbows under the shoulders, front legs ahead flat on the snow, a little bend at the wrists;
+        # back legs tucked (thighs arcing, paws by the ribs); the tail tucked along one side round the thigh
+        **both("upperarm", 18), **both("forearm", 98), **both("fpaw", -64),
         **both("thigh", 85, 0, -12), **both("shin", -120), **both("meta", 70), **both("hpaw", -20),
-        "neck0": (-40, 0, 0), "neck1": (-12, 0, 0), "head": (-2, 0, 0),
-        "tail0": (80, 0, 0), "tail1": (20, 0, 0), "ear.L": (6, 0, 0), "ear.R": (6, 0, 0), "jaw": (0, 0, 0),
+        "neck0": (-42, 0, 0), "neck1": (-12, 0, 0), "head": (-2, 0, 0),
+        "tail0": (100, 0, 25), "tail1": (8, 0, 40), "tail2": (4, 0, 40), "tail3": (0, 0, 35), "tail4": (0, 0, 30),
+        "ear.L": (6, 0, 0), "ear.R": (6, 0, 0), "jaw": (0, 0, 0),
     },
     "lie_crossed": {
         "spine0": (0, -30, 8), "spine1": (0, -10, 0),
-        "upperarm.L": (22, 0, 8), "forearm.L": (85, 0, 14), "fpaw.L": (-40, 0, 0),
-        "upperarm.R": (18, 0, -2), "forearm.R": (85, 0, -4), "fpaw.R": (-40, 0, 0),
-        **both("thigh", 80, 0, 0), **both("shin", -125), **both("meta", 75), **both("hpaw", -20),
+        "upperarm.L": (20, 0, 8), "forearm.L": (98, 0, 16), "fpaw.L": (-64, 0, 0),
+        "upperarm.R": (16, 0, -2), "forearm.R": (98, 0, -4), "fpaw.R": (-64, 0, 0),
+        **both("shin", -125), **both("meta", 75), **both("hpaw", -20),
         "thigh.L": (70, 0, 35), "thigh.R": (80, 0, 20),
-        "neck0": (-40, 0, 4), "neck1": (-12, 0, 0), "head": (-2, 6, 0),
-        "tail0": (80, 0, -20), "tail1": (20, 0, -10), "ear.L": (6, 0, 0), "ear.R": (6, 0, 0),
+        "neck0": (-42, 0, 4), "neck1": (-12, 0, 0), "head": (-2, 6, 0),
+        "tail0": (100, 0, -25), "tail1": (8, 0, -40), "tail2": (4, 0, -40), "tail3": (0, 0, -35), "tail4": (0, 0, -30),
+        "ear.L": (6, 0, 0), "ear.R": (6, 0, 0),
     },
     "sit_straight": {
-        "root": (42, 0, 0),
+        # hips on the snow; back paws planted ahead of the hocks; thighs rounded up; from the front the
+        # back legs make a slight V (knees out, paws in); the tail curls forward to hug one back leg
+        "root": (56, 0, 0),
         "spine0": (-10, 0, 0), "spine1": (4, 0, 0), "spine2": (4, 0, 0),
-        **both("upperarm", -40), **both("forearm", -6), **both("fpaw", 6),
-        **both("thigh", 118, 0, -8), **both("shin", -150), **both("meta", 120), **both("hpaw", -45),
+        **both("upperarm", -54), **both("forearm", -6), **both("fpaw", 6),
+        **both("thigh", 138, 0, 18), **both("shin", -165, 0, -16), **both("meta", 128), **both("hpaw", -38),
         "neck0": (-30, 0, 0), "neck1": (-8, 0, 0), "head": (-5, 0, 0),
-        "tail0": (85, 0, 0), "tail1": (25, 0, 0),
+        "tail0": (70, 0, 45), "tail1": (0, 0, 45), "tail2": (0, 0, 42), "tail3": (0, 0, 38), "tail4": (0, 0, 30),
     },
     "sit_cocked": {
-        "root": (40, -12, 0),
+        "root": (54, -12, 0),
         "spine0": (-10, -18, 6), "spine1": (4, 0, 0), "spine2": (4, 0, 0),
-        **both("upperarm", -40), **both("forearm", -6), **both("fpaw", 6),
-        "thigh.L": (100, 0, -38), "shin.L": (-135, 0, 0), "meta.L": (110, 0, 0), "hpaw.L": (-45, 0, 0),
-        "thigh.R": (120, 0, 4), "shin.R": (-150, 0, 0), "meta.R": (120, 0, 0), "hpaw.R": (-45, 0, 0),
+        **both("upperarm", -52), **both("forearm", -6), **both("fpaw", 6),
+        "thigh.L": (120, 0, -40), "shin.L": (-150, 0, 10), "meta.L": (118, 0, 0), "hpaw.L": (-38, 0, 0),
+        "thigh.R": (138, 0, 10), "shin.R": (-165, 0, -10), "meta.R": (128, 0, 0), "hpaw.R": (-38, 0, 0),
         "neck0": (-30, 0, 0), "neck1": (-8, 0, 0), "head": (-5, 8, 6),
-        "tail0": (85, 0, -15), "tail1": (25, 0, 0),
+        "tail0": (70, 0, 45), "tail1": (0, 0, 45), "tail2": (0, 0, 42), "tail3": (0, 0, 38), "tail4": (0, 0, 30),
     },
 }
 
@@ -143,7 +153,8 @@ def main():
         lo = Vector((min(p.x for p in pts), min(p.y for p in pts), min(p.z for p in pts)))
         hi = Vector((max(p.x for p in pts), max(p.y for p in pts), max(p.z for p in pts)))
         c, rad = (lo + hi) / 2, (hi - lo).length / 2
-        for vn, dirv in (("front", (0.72, 0.62, 0.32)), ("side", (1.0, 0.02, 0.18)), ("above", (0.45, -0.4, 0.8))):
+        for vn, dirv in (("front", (0.72, 0.62, 0.32)), ("side", (1.0, 0.02, 0.18)), ("above", (0.45, -0.4, 0.8)),
+                         ("straight on", (0.02, 1.0, 0.25))):
             cam.data.type = "PERSP"
             cam.data.lens = 35
             dv = Vector(dirv).normalized()
@@ -153,7 +164,7 @@ def main():
             row.append(fp)
         cells.append((name, row))
         arm.animation_data.action = None
-    sheet = Image.new("RGB", (3 * 336, len(cells) * 322), (255, 255, 255))
+    sheet = Image.new("RGB", (4 * 336, len(cells) * 322), (255, 255, 255))
     for i, (name, row) in enumerate(cells):
         for j, fp in enumerate(row):
             sheet.paste(Image.open(fp).convert("RGB"), (j * 336, i * 322 + 20))

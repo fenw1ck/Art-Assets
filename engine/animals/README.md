@@ -194,3 +194,11 @@ settles so its lowest point rests on the snow. Sheet: `art/animals/alaskan_husky
 - Curled, nose just behind the tail, front legs tucked, jaw on the thigh: the curve is there but the
   nose doesn't reach the tail yet and the dog sits a little high on its folded legs.
 - Notes for later poses: a cat curls deeper; a moose or rabbit tucks its legs under the body.
+
+Second pass (owner's notes, 15 Dec 2026): play bow and jump up approved. Lying: front paws flat on the
+snow with a little bend at the wrist; the tail tucked along one side round the thigh. Sitting: more
+upright so the hips come down; back paws planted, thighs rounded up, a slight V seen from the front (knees
+out, paws in); the tail on the snow curling forward round one back leg. Curl: a ring flat on the snow
+(rolling the hips rolled the whole back, so the bottom thigh is laid flat on its own), the bottom
+elbow planted, the tail over the thigh toward the nose. Still to refine: the curl's tucked face and
+tail across the nose, and the sitting tail. A straight-on view is added to the pose sheet.
