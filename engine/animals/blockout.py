@@ -271,8 +271,9 @@ def build(S):
     side = up.cross(o).normalized()
     if side.x < 0:
         side = -side                        # u runs toward the outside of the face, v up
-    outline = [(-1.25, -0.1), (-0.95, -0.42), (-0.25, -0.55), (0.55, -0.4), (1.1, 0.02),
-               (1.3, 0.45), (0.75, 0.6), (0.0, 0.58), (-0.75, 0.38)]
+    # rounded pentagon, nearly level (a steep outer tilt and a narrow almond read sly; owner, 15 Dec 2026)
+    outline = [(-1.0, 0.02), (-0.85, -0.48), (-0.3, -0.74), (0.35, -0.72), (0.88, -0.38),
+               (1.04, 0.1), (0.78, 0.58), (0.12, 0.78), (-0.58, 0.6)]
     for _ in range(2):                      # round the corners (Chaikin)
         sm = []
         for i in range(len(outline)):
@@ -296,8 +297,9 @@ def build(S):
         return [(cx + rad * math.cos(2 * math.pi * i / n), cy + rad * math.sin(2 * math.pi * i / n)) for i in range(n)]
     decal([(u * 1.16, v * 1.2) for u, v in outline], 0.0005 * k, 4)          # lid border
     decal([(u * 0.98, v * 0.98) for u, v in outline], 0.0010 * k, 1)         # iris
-    decal(circle(0.0, 0.04, 0.33), 0.0015 * k, 7, 0.0, 0.04)            # pupil
-    decal(circle(0.22, 0.26, 0.13, 8), 0.0020 * k, 8, 0.22, 0.26)              # glint
+    decal(circle(0.0, -0.02, 0.44), 0.0015 * k, 7, 0.0, -0.02)          # pupil, big (young)
+    decal(circle(0.3, 0.3, 0.2, 10), 0.0020 * k, 8, 0.3, 0.3)            # main glint, upper outer
+    decal(circle(-0.32, -0.34, 0.09, 8), 0.0020 * k, 8, -0.32, -0.34)    # second glint, lower inner
     # paw pads under every foot, sized from the sole: the set spans 90% of the sole (owner, 15 Dec 2026)
     for paw, toe in (("fpaw", "ftoe"), ("hpaw", "htoe")):
         px, py = P[paw][0], (P[paw][1] + P[toe][1]) / 2

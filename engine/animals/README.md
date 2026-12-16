@@ -90,7 +90,8 @@ socks; piebald (seeded patches, different on every dog).
   uniforms; written, not yet run in Godot (check COLOR arrives unchanged on import).
 - Pads: one big pad and four toe pads under each foot, the set measured from each sole to span 90% of it.
 - Eyes (owner, 15 Dec 2026): drawn the cartoon way and laid flat on the face (no bulge): an almond to
-  rounded-pentagon shape, outer corner tilted up, larger for a younger, cuter look; layers a hair apart:
-  a thin black lid border (shows on every coat), the iris filling the shape (brown or blue per eye), a
-  black pupil and a white glint. Close-ups: `coats/eyes-pads.png`.
-- 3,683 triangles with eyes and pads.
+  rounded-pentagon shape, nearly level (a steep outer tilt and a narrow almond read villainous), larger
+  for a younger, cuter look; layers a hair apart: a thin black lid border (shows on every coat), the iris
+  filling the shape (brown or blue per eye), a big black pupil, a large glint upper outer and a small one
+  lower inner, so the whole eye reads wet. Close-ups: `coats/eyes-pads.png`.
+- 3,703 triangles with eyes and pads.
