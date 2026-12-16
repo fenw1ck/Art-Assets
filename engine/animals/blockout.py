@@ -17,6 +17,8 @@ from mathutils.bvhtree import BVHTree
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, HERE)
 import coat as coat_regions
+import fur
+import random
 
 
 def skeleton(S):
@@ -242,8 +244,21 @@ def build(S):
     pupil_m.diffuse_color = (0.0, 0.0, 0.0, 1)
     glint_m = bpy.data.materials.new("glint")
     glint_m.diffuse_color = (1, 1, 1, 1)
-    mats = (coat, dark, mouth_m, tongue_m, lips_m, nose_m, pads_m, pupil_m, glint_m)
-    for m in mats:   # slots: 0 coat, 1 iris, 2 mouth, 3 tongue, 4 lips and eyelids, 5 nose, 6 pads, 7 pupil, 8 glint
+    # fur cards: the coat colour, cut out by the tuft texture
+    out_dir = S.get("_out", ".")
+    tuft = bpy.data.images.load(fur.tuft_texture(os.path.join(out_dir, "fur_tuft.png")))
+    tuft.pack()
+    fur_m = bpy.data.materials.new("fur")
+    fur_m.use_nodes = True
+    fb = fur_m.node_tree.nodes["Principled BSDF"]
+    tx = fur_m.node_tree.nodes.new("ShaderNodeTexImage")
+    tx.image = tuft
+    fur_m.node_tree.links.new(tx.outputs["Alpha"], fb.inputs["Alpha"])
+    fb.inputs["Base Color"].default_value = (0.55, 0.55, 0.57, 1)
+    harness_m = bpy.data.materials.new("harness")
+    harness_m.diffuse_color = (0.7, 0.08, 0.08, 1)
+    mats = (coat, dark, mouth_m, tongue_m, lips_m, nose_m, pads_m, pupil_m, glint_m, fur_m, harness_m)
+    for m in mats:   # slots: 0 coat, 1 iris, 2 mouth, 3 tongue, 4 lips and eyelids, 5 nose, 6 pads, 7 pupil, 8 glint, 9 fur, 10 harness
         me.materials.append(m)
     # seat each face part on the head's real surface: cast a ray from in front and to the side
     bm = bmesh.new(); bm.from_mesh(me)
@@ -272,8 +287,9 @@ def build(S):
     if side.x < 0:
         side = -side                        # u runs toward the outside of the face, v up
     # rounded pentagon, nearly level (a steep outer tilt and a narrow almond read sly; owner, 15 Dec 2026)
-    outline = [(-1.0, 0.02), (-0.85, -0.48), (-0.3, -0.74), (0.35, -0.72), (0.88, -0.38),
-               (1.04, 0.1), (0.78, 0.58), (0.12, 0.78), (-0.58, 0.6)]
+    # halfway between the almond and the round (owner, 15 Dec 2026)
+    outline = [(-1.125, -0.04), (-0.9, -0.45), (-0.275, -0.645), (0.45, -0.56), (0.99, -0.18),
+               (1.17, 0.275), (0.765, 0.59), (0.06, 0.68), (-0.665, 0.49)]
     for _ in range(2):                      # round the corners (Chaikin)
         sm = []
         for i in range(len(outline)):
@@ -295,9 +311,9 @@ def build(S):
 
     def circle(cx, cy, rad, n=14):
         return [(cx + rad * math.cos(2 * math.pi * i / n), cy + rad * math.sin(2 * math.pi * i / n)) for i in range(n)]
-    decal([(u * 1.16, v * 1.2) for u, v in outline], 0.0005 * k, 4)          # lid border
+    decal([(u * 1.1, v * 1.13) for u, v in outline], 0.0005 * k, 4)          # lid border
     decal([(u * 0.98, v * 0.98) for u, v in outline], 0.0010 * k, 1)         # iris
-    decal(circle(0.0, -0.02, 0.44), 0.0015 * k, 7, 0.0, -0.02)          # pupil, big (young)
+    decal(circle(0.0, -0.02, 0.4), 0.0015 * k, 7, 0.0, -0.02)           # pupil, big (young)
     decal(circle(0.3, 0.3, 0.2, 10), 0.0020 * k, 8, 0.3, 0.3)            # main glint, upper outer
     decal(circle(-0.32, -0.34, 0.09, 8), 0.0020 * k, 8, -0.32, -0.34)    # second glint, lower inner
     # paw pads under every foot, sized from the sole: the set spans 90% of the sole (owner, 15 Dec 2026)
@@ -350,7 +366,36 @@ def build(S):
     cut(bm, [f for f in bm.faces if f.material_index == 0 and below_line(f.calc_center_median())])
     mid = (fy + cy) / 2
     ellipsoid(bm, (0, mid - 0.004 * k, smile(mid) + 0.002 * k), (0.03 * k, (fy - cy) / 2 + 0.006 * k, 0.011 * k), 2, u=14, v=8)
+    # fur cards on the ruff, tail and back legs, and the X-back harness as its own part (engine/animals/fur.py)
+    H = S["body"]["withers_height"]["base"]
+    D = H * S["body"]["chest_depth_to_height"]["base"]
+    ftree = BVHTree.FromBMesh(bm)
+    sites = fur.card_sites([f for f in bm.faces if f.material_index == 0], P, k, H, D, random.Random(7))
+    hb = bmesh.new()
+    straps = fur.harness(hb, ftree, P, k, H, D, 10)
+    ub = bmesh.new()
+    parts = []
+    for b_ in (bm, ub):
+        parts.append((b_, b_.loops.layers.uv.verify(), b_.verts.layers.float_vector.new("root"),
+                      b_.verts.layers.float_vector.new("rootn")))
+    rnd = random.Random(11)
+    clear = 0.024 * k                        # cards rooted this close to a strap lie under the harness
+    for site in sites:
+        under = min((site[1] - q).length for q in straps) < clear
+        b_, uvl, rl, rnl = parts[1 if under else 0]
+        fur.add_card(b_, uvl, rl, rnl, site, 9, rnd)
     ob = mirrored(S["id"] + "_blockout", me, bm)
+    me_u = bpy.data.meshes.new("fur_under_harness")
+    me_h = bpy.data.meshes.new("harness")
+    for m in mats:
+        me_u.materials.append(m)
+        me_h.materials.append(m)
+    fur_under = mirrored(S["id"] + "_fur_under_harness", me_u, ub)
+    harness_ob = mirrored(S["id"] + "_harness", me_h, hb)
+    for o in (fur_under, harness_ob):
+        for f in o.data.polygons:
+            f.use_smooth = False
+        o.parent = ob
     # the lower jaw: its own mesh, origin at the hinge (the corner of the smile), parented to the body
     jm = meta_mesh(J["P"], J["R"], J["E"], 0.2)
     for m in mats:
@@ -371,9 +416,8 @@ def build(S):
     jaw = mirrored(S["id"] + "_jaw", jm, jb, origin=J["hinge"])
     jaw.parent = ob
     # coat regions on both pieces (engine/animals/coat.py)
-    H = S["body"]["withers_height"]["base"]
-    D = H * S["body"]["chest_depth_to_height"]["base"]
     coat_regions.write(me, P, R, H, D, k)
+    coat_regions.write(me_u, P, R, H, D, k)
     coat_regions.write(jm, P, R, H, D, k, offset=J["hinge"])
     return ob
 
@@ -386,6 +430,7 @@ def main():
     S = json.load(open(os.path.join(HERE, "..", "subjects", "animals", a.subject + ".json")))
     out = a.out or os.path.join(HERE, "..", "out", a.subject)
     os.makedirs(out, exist_ok=True)
+    S["_out"] = out
     ob = build(S)
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.path.join(out, "blockout.blend")))
     bpy.ops.object.select_all(action="DESELECT")

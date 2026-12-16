@@ -53,8 +53,13 @@ def write(me, P, R, H, D, k, offset=(0, 0, 0)):
         me.color_attributes.remove(me.color_attributes["coat"])
     att = me.color_attributes.new("coat", "FLOAT_COLOR", "POINT")
     off = Vector(offset)
+    root = me.attributes.get("root")
+    rootn = me.attributes.get("rootn")
     for v in me.vertices:
-        p, h, t, hrt = regions(v.co + off, v.normal, P, R, H, D, k)
+        co, nrm = v.co + off, v.normal
+        if rootn is not None and Vector(rootn.data[v.index].vector).length > 0.5:
+            co, nrm = Vector(root.data[v.index].vector) + off, Vector(rootn.data[v.index].vector)   # a fur card: its root's colour
+        p, h, t, hrt = regions(co, nrm, P, R, H, D, k)
         att.data[v.index].color = (p, h, t, hrt)
     me.color_attributes.active_color = att
     me.color_attributes.render_color_index = me.color_attributes.find("coat")

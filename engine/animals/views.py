@@ -26,7 +26,7 @@ def setup(blend):
     sc.view_settings.view_transform = "Standard"
     for m, col in (("coat", (0.55, 0.55, 0.57, 1)), ("eyes", (0.02, 0.02, 0.02, 1)), ("nose", (0.02, 0.02, 0.02, 1)), ("pads", (0.05, 0.04, 0.04, 1)),
                    ("mouth", (0.25, 0.08, 0.09, 1)), ("tongue", (0.85, 0.42, 0.48, 1)),
-                   ("lips", (0.04, 0.035, 0.035, 1)), ("pupil", (0.0, 0.0, 0.0, 1)), ("glint", (1.0, 1.0, 1.0, 1))):
+                   ("lips", (0.04, 0.035, 0.035, 1)), ("pupil", (0.0, 0.0, 0.0, 1)), ("glint", (1.0, 1.0, 1.0, 1)), ("harness", (0.62, 0.07, 0.07, 1))):
         mat = bpy.data.materials[m]
         mat.use_nodes = True
         b = mat.node_tree.nodes["Principled BSDF"]
@@ -50,6 +50,9 @@ def setup(blend):
     sun.data.angle = math.radians(8)
     sun.rotation_euler = (math.radians(50), 0, math.radians(35))
     sc.collection.objects.link(sun)
+    for o in sc.objects:                     # the plain views show the dog without its harness
+        if o.name.endswith("_harness"):
+            o.hide_render = True
     cam = bpy.data.objects.new("cam", bpy.data.cameras.new("cam"))
     sc.collection.objects.link(cam)
     sc.camera = cam

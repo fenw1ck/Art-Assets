@@ -94,4 +94,25 @@ socks; piebald (seeded patches, different on every dog).
   for a younger, cuter look; layers a hair apart: a thin black lid border (shows on every coat), the iris
   filling the shape (brown or blue per eye), a big black pupil, a large glint upper outer and a small one
   lower inner, so the whole eye reads wet. Close-ups: `coats/eyes-pads.png`.
-- 3,703 triangles with eyes and pads.
+- Eyes halfway between the almond and the round shape (owner, 15 Dec 2026); the two glints stay.
+
+## Fur and the X-back harness (15 Dec 2026, a start)
+
+`fur.py`. Fur cards: alpha-cut cards carrying a soft tuft texture (`fur_tuft.png`: wide overlapping locks
+with rounded tips; the first, thin-strand version read spiky), rooted in the coat and lifted along the way
+the fur lies: about 150 per side on the ruff (neck, behind the cheeks, chest), 80 on the tail brush, 60 on
+the "pants" behind the thighs. Each card keeps its root's position and normal, so the coat rules colour it
+like the fur it grows from (white under the tail, the bib, the heart).
+
+The X-back harness is its own part (`<id>_harness`): a collar at the base of the neck, a strap down the
+chest and between the front legs, side straps back along the ribs that rise over the loin and cross on the
+back (one side drawn; the Mirror makes the X), and the tug loop above the tail. Cards rooted under a strap
+are their own part too (`<id>_fur_under_harness`), hidden while the harness is on, so the straps lie flat.
+In Godot: show the harness and hide that part, or the reverse. Harness colour per dog or per team.
+
+- Review: `art/animals/alaskan_husky/coats/fur.png` (three coats, without and with the harness, side and
+  rear); `coats-team.png` now shows the team harnessed.
+- 5,555 triangles with fur and harness: over the proposed 4,000. To bring down: fewer, wider cards, and in
+  Godot a lower level of detail for the far pairs (fewer cards; they are 40 px tall).
+- Still to do: side straps that run along the lower ribs before rising (now a straight diagonal); padding
+  and a little thickness on the straps; the cards' glTF alpha mode (alpha scissor in Godot).
