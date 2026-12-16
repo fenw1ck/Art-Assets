@@ -220,3 +220,22 @@ flatter inner edge, a fuller rounded outer side, the leg coming out from under t
 `walk_limp` and `trot_limp` in `rig.py`: one fore paw tucked and never touching; the other leg of that
 pair steps toward the middle; the sound pair stays down longer and takes more weight; the head lifts as
 the sore paw would land. Loops in `run/`.
+
+## The rig, second version (15 Dec 2026, owner's notes)
+
+`run/rig.png` draws every bone over the dog (side, above, front), with the end points named.
+- A pelvis of its own (croup to the point of the buttock), off the root, carrying the back legs and the
+  tail: the hips roll and tilt without turning the chest. Cocked hips (lying and sitting) roll the pelvis.
+- A shoulder blade on each side (owner: the front leg's top point was too low): from just below the
+  withers down and forward to the shoulder joint, which now sits higher; the upper arm hangs from it.
+- End points: under the chin (off the jaw), each cheek (they deform: puff, squash, rest on a forearm),
+  the tail's base (`tail0`) and tip (`tail_tip`). Chin and tail tip are markers and controls, no skin.
+- Wagging: `wag` and `wag_happy` (wider, faster, the hips swinging too), driven from the tail's base,
+  each joint following a little later and wider so the tip whips.
+- Limping fixed (owner: both far legs froze): only the sore paw is held; the other three keep going.
+  A sore hind leg (`walk_limp_hind`, `trot_limp_hind`) is lifted up under the body, not held forward,
+  its paw curled a little; the other hind leg steps toward the middle.
+- Sitting: the paws are placed with Blender's IK and kept as plain rotations: the rump pinned to the
+  snow, the body at the angle that puts the shoulder joints one front leg above the snow, the wrists
+  just above the snow under the shoulders with the front paws flat, and the balls of the back feet on the
+  snow ahead of the hips (owner: the front paw points belong on the ground when sitting).

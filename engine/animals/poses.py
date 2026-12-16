@@ -40,7 +40,7 @@ def both(name, x=0, y=0, z=0, mirror_z=True):
 POSES = {
     "play_bow": {
         "root": (-24, 0, 0),
-        "spine0": (8, 0, 0), "spine1": (-6, 0, 0), "spine2": (-6, 0, 0), "spine3": (-4, 0, 0),
+        "spine0": (8, 0, 0), "pelvis": (8, 0, 0), "spine1": (-6, 0, 0), "spine2": (-6, 0, 0), "spine3": (-4, 0, 0),
         **both("upperarm", 75), **both("forearm", 40), **both("fpaw", -25),
         **both("thigh", 20, 0, 10), **both("shin", -6), **both("meta", 4), **both("hpaw", 0),
         "neck0": (28, 0, 0), "neck1": (10, 0, 0), "head": (6, 0, 14),
@@ -48,7 +48,7 @@ POSES = {
     },
     "jump_up": {
         "root": (58, 0, 0),
-        "spine0": (-6, 0, 0), "spine1": (6, 0, 0), "spine2": (6, 0, 0), "spine3": (4, 0, 0),
+        "spine0": (-6, 0, 0), "pelvis": (-6, 0, 0), "spine1": (6, 0, 0), "spine2": (6, 0, 0), "spine3": (4, 0, 0),
         **both("upperarm", 25), **both("forearm", 35), **both("fpaw", -10),
         **both("thigh", -40, 0, 14), **both("shin", -22), **both("meta", 4), **both("hpaw", 50),
         "neck0": (-30, 0, 0), "neck1": (-15, 0, 0), "head": (-25, 0, -12),
@@ -58,7 +58,7 @@ POSES = {
         # a ring on the snow, nose just behind the tail: the back bends round, the hips roll so the
         # bottom (right) thigh lies flat with the right elbow planted; the tail curls over the thigh and
         # across the nose to tuck the face in
-        "spine0": (0, 0, 46), "spine1": (0, 0, 48), "spine2": (0, 0, 46), "spine3": (0, 0, 40),
+        "spine0": (0, 0, 46), "pelvis": (0, 35, 46), "spine1": (0, 0, 48), "spine2": (0, 0, 46), "spine3": (0, 0, 40),
         "neck0": (-30, 0, 52), "neck1": (-12, 0, 45), "head": (-20, 0, 35),
         "upperarm.R": (-35, 0, 30), "forearm.R": (95, 0, 0), "fpaw.R": (-130, 0, 0),     # elbow planted
         "upperarm.L": (-15, 0, 0), "forearm.L": (95, 0, 0), "fpaw.L": (-140, 0, 0),
@@ -77,7 +77,7 @@ POSES = {
         "ear.L": (6, 0, 0), "ear.R": (6, 0, 0), "jaw": (0, 0, 0),
     },
     "lie_crossed": {
-        "spine0": (0, 40, 0), "spine2": (0, -20, 0), "spine3": (0, -20, 0),   # hips rolled, shoulders square
+        "pelvis": (0, 40, 0),                                                  # hips rolled; the chest stays square
         "upperarm.L": (20, 0, 8), "forearm.L": (98, 0, 16), "fpaw.L": (-64, 0, 0),
         "upperarm.R": (16, 0, -2), "forearm.R": (98, 0, -4), "fpaw.R": (-64, 0, 0),
         **both("shin", -125), **both("meta", 75), **both("hpaw", -20),
@@ -89,16 +89,16 @@ POSES = {
     "sit_straight": {
         # hips on the snow; back paws planted ahead of the hocks; thighs rounded up; from the front the
         # back legs make a slight V (knees out, paws in); the tail curls forward to hug one back leg
-        "root": (56, 0, 0),
-        "spine0": (-10, 0, 0), "spine1": (4, 0, 0), "spine2": (4, 0, 0),
+        "root": (56, 0, 0), "_ik": "sit",
+        "spine0": (-10, 0, 0), "pelvis": (-10, 0, 0), "spine1": (4, 0, 0), "spine2": (4, 0, 0),
         **both("upperarm", -54), **both("forearm", -6), **both("fpaw", 6),
         **both("thigh", 138, 0, 18), **both("shin", -165, 0, -16), **both("meta", 128), **both("hpaw", -38),
         "neck0": (-30, 0, 0), "neck1": (-8, 0, 0), "head": (-5, 0, 0),
         "tail0": (70, 0, 45), "tail1": (0, 0, 45), "tail2": (0, 0, 42), "tail3": (0, 0, 38), "tail4": (0, 0, 30),
     },
     "sit_cocked": {
-        "root": (56, 0, 0),
-        "spine0": (-10, 35, 0), "spine1": (4, 0, 0), "spine2": (4, -18, 0), "spine3": (0, -17, 0),
+        "root": (56, 0, 0), "_ik": "sit",
+        "spine0": (-10, 0, 0), "pelvis": (-10, 35, 0), "spine1": (4, 0, 0), "spine2": (4, 0, 0),
         **both("upperarm", -52), **both("forearm", -6), **both("fpaw", 6),
         "thigh.L": (138, 0, -10), "shin.L": (-165, 0, 10), "meta.L": (128, 0, 0), "hpaw.L": (-38, 0, 0),
         "thigh.R": (100, 0, 70), "shin.R": (-150, 0, 0), "meta.R": (118, 0, 0), "hpaw.R": (-38, 0, 0),
@@ -111,12 +111,8 @@ POSES = {
 FINISHED = ("play_bow", "jump_up", "sit_straight")       # approved by the owner (15 Dec 2026)
 
 
-def set_pose(arm, body, spec):
-    for pb in arm.pose.bones:
-        pb.rotation_euler = (0, 0, 0)
-        pb.location = (0, 0, 0)
-    for name, (x, y, z) in spec.items():
-        arm.pose.bones[name].rotation_euler = (math.radians(x), math.radians(y), math.radians(z))
+def _ground(arm, body):
+    arm.pose.bones["root"].location = (0, 0, 0)
     bpy.context.view_layer.update()
     dg = bpy.context.evaluated_depsgraph_get()
     ev = body.evaluated_get(dg)
@@ -124,6 +120,89 @@ def set_pose(arm, body, spec):
     zs = [(mw @ v.co).z for v in ev.data.vertices]
     arm.pose.bones["root"].location = (0, 0, -min(zs))     # rest the lowest point on the snow
     bpy.context.view_layer.update()
+
+
+def _bake_ik(arm, end, target, pole, chain):
+    """Solve one leg with Blender's IK (end bone's tail to target, knee or elbow toward the pole), then
+    keep the result as plain rotations and remove the constraint, so the other actions are untouched."""
+    sc = bpy.context.scene
+    objs = []
+    for nm, at in (("ik_target", target), ("ik_pole", pole)):
+        e = bpy.data.objects.new(nm, None)
+        e.location = at
+        sc.collection.objects.link(e)
+        objs.append(e)
+    pb = arm.pose.bones[end]
+    c = pb.constraints.new("IK")
+    c.target, c.pole_target, c.chain_count = objs[0], objs[1], chain
+    c.pole_angle = math.radians(-90)
+    bpy.context.view_layer.update()
+    bones, b = [], pb
+    for _ in range(chain):
+        bones.append(b)
+        b = b.parent
+    mats = {x.name: x.matrix.copy() for x in bones}
+    pb.constraints.remove(c)
+    for e in objs:
+        bpy.data.objects.remove(e)
+    for x in reversed(bones):                           # parent first, so each child sees its new parent
+        bpy.context.view_layer.update()
+        x.matrix_basis = arm.convert_space(pose_bone=x, matrix=mats[x.name], from_space="POSE", to_space="LOCAL")
+        x.rotation_euler = x.matrix_basis.to_euler("XYZ")
+    bpy.context.view_layer.update()
+
+
+def _flatten(arm, bone):
+    """Turn a paw bone about its X so it lies level on the snow (its world direction horizontal)."""
+    pb = arm.pose.bones[bone]
+    mw = arm.matrix_world
+    d = (mw @ pb.tail) - (mw @ pb.head)
+    pb.rotation_euler.x -= math.atan2(d.z, d.y)          # to pointing straight ahead, level
+    bpy.context.view_layer.update()
+
+
+def _sit_contacts(arm, body):
+    """Sitting (owner, 15 Dec 2026): the rump on the snow (the point of the buttock pinned there), the
+    body at the angle that puts the shoulder joints one front leg above the snow, then each leg solved:
+    wrists just above the snow under the shoulders with the front paws flat, and the balls of the back
+    feet on the snow ahead of the hips with the hocks down."""
+    mw = arm.matrix_world
+    root = arm.pose.bones["root"]
+    reach = sum((arm.pose.bones[b].tail - arm.pose.bones[b].head).length for b in ("upperarm.L", "forearm.L")) + 0.065
+
+    def pin():
+        root.location.z = 0.0
+        bpy.context.view_layer.update()
+        root.location.z = 0.015 - (mw @ arm.pose.bones["pelvis"].tail).z
+        bpy.context.view_layer.update()
+    pin()
+    for _ in range(60):
+        sh = max((mw @ arm.pose.bones["upperarm." + s_].head).z for s_ in ("L", "R"))
+        if abs(sh - reach * 0.97) < 0.008:
+            break
+        root.rotation_euler.x += math.radians(-1.0 if sh > reach * 0.97 else 1.0)
+        pin()
+    for s_ in ("L", "R"):
+        sh = mw @ arm.pose.bones["upperarm." + s_].head
+        _bake_ik(arm, "forearm." + s_, (sh.x, sh.y + 0.03, 0.065), (sh.x, sh.y - 0.4, 0.3), 2)
+        _flatten(arm, "fpaw." + s_)
+        hip = mw @ arm.pose.bones["thigh." + s_].head
+        _bake_ik(arm, "meta." + s_, (hip.x * 1.15, hip.y + 0.2, 0.03), (hip.x * 1.3, hip.y + 0.6, 0.25), 3)
+        _flatten(arm, "hpaw." + s_)
+
+
+def set_pose(arm, body, spec):
+    for pb in arm.pose.bones:
+        pb.rotation_euler = (0, 0, 0)
+        pb.location = (0, 0, 0)
+    for name, v in spec.items():
+        if name.startswith("_"):
+            continue
+        x, y, z = v
+        arm.pose.bones[name].rotation_euler = (math.radians(x), math.radians(y), math.radians(z))
+    _ground(arm, body)
+    if spec.get("_ik") == "sit":
+        _sit_contacts(arm, body)
 
 
 def main():

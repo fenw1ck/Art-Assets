@@ -26,12 +26,23 @@ import views, coats, blockout, fur_styles
 COAT = fur_styles.COAT
 
 
+NON_DEFORM = ("root", "chin", "tail_tip")     # end points and controls, no skin of their own
+
+
 def bones_from_skeleton(P, R, J, k):
     """(name, head, tail, radius, parent, side) for every bone. Left side as built; right mirrored."""
     def r(*names):
         return sum(sum(R[n]) / 2 for n in names) / len(names)
+    croup = Vector(P["croup"])
+    ischium = croup + Vector((0, -0.03 * k, -0.11 * k))            # the point of the buttock
+    tip = Vector(P["tail4"])
+    tip_dir = (tip - Vector(P["tail3"])).normalized()
+    chin = Vector(J["P"]["chin"])
     B = [
         ("root", (0, 0, 0), (0, 0.1 * k, 0), 0.0, None, "C"),
+        # the pelvis is its own bone off the root, carrying the back legs and the tail, so the hips can
+        # roll and tilt without turning the chest (owner, 15 Dec 2026)
+        ("pelvis", P["croup"], tuple(ischium), r("croup", "hip"), "root", "C"),
         ("spine0", P["croup"], P["loin"], r("croup", "loin"), "root", "C"),
         ("spine1", P["loin"], P["ribs"], r("loin", "ribs"), "spine0", "C"),
         ("spine2", P["ribs"], P["chest"], r("ribs", "chest"), "spine1", "C"),
@@ -40,24 +51,38 @@ def bones_from_skeleton(P, R, J, k):
         ("neck1", P["neck"], P["occiput"], r("neck", "occiput"), "neck0", "C"),
         ("head", P["occiput"], P["nose"], r("skull", "stop", "muzzle"), "neck1", "C"),
         ("jaw", J["hinge"], J["P"]["chin"], 0.02 * k, "head", "C"),
-        ("tail0", P["croup"], P["tail0"], r("tail0"), "spine0", "C"),
+        # end points (owner): under the chin, the cheeks, the tail's base and tip
+        ("chin", tuple(chin), tuple(chin + Vector((0, 0.012 * k, -0.025 * k))), 0.012 * k, "jaw", "C"),
+        ("tail0", P["croup"], P["tail0"], r("tail0"), "pelvis", "C"),                 # the tail's base
         ("tail1", P["tail0"], P["tail1"], r("tail0", "tail1"), "tail0", "C"),
         ("tail2", P["tail1"], P["tail2"], r("tail1", "tail2"), "tail1", "C"),
         ("tail3", P["tail2"], P["tail3"], r("tail2", "tail3"), "tail2", "C"),
         ("tail4", P["tail3"], P["tail4"], r("tail3", "tail4"), "tail3", "C"),
+        ("tail_tip", tuple(tip), tuple(tip + tip_dir * 0.03 * k), 0.01 * k, "tail4", "C"),
     ]
+    for side, sx in (("L", 1), ("R", -1)):                         # the cheeks: they can puff, squash, rest
+        cheek = Vector((0.055 * k * sx, P["stop"][1] - 0.005 * k, P["stop"][2] - 0.03 * k))
+        B.append(("cheek." + side, P["skull"], tuple(cheek), 0.03 * k, "head", side))
     legs = [
         ("upperarm", "shoulder", "elbow", "spine3"), ("forearm", "elbow", "wrist", "upperarm"),
         ("fpaw", "wrist", "ftoe", "forearm"),
-        ("thigh", "hip", "stifle", "spine0"), ("shin", "stifle", "hock", "thigh"),
+        ("thigh", "hip", "stifle", "pelvis"), ("shin", "stifle", "hock", "thigh"),
         ("meta", "hock", "hpaw", "shin"), ("hpaw", "hpaw", "htoe", "meta"),
         ("ear", "ear_base", "ear_tip", "head"),
     ]
+    H = P["withers"][2] + 0.05 * k
     for side, sx in (("L", 1), ("R", -1)):
+        # the shoulder blade (owner, 15 Dec 2026: the front leg hangs from higher up): from near the
+        # withers down and forward to the shoulder joint, which sits higher than the old leg top
+        top = Vector((P["shoulder"][0] * 0.75 * sx, P["withers"][1] - 0.05 * k, H - 0.035 * k))
+        joint = Vector((P["shoulder"][0] * sx, P["shoulder"][1] + 0.02 * k, P["shoulder"][2] + 0.05 * k))
+        B.append(("scapula." + side, tuple(top), tuple(joint), r("shoulder", "withers"), "spine3", side))
         for name, a, b, parent in legs:
             pa = Vector(P[a]); pa.x *= sx
             pb = Vector(P[b]); pb.x *= sx
-            par = parent if parent.startswith(("spine", "head")) else parent + "." + side
+            if name == "upperarm":
+                pa, parent = joint, "scapula"
+            par = parent if parent.startswith(("spine", "head", "pelvis")) else parent + "." + side
             B.append((name + "." + side, tuple(pa), tuple(pb), r(a, b), par, side))
     return B
 
@@ -78,7 +103,7 @@ def build_armature(B):
             eb.align_roll(z.normalized())       # local X = the dog's left-right axis
         if parent:
             eb.parent = arm_data.edit_bones[parent]
-        eb.use_deform = name != "root"
+        eb.use_deform = name not in NON_DEFORM
     bpy.ops.object.mode_set(mode="OBJECT")
     for pb in arm.pose.bones:
         pb.rotation_mode = "XYZ"
@@ -93,7 +118,7 @@ def seg_dist(p, a, b):
 
 def skin(ob, B, offset=Vector()):
     """Weights by distance to each bone relative to its thickness; legs and ears only on their side."""
-    bones = [(n, Vector(h), Vector(t), max(rad, 0.01), side) for n, h, t, rad, par, side in B if n not in ("root", "jaw")]
+    bones = [(n, Vector(h), Vector(t), max(rad, 0.01), side) for n, h, t, rad, par, side in B if n not in NON_DEFORM + ("jaw",)]
     groups = {n: ob.vertex_groups.new(name=n) for n, *_ in bones}
     for v in ob.data.vertices:
         p = v.co + offset
@@ -153,13 +178,15 @@ GAITS = {
 # Limping (owner, 15 Dec 2026): like walking and running, but one paw is tucked up and never touches,
 # so the other three compensate: the other leg of that pair steps a little toward the middle, the sound
 # pair stays down longer and takes more of the weight, and the head lifts when the sore leg would land.
+# A sore hind leg is lifted up (not held forward), its paw curled a little (owner, 15 Dec 2026).
 for _g in ("walk", "trot"):
-    _G = dict(GAITS[_g])
-    _G["stance"] = {b_: (st, min(0.8, ln + (0.12 if b_.startswith("thigh") else 0.08)))
-                    for b_, (st, ln) in GAITS[_g]["stance"].items()}
-    _G["lame"] = "R"                     # the right fore paw held up
-    _G["ears"] = 15
-    GAITS[_g + "_limp"] = _G
+    for _end, _sound in (("fore", "thigh"), ("hind", "upperarm")):
+        _G = dict(GAITS[_g])
+        _G["stance"] = {b_: (st, min(0.8, ln + (0.12 if b_.startswith(_sound) else 0.08)))
+                        for b_, (st, ln) in GAITS[_g]["stance"].items()}
+        _G["lame"] = (_end, "R")         # the right paw of that end held up
+        _G["ears"] = 15
+        GAITS[_g + "_limp" + ("" if _end == "fore" else "_hind")] = _G
 
 
 def gait_cycle(arm, k, name):
@@ -198,6 +225,7 @@ def gait_cycle(arm, k, name):
         fx = G["flex"]
         key(pose["root"], frame, rx=-0.3 * fx * flex)
         key(pose["spine0"], frame, rx=-0.75 * fx * flex)
+        key(pose["pelvis"], frame, rx=-0.75 * fx * flex)
         key(pose["spine1"], frame, rx=0.55 * fx * flex)
         key(pose["spine2"], frame, rx=0.45 * fx * flex)
         key(pose["spine3"], frame, rx=-0.35 * fx * flex)
@@ -213,37 +241,98 @@ def gait_cycle(arm, k, name):
             key(pose[n], frame, rx=base + 6 * math.sin(w - 0.8 * i), rz=4 * math.sin(w + i))
         for s_ in ("L", "R"):
             key(pose["ear." + s_], frame, rx=G["ears"])
-        lame = G.get("lame")
+        lame = G.get("lame")              # (end, side): which paw is held up
         if lame:
             # the head lifts as the sore paw would land (its stance starts)
-            st = G["stance"]["upperarm." + lame][0]
+            sore = ("upperarm." if lame[0] == "fore" else "thigh.") + lame[1]
+            st = G["stance"][sore][0]
             lift = max(0.0, math.cos(2 * math.pi * (ph - st))) ** 2
-            pose["neck0"].rotation_euler.x += math.radians(10 * lift)
+            pose["neck0"].rotation_euler.x += math.radians((10 if lame[0] == "fore" else 5) * lift)
             pose["neck0"].keyframe_insert("rotation_euler", frame=frame)
         for side in ("L", "R"):
-            if lame == side:                                  # held up, tucked, swinging a little
+            # front leg
+            if lame and lame == ("fore", side):               # held up and tucked, swinging a little
                 key(pose["upperarm." + side], frame, rx=18 + 6 * math.sin(w))
                 key(pose["forearm." + side], frame, rx=-55)
                 key(pose["fpaw." + side], frame, rx=-95)
-                continue
-            a, fold, planted = leg(ph, *G["stance"]["upperarm." + side])
-            fold *= G["fold"]
-            up_ = G["front"] * a
-            fore = -26 * fold
-            toward_middle = (8 if side == "L" else -8) if lame else 0      # steps toward the centre line
-            key(pose["upperarm." + side], frame, rx=up_, rz=toward_middle)
-            key(pose["forearm." + side], frame, rx=fore)
-            key(pose["fpaw." + side], frame, rx=-(up_ + fore) if planted else -85 * fold)
-            a, fold, planted = leg(ph, *G["stance"]["thigh." + side])
-            fold *= G["fold"]
-            th = G["hind"] * a
-            shin = -42 * fold
-            meta = 52 * fold
-            key(pose["thigh." + side], frame, rx=th)
-            key(pose["shin." + side], frame, rx=shin)
-            key(pose["meta." + side], frame, rx=meta)
-            key(pose["hpaw." + side], frame, rx=-(th + shin + meta) if planted else -40 * fold)
+            else:
+                a, fold, planted = leg(ph, *G["stance"]["upperarm." + side])
+                fold *= G["fold"]
+                up_ = G["front"] * a
+                fore = -26 * fold
+                inward = lame and lame[0] == "fore"           # the other front leg steps toward the middle
+                key(pose["upperarm." + side], frame, rx=up_, rz=(8 if side == "L" else -8) if inward else 0)
+                key(pose["forearm." + side], frame, rx=fore)
+                key(pose["fpaw." + side], frame, rx=-(up_ + fore) if planted else -85 * fold)
+            # hind leg
+            if lame and lame == ("hind", side):               # lifted up under the body, paw curled a little
+                key(pose["thigh." + side], frame, rx=8 + 4 * math.sin(w))
+                key(pose["shin." + side], frame, rx=-62)
+                key(pose["meta." + side], frame, rx=58)
+                key(pose["hpaw." + side], frame, rx=-28)
+            else:
+                a, fold, planted = leg(ph, *G["stance"]["thigh." + side])
+                fold *= G["fold"]
+                th = G["hind"] * a
+                shin = -42 * fold
+                meta = 52 * fold
+                inward = lame and lame[0] == "hind"           # the other hind leg steps toward the middle
+                key(pose["thigh." + side], frame, rx=th, rz=(-6 if side == "L" else 6) * -1 if inward else 0)
+                key(pose["shin." + side], frame, rx=shin)
+                key(pose["meta." + side], frame, rx=meta)
+                key(pose["hpaw." + side], frame, rx=-(th + shin + meta) if planted else -40 * fold)
     return act
+
+
+def wag_cycle(arm, k, name, frames, amp, hips=0.0):
+    """A wag: driven from the tail's base, each joint following the one before a little later and wider,
+    so the tip whips; the tail carried up. hips: the happy wag that swings the hips too."""
+    pose = arm.pose.bones
+    act = bpy.data.actions.new(name)
+    act.use_fake_user = True
+    arm.animation_data_create().action = act
+    for f in range(frames + 1):
+        w = 2 * math.pi * (f % frames) / frames
+        frame = f + 1
+        key(pose["tail0"], frame, rx=-12, rz=amp * math.sin(w))
+        for i, n in enumerate(("tail1", "tail2", "tail3", "tail4")):
+            key(pose[n], frame, rx=-4, rz=amp * (0.6 + 0.1 * i) * math.sin(w - 0.55 * (i + 1)))
+        key(pose["pelvis"], frame, rz=hips * math.sin(w + math.pi))
+        key(pose["ear.L"], frame, rx=10)
+        key(pose["ear.R"], frame, rx=10)
+        key(pose["jaw"], frame, rx=-12)
+    return act
+
+
+def rig_diagram(sc, cam, arm, path):
+    """The rig drawn over the dog at rest: every bone a line, joints dots, end points ringed and named."""
+    from bpy_extras.object_utils import world_to_camera_view
+    img = Image.open(path).convert("RGB")
+    d = ImageDraw.Draw(img)
+    W, Hh = img.size
+
+    def px(v):
+        c = world_to_camera_view(sc, cam, arm.matrix_world @ v)
+        return (c.x * W, (1 - c.y) * Hh)
+    ends = {"chin": "under the chin", "cheek.L": "cheek", "tail0": "tail base", "tail_tip": "tail tip",
+            "scapula.L": "shoulder blade",
+            "fpaw.L": "front paw point", "hpaw.L": "hind paw point", "pelvis": "pelvis", "ear.L": "ear tip"}
+    for pb in arm.pose.bones:
+        if pb.name == "root":
+            continue
+        a, b = px(pb.head), px(pb.tail)
+        col = (40, 90, 200) if pb.name.endswith(".R") else (210, 60, 40) if pb.name.endswith(".L") else (30, 30, 30)
+        d.line([a, b], fill=col, width=2)
+        d.ellipse([a[0] - 2, a[1] - 2, a[0] + 2, a[1] + 2], fill=col)
+    font = ImageFont.load_default()
+    for n, lab in ends.items():
+        if n not in arm.pose.bones:
+            continue
+        pb = arm.pose.bones[n]
+        p = px(pb.head if n in ("tail0", "pelvis") else pb.tail)
+        d.ellipse([p[0] - 5, p[1] - 5, p[0] + 5, p[1] + 5], outline=(0, 140, 60), width=2)
+        d.text((p[0] + 7, p[1] - 6), lab, fill=(0, 110, 50), font=font)
+    img.save(path)
 
 
 def footfall_chart(path, font):
@@ -254,6 +343,8 @@ def footfall_chart(path, font):
     d = ImageDraw.Draw(im)
     y = 6
     for name, G in GAITS.items():
+        if "stance" not in G:
+            continue
         d.text((4, y), name, fill=(20, 20, 20), font=font)
         y += 16
         for lab, b in legs:
@@ -323,9 +414,30 @@ def main():
     jaw.parent_bone = "jaw"
     bpy.context.view_layer.update()
     jaw.matrix_world = jaw_world
-    acts = {g: gait_cycle(arm, k, g) for g in GAITS}
-    sc.render.fps = 24
+    # the rig at rest, drawn over the dog: side, above, front
     font = ImageFont.load_default()
+    arm.animation_data_create().action = None
+    bpy.context.view_layer.update()
+    diag = []
+    for nm, pos, tgt in (("side", (1.6, 0.0, 0.45), (0, 0.0, 0.4)), ("above", (0.01, 0.0, 2.2), (0, 0.0, 0.4)),
+                         ("front", (0.0, 1.8, 0.55), (0, 0.0, 0.4))):
+        cam.data.type = "PERSP"
+        cam.data.lens = 40
+        views.look(cam, pos, tgt)
+        fp = os.path.join(rd, f"rig-{nm}.png")
+        views.render(sc, fp, 520, 440)
+        rig_diagram(sc, cam, arm, fp)
+        diag.append(fp)
+    sheet = Image.new("RGB", (3 * 530, 450), (255, 255, 255))
+    for i, fp in enumerate(diag):
+        sheet.paste(Image.open(fp), (i * 530, 0))
+    sheet.save(os.path.join(rd, "rig.png"))
+    acts = {g: gait_cycle(arm, k, g) for g in GAITS}
+    acts["wag"] = wag_cycle(arm, k, "wag", 12, 26)
+    acts["wag_happy"] = wag_cycle(arm, k, "wag_happy", 8, 36, hips=6)
+    GAITS["wag"] = {"frames": 12}
+    GAITS["wag_happy"] = {"frames": 8}
+    sc.render.fps = 24
     footfall_chart(os.path.join(rd, "footfalls.png"), font)
     render_only = sys.argv[2:] or list(acts)
     for g, act in acts.items():
