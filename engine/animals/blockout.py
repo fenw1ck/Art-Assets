@@ -9,7 +9,7 @@ Writes <out>/blockout.blend and <out>/blockout.glb. engine/animals/views.py rend
 Axes: metres, +Y forward (nose), +Z up, +X the dog's left. Blender's glTF export turns this into
 Godot's Y up.
 """
-import json, sys, os, argparse
+import json, sys, os, argparse, math
 import bpy
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -51,8 +51,8 @@ def skeleton(S):
     pt("muzzle", (0, hy + sk * 1.5, H + 0.055 * k), (0.04 * k, 0.036 * k), "stop")
     pt("nose", (0, hy + sk * 2.0, H + 0.05 * k), (0.026 * k, 0.025 * k), "muzzle")
     # ears: high, close, erect
-    pt("ear_base", (0.046 * k, hy + sk * 0.35, H + 0.15 * k), (0.035 * k, 0.014 * k), "skull")
-    pt("ear_tip", (0.052 * k, hy + sk * 0.37, H + 0.225 * k), (0.008 * k, 0.005 * k), "ear_base")
+    pt("ear_base", (0.056 * k, hy + sk * 0.35, H + 0.145 * k), (0.045 * k, 0.016 * k), "skull")
+    pt("ear_tip", (0.068 * k, hy + sk * 0.37, H + 0.245 * k), (0.009 * k, 0.006 * k), "ear_base")
     # tail: round fox brush in a sickle over the back
     pt("tail0", (0, cr_y - 0.03 * k, H + 0.0 * k), (0.045 * k, 0.045 * k), "croup")
     pt("tail1", (0, cr_y - 0.10 * k, H + 0.08 * k), (0.065 * k, 0.065 * k), "tail0")
@@ -74,9 +74,16 @@ def skeleton(S):
     pt("hock", (hx, cr_y - 0.02 * k, 0.15 * k), (0.032 * k, 0.036 * k), "stifle")
     pt("hpaw", (hx, cr_y - 0.01 * k, 0.03 * k), (0.037 * k, 0.03 * k), "hock")
     pt("htoe", (hx, cr_y + 0.03 * k, 0.025 * k), (0.035 * k, 0.025 * k), "hpaw")
+    # lower jaw and chin under the muzzle, so the mouth has a lip to follow
+    pt("jaw", (0, hy + sk * 1.05, H + 0.035 * k), (0.042 * k, 0.03 * k), "stop")
+    pt("chin", (0, hy + sk * 1.75, H + 0.03 * k), (0.024 * k, 0.018 * k), "jaw")
     # built face parts (centre, radius): eyes set a trifle obliquely between stop and skull; nose leather
-    F = {"eye": ((0.036 * k, hy + sk * 0.88, H + 0.098 * k), 0.012 * k),
+    F = {"eye": ((0.026 * k, hy + sk * 1.0, H + 0.09 * k), 0.012 * k),
          "nose": ((0, hy + sk * 2.0 + 0.028 * k, H + 0.06 * k), 0.017 * k)}
+    # mouth: philtrum down from the nose, then the lip line back to the corner (below the eye)
+    M = [(0, hy + sk * 2.0 + 0.02 * k, H + z * k) for z in (0.048, 0.043, 0.038)]
+    M += [(0, hy + sk * (2.0 - 0.9 * t), H + (0.035 - 0.004 * math.sin(math.pi * t) + 0.011 * t) * k) for t in [i / 15 for i in range(16)]]
+    F["mouth"] = M
     return P, R, E, F
 
 
@@ -114,7 +121,7 @@ def build(S, swell=0.80, res=0.008):
     tmp = bpy.data.objects.new("tmp", body)
     bpy.context.scene.collection.objects.link(tmp)
     d = tmp.modifiers.new("Decimate", "DECIMATE")
-    d.ratio = 0.045          # game-sized version of the block-out shape
+    d.ratio = 0.042          # game-sized version of the block-out shape
     dg = bpy.context.evaluated_depsgraph_get()
     me = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg))
     bpy.data.objects.remove(tmp)
@@ -129,7 +136,8 @@ def build(S, swell=0.80, res=0.008):
     from mathutils.bvhtree import BVHTree
     bm = bmesh.new(); bm.from_mesh(me)
     tree = BVHTree.FromBMesh(bm)
-    seat = {"eye": (Vector((-0.75, -0.66, 0.0)), 0.45), "nose": (Vector((0, -1, 0)), 0.35)}
+    seat = {"eye": (Vector((-0.22, -0.97, 0.0)), 0.5), "nose": (Vector((0, -1, 0)), 0.35)}
+    mouth = F.pop("mouth")
     for name, (c, r) in list(F.items()):
         d, sink = seat[name]
         d.normalize()
@@ -142,6 +150,27 @@ def build(S, swell=0.80, res=0.008):
         for v in ret["verts"]:
             v.co = (v.co.x * sx[0] + c[0], v.co.y * sx[1] + c[1], v.co.z * sx[2] + c[2])
         for f in {f for v in ret["verts"] for f in v.link_faces}:
+            f.material_index = 1
+    # the lip line: a thin dark tube seated half into the surface along the mouth (dogs' lips are dark)
+    pts = []
+    n_m = len(mouth)
+    for i, c in enumerate(mouth):
+        t = max(0.0, (i - 2) / (n_m - 3))           # 0 at the front, 1 at the corner
+        d = Vector((-min(1.0, 1.6 * t), -(1 - t), 0.0)).normalized() if i > 2 else Vector((0, -1, 0))
+        hit = tree.ray_cast(Vector(c) - d * 0.3, d)[0]
+        pts.append(hit - d * 0.0015 if hit is not None else Vector(c))
+    k = S["body"]["withers_height"]["base"] / 0.62
+    lr = 0.0045 * k
+    rings = []
+    for i, p in enumerate(pts):
+        tan = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
+        a = tan.orthogonal().normalized()
+        b = tan.cross(a)
+        rings.append([bm.verts.new(p + (a * math.cos(j * math.pi / 2) + b * math.sin(j * math.pi / 2)) * lr)
+                      for j in range(4)])
+    for r0, r1 in zip(rings, rings[1:]):
+        for j in range(4):
+            f = bm.faces.new((r0[j], r0[(j + 1) % 4], r1[(j + 1) % 4], r1[j]))
             f.material_index = 1
     geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
     bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, 0), plane_no=(1, 0, 0), clear_inner=True)

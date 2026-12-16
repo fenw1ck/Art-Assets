@@ -24,7 +24,7 @@ python3.11 engine/animals/views.py alaskan_husky      # side, front, back, sled 
 
 ## Block-out v1 (15 Dec 2026)
 
-3,838 triangles (proposed budget 2,000 to 4,000). Withers at 0.62 m, inside the 0.58 to 0.66 m range.
+3,944 triangles (proposed budget 2,000 to 4,000). Withers at 0.62 m, inside the 0.58 to 0.66 m range.
 Review images: `art/animals/alaskan_husky/blockout/`.
 
 ## Block-out v2 (15 Dec 2026, owner's notes)
@@ -35,3 +35,11 @@ Review images: `art/animals/alaskan_husky/blockout/`.
 - Built face parts: nose leather and eyes, seated on the head's surface by a ray cast (`F` in `skeleton()`).
   Still to build with the rig: the open mouth and tongue on a jaw bone (panting, howling, eating), and
   blinking. Painted, not built: lip line, eyebrow marks, inner ear colour. Eye colour per dog: blue, brown, or one of each.
+
+## Block-out v3 (15 Dec 2026, owner's notes)
+
+- Eyes closer together and set where the muzzle meets the skull (at the stop), aimed mostly forward.
+- Ears larger and set a little wider.
+- Mouth built: a lower jaw and chin under the muzzle, and the dark lip line (a thin tube seated on the
+  surface) from under the nose, down the philtrum and back to the mouth corners below the eyes.
+- Close-up of the head: `art/animals/alaskan_husky/blockout/head.png`. 3,944 triangles.
