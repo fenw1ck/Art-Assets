@@ -134,3 +134,18 @@ In Godot: show the harness and hide that part, or the reverse. Harness colour pe
 - Owner (15 Dec 2026): the cards read chunky and "oily". Next: fur drawn the 2D way (in the coat's
   texture and shading, with a few silhouette tufts), options under discussion.
 - Triangles: smooth 3,703; fur 3,422; harness 1,122.
+
+## Three ways to draw the fur the 2D way (15 Dec 2026, prototypes)
+
+`fur_styles.py`, on a grey and white dog with the heart (`art/animals/alaskan_husky/fur-options/`):
+
+1. Painted strokes (UV): the body is unwrapped and a stroke map painted along the fur's direction (dark
+   strokes for the shadows between clumps, light for the tops); the shader shows them most where light
+   turns to shadow and toward the outline. One grey texture for every coat. No extra geometry.
+2. Strokes plus a drawn fur edge: the same, plus about 260 thin fins per dog only where fur makes the
+   outline (ruff, cheeks, tail, pants, back of the legs, belly line), lying back along the fur, cut by a
+   hard-edged fringe (`fur_fringe.png`) and lit like the coat. 1,044 triangles.
+3. Fur shaped into the outline, cel shading: pointed tufts blended into the shape at the same places,
+   coloured by the coat beneath them, three flat tones and the strokes lightly. 2,690 triangles.
+
+Owner to choose. The direction rules (`fur.direction`) carry over to whichever is chosen.
