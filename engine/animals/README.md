@@ -58,3 +58,15 @@ Review images: `art/animals/alaskan_husky/blockout/`.
 - Still to come with the rig: the skin at the mouth corners, weighted half to the jaw bone, so the pink
   inside runs smoothly from upper to lower jaw when the mouth opens (panting, eating and drinking, howling).
 - 3,818 triangles (body and jaw).
+
+## Block-out v5 (15 Dec 2026, owner: the black line is the mouth)
+
+- The mouth opens along the black line. One smile curve (`smile_z` in `skeleton()`) dips a little behind
+  the nose and sweeps up to the corner; the muzzle is split exactly along it (`split_along`): above is the
+  upper lip, below is the lower jaw. The jaw is built from the same head shapes plus the chin, so the two
+  halves meet along the line.
+- The hinge is the corner of the smile, the line's high end: the mouth opens from there.
+- Black lips on both halves: a thin ribbon on the upper lip, hanging a little over the jaw (the loose upper
+  lip at rest), and an exact black band along the jaw's top edge. Pink only inside: the mouth cavity (an
+  inner shape, as games do it, so nothing pokes out at the corners), the gums and the tongue.
+- 3,876 triangles (body and jaw).

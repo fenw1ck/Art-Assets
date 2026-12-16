@@ -52,9 +52,6 @@ def skeleton(S):
     pt("stop", (0, hy + sk, H + 0.075 * k), (0.056 * k, 0.052 * k), "skull")
     pt("muzzle", (0, hy + sk * 1.5, H + 0.055 * k), (0.04 * k, 0.036 * k), "stop")
     pt("nose", (0, hy + sk * 2.0, H + 0.05 * k), (0.026 * k, 0.025 * k), "muzzle")
-    # flews: the loose upper lips, hanging a little over the lower jaw's sides when resting
-    pt("flew0", (0.03 * k, hy + sk * 1.2, H + 0.036 * k), (0.012 * k, 0.014 * k))
-    pt("flew1", (0.025 * k, hy + sk * 1.7, H + 0.036 * k), (0.011 * k, 0.012 * k), "flew0")
     # ears: high, close, erect
     pt("ear_base", (0.056 * k, hy + sk * 0.35, H + 0.145 * k), (0.045 * k, 0.016 * k), "skull")
     pt("ear_tip", (0.068 * k, hy + sk * 0.37, H + 0.245 * k), (0.009 * k, 0.006 * k), "ear_base")
@@ -79,20 +76,27 @@ def skeleton(S):
     pt("hock", (hx, cr_y - 0.02 * k, 0.15 * k), (0.032 * k, 0.036 * k), "stifle")
     pt("hpaw", (hx, cr_y - 0.01 * k, 0.03 * k), (0.037 * k, 0.03 * k), "hock")
     pt("htoe", (hx, cr_y + 0.03 * k, 0.025 * k), (0.035 * k, 0.025 * k), "hpaw")
-    # the lower jaw is its own piece on a hinge (the jaw joint, below and behind the eye), so it can
-    # open for panting, howling and eating; the tongue rides on it
-    J = {"hinge": (0, hy + sk * 0.8, H + 0.045 * k),
-         "P": {"j0": (0, hy + sk * 0.95, H + 0.028 * k), "j1": (0, hy + sk * 1.4, H + 0.025 * k),
-               "chin": (0, hy + sk * 1.85, H + 0.024 * k)},
-         "R": {"j0": (0.04 * k, 0.022 * k), "j1": (0.032 * k, 0.018 * k), "chin": (0.021 * k, 0.015 * k)},
-         "E": [("j0", "j1"), ("j1", "chin")],
-         "tongue": ((0, hy + sk * 1.35, H + 0.038 * k), (0.019 * k, 0.05 * k, 0.006 * k))}
+    # the mouth line (the smile): where the muzzle splits into the upper lip and the lower jaw. It dips
+    # a little behind the nose and sweeps up to the corner, which is the jaw's hinge (owner, 15 Dec 2026)
+    fy, cy = hy + sk * 2.0, hy + sk * 1.05
+    def smile_z(y):
+        t = min(1.0, max(0.0, (fy - y) / (fy - cy)))
+        return H + (0.034 - 0.005 * math.sin(math.pi * t) + 0.026 * t ** 2.2) * k
+    # the lower jaw: the same muzzle volume (so the halves match at the line) plus the chin under it
+    J = {"hinge": (0, cy - 0.008 * k, smile_z(cy)), "smile": smile_z, "front_y": fy, "corner_y": cy,
+         "P": {"occiput": P["occiput"], "skull": P["skull"], "stop": P["stop"], "muzzle": P["muzzle"], "nose": P["nose"],
+               "j0": (0, hy + sk * 1.0, H + 0.03 * k), "j1": (0, hy + sk * 1.45, H + 0.024 * k),
+               "chin": (0, hy + sk * 1.85, H + 0.026 * k)},
+         "R": {"occiput": R["occiput"], "skull": R["skull"], "stop": R["stop"], "muzzle": R["muzzle"], "nose": R["nose"],
+               "j0": (0.038 * k, 0.024 * k), "j1": (0.031 * k, 0.019 * k), "chin": (0.021 * k, 0.015 * k)},
+         "E": [("occiput", "skull"), ("skull", "stop"), ("stop", "muzzle"), ("muzzle", "nose"), ("j0", "j1"), ("j1", "chin")],
+         "tongue": ((0, hy + sk * 1.45, smile_z(hy + sk * 1.45) - 0.004 * k), (0.019 * k, 0.05 * k, 0.006 * k))}
     # built face parts (centre, radius): eyes set a trifle obliquely between stop and skull; nose leather
     F = {"eye": ((0.026 * k, hy + sk * 1.0, H + 0.09 * k), 0.012 * k),
          "nose": ((0, hy + sk * 2.0 + 0.028 * k, H + 0.06 * k), 0.017 * k)}
-    # mouth: philtrum down from the nose, then the lip line back to the corner (below the eye)
-    M = [(0, hy + sk * 2.0 + 0.02 * k, H + z * k) for z in (0.048, 0.043, 0.038)]
-    M += [(0, hy + sk * (2.0 - 0.95 * t), H + (0.034 - 0.005 * math.sin(math.pi * t) + 0.017 * t ** 2.2) * k) for t in [i / 15 for i in range(16)]]
+    # the line drawn: philtrum down from the nose, then along the smile to the corner
+    M = [(0, fy + 0.02 * k, H + z * k) for z in (0.048, 0.043, 0.038)]
+    M += [(0, fy - (fy - cy) * t, smile_z(fy - (fy - cy) * t)) for t in [i / 15 for i in range(16)]]
     F["mouth"] = M
     F["jaw"] = J
     return P, R, E, F
@@ -153,6 +157,44 @@ def ellipsoid(bm, c, r, mat, u=10, v=6):
         f.material_index = mat
 
 
+def split_along(bm, fn, faces=None):
+    """Split the mesh exactly where fn(position) changes sign (a curved cut surface), so a later
+    cut follows the surface rather than the triangles' edges."""
+    faces = faces if faces is not None else bm.faces[:]
+    edges = {e for f in faces for e in f.edges}
+    new = set()
+    for e in list(edges):
+        a, b = e.verts
+        fa, fb = fn(a.co), fn(b.co)
+        if fa * fb >= 0:
+            continue
+        lo, hi = 0.0, 1.0                    # where along the edge fn is zero
+        for _ in range(20):
+            m = (lo + hi) / 2
+            fm = fn(a.co.lerp(b.co, m))
+            lo, hi = (m, hi) if (fm > 0) == (fa > 0) else (lo, m)
+        ne, nv = bmesh.utils.edge_split(e, a, (lo + hi) / 2)
+        new.add(nv)
+    for f in list({f for v in new for f in v.link_faces}):
+        vs = [v for v in f.verts if v in new]
+        if len(vs) == 2 and not any(vs[1] in (e.other_vert(vs[0]),) for e in vs[0].link_edges):
+            bmesh.ops.connect_verts(bm, verts=vs)
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+
+
+def cut(bm, faces, mat=None):
+    """Delete faces; close the opening they leave with new faces of material mat (None: leave it open)."""
+    bmesh.ops.delete(bm, geom=faces, context="FACES")
+    if mat is None:
+        return
+    edges = [e for e in bm.edges if e.is_boundary]
+    ret = bmesh.ops.holes_fill(bm, edges=edges, sides=0)
+    for f in ret["faces"]:
+        f.material_index = mat
+    bmesh.ops.triangulate(bm, faces=ret["faces"])
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces[:])
+
+
 def mirrored(name, me, bm, origin=(0, 0, 0)):
     """Cut at the centre line, keep x >= 0, and mirror (the owner's symmetry step)."""
     geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
@@ -177,7 +219,7 @@ def build(S):
     J = F.pop("jaw")
     k = S["body"]["withers_height"]["base"] / 0.62
     stop = P["stop"]
-    me = meta_mesh(P, R, E, 0.32,            # game-sized version; the muzzle keeps more detail
+    me = meta_mesh(P, R, E, 0.24,            # game-sized version; the muzzle keeps more detail
                    keep=lambda c: c.y > stop[1] - 0.01 * k and stop[2] - 0.065 * k < c.z < stop[2] + 0.01 * k)
     coat = bpy.data.materials.new("coat")
     coat.diffuse_color = (0.55, 0.55, 0.57, 1)
@@ -205,12 +247,6 @@ def build(S):
     for name, (c, r) in F.items():
         sx = (1.0, 1.0, 0.8) if name == "eye" else (1.15, 0.8, 0.8)
         ellipsoid(bm, c, [r * q for q in sx], 1)
-    # the roof of the mouth: the muzzle's underside, inside the lip line, is mouth-coloured
-    y0, y1 = J["P"]["j0"][1], mouth[3][1]
-    for f in bm.faces:
-        c = f.calc_center_median()
-        if f.material_index == 0 and y0 < c.y < y1 and f.normal.z < -0.6 and abs(c.x) < 0.022:
-            f.material_index = 2
     # the lip line: a thin black ribbon laid flat on the surface (a decal), from under the nose, down
     # the philtrum and back along the upper lip to the corner. The lower lip is the jaw's black rim.
     k = S["body"]["withers_height"]["base"] / 0.62
@@ -222,29 +258,46 @@ def build(S):
         hit, nor, _, _ = tree.ray_cast(Vector(c) - d * 0.3, d)
         pts.append(hit if hit is not None else Vector(c))
         nors.append(nor if nor is not None else -d)
-    w = 0.0042 * k
+    w = 0.0055 * k
     prev = None
     for i, (p, n) in enumerate(zip(pts, nors)):
         tan = (pts[min(i + 1, len(pts) - 1)] - pts[max(i - 1, 0)]).normalized()
         side = n.cross(tan).normalized()
         lift = n * 0.0008 * k
-        pair = (bm.verts.new(p + side * w / 2 + lift), bm.verts.new(p - side * w / 2 + lift))
+        up = 1 if side.z > 0 else -1       # keep "upper" edge above the line, more of it hanging below
+        pair = (bm.verts.new(p + side * up * w * 0.35 + lift), bm.verts.new(p - side * up * w * 0.65 + lift))
         if prev:
             f = bm.faces.new((prev[0], prev[1], pair[1], pair[0]))
             f.material_index = 4
         prev = pair
+    smile, fy, cy = J["smile"], J["front_y"], J["corner_y"]
+    def below_line(c):
+        return c.y > cy and c.z < smile(c.y) and c.z > smile(fy) - 0.08 * k and abs(c.x) < 0.07 * k
+    # the upper half: remove the muzzle below the line; inside it, the mouth cavity (roof and cheeks),
+    # the usual way games make a mouth that opens: no lid over the cut to poke out at the corners
+    coat_faces = [f for f in bm.faces if f.material_index == 0]
+    split_along(bm, lambda c: c.z - smile(c.y), coat_faces)
+    split_along(bm, lambda c: c.y - cy, [f for f in bm.faces if f.material_index == 0])
+    cut(bm, [f for f in bm.faces if f.material_index == 0 and below_line(f.calc_center_median())])
+    mid = (fy + cy) / 2
+    ellipsoid(bm, (0, mid - 0.004 * k, smile(mid) + 0.002 * k), (0.03 * k, (fy - cy) / 2 + 0.006 * k, 0.011 * k), 2, u=14, v=8)
     ob = mirrored(S["id"] + "_blockout", me, bm)
-    # the lower jaw: its own mesh, origin at the hinge, parented to the body (bound to a jaw bone later)
-    jm = meta_mesh(J["P"], J["R"], J["E"], 0.12)
+    # the lower jaw: its own mesh, origin at the hinge (the corner of the smile), parented to the body
+    jm = meta_mesh(J["P"], J["R"], J["E"], 0.2)
     for m in (coat, dark, mouth_m, tongue_m, lips_m):
         jm.materials.append(m)
     jb = bmesh.new(); jb.from_mesh(jm)
-    for f in jb.faces:                      # gums: the jaw's top faces are mouth-coloured
+    def above_line(c):                      # and nothing behind the hinge: the jaw ends at the corner
+        return c.z > smile(max(c.y, cy)) or c.y < cy - 0.006 * k
+    split_along(jb, lambda c: c.z - smile(max(c.y, cy)))
+    split_along(jb, lambda c: c.y - (cy - 0.006 * k))
+    cut(jb, [f for f in jb.faces if above_line(f.calc_center_median())], 2)    # its top: gums
+    lip_w = 0.0045 * k                      # the lower lip: a black band below the line, cut exactly
+    split_along(jb, lambda c: c.z - (smile(max(c.y, cy)) - lip_w), [f for f in jb.faces if f.material_index == 0])
+    for f in jb.faces:
         c = f.calc_center_median()
-        if f.normal.z > 0.8 and abs(c.x) < J["R"]["j1"][0] * 0.4 and c.y < J["P"]["chin"][1]:
-            f.material_index = 2            # gums, inside the black lip
-        elif f.normal.z > 0.05:
-            f.material_index = 4            # the lower lip: black, the edge of the pink
+        if f.material_index == 0 and c.z > smile(max(c.y, cy)) - lip_w:
+            f.material_index = 4
     ellipsoid(jb, J["tongue"][0], J["tongue"][1], 3, u=12, v=6)
     jaw = mirrored(S["id"] + "_jaw", jm, jb, origin=J["hinge"])
     jaw.parent = ob
