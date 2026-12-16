@@ -1,11 +1,12 @@
 """Props for the Crystal dogsledding game (owner, 15 Dec 2026), built from measurements in Blender and
 exported as glTF for Godot.
 
-  sled.glb    a basket sled: two runners turning up at the front into the brushbow (the bumper),
-              stanchions, a slatted bed with side rails (the basket), a sled bag, the handlebar bow at
-              the back, the brake (a hinged bar between the runners with two steel claws, the ice
-              teeth, that dig in when stepped on; its own object, origin at the hinge, so the game can
-              swing it down), and the snow hook (ice hook) hanging from the handlebar on its line.
+  sled.glb    a basket sled: runners (plastic shoes, grooved rubber foot pads) turning up at the front
+              into the brushbow, stanchions, a slatted bed with side rails (the basket), a sled bag,
+              the handlebar bow; the brake, a rubber drag mat with thick grooves and studs, hinged
+              between the runners (`sled_brake`); the ice teeth, the emergency claw brake with two
+              long sharp teeth (`ice_teeth`); and the snow hook on its line from the handlebar. Every
+              frame piece meets the next (owner: lines stopped in mid-air).
   spruce.glb  three arctic black spruce: tall and narrow, short drooping tiers of branches, a clumped
               top, snow lying on the upper side of each tier.
   birch.glb   three winter birch: white trunks with black marks, bare purple-brown twigs fanning up.
@@ -117,63 +118,115 @@ class Builder:
 def sled():
     wood = mat("sled_wood", srgb("#9a6a3a"), 0.6)
     ash = mat("sled_ash", srgb("#c9a26b"), 0.6)
-    plastic = mat("runner_plastic", srgb("#1c1c1e"), 0.35)
+    shoe = mat("runner_plastic", srgb("#5fbf3a"), 0.35)      # the bright plastic shoe under each runner
     steel = mat("steel", srgb("#8d9399"), 0.35, 0.9)
     bag = mat("sled_bag", srgb("#2f5d8a"), 0.85)
     rope = mat("rope", srgb("#d8c27a"), 0.9)
-    pad = mat("foot_pad", srgb("#2b2b2b"), 0.95)
+    rubber = mat("rubber", srgb("#222224"), 0.95)
     B = Builder("sled")
     half = 0.27                                      # runners 0.54 m apart
+    hb_y, bed_z = -0.95, 0.25
+    tip = 1.0
     for sx in (-1, 1):
         x = sx * half
-        # runner: tail at the back (foot board), flat under the bed, curving up at the front
+        # runner: tail at the back (foot pad), flat under the bed, curving up at the front to the bow
         pts = [(x, -1.55, 0.03), (x, -1.0, 0.03), (x, 0.0, 0.03), (x, 0.55, 0.03), (x, 0.78, 0.07),
-               (x, 0.92, 0.16), (x, 1.0, 0.28), (x, 1.02, 0.38)]
+               (x, 0.92, 0.16), (x, tip, 0.28), (x, tip + 0.02, 0.38)]
         B.tube(pts, 0.018, ash, sides=6)
-        B.box((x, -0.25, 0.008), (0.05, 2.7, 0.014), plastic)          # the plastic shoe under the runner
-        B.box((x, -1.28, 0.055), (0.11, 0.5, 0.012), pad)               # foot board (where the musher stands)
-        for y in (-0.62, -0.1, 0.38):                                  # stanchions up to the bed
-            B.tube([(x, y, 0.03), (x * 1.04, y, 0.24)], 0.014, wood, sides=5)
-        B.tube([(x * 1.06, -0.75, 0.42), (x * 1.06, 0.45, 0.42), (x * 0.95, 0.85, 0.3)], 0.012, wood, sides=5)   # side rail
-    # brushbow: the bumper hoop joining the runner tips round the front
-    bow = [(-half, 1.02, 0.38)] + [(math.sin(t) * half * 1.05, 1.02 + math.cos(t) * 0.16, 0.36)
-                                   for t in [(-math.pi / 2) + math.pi * k / 10 for k in range(11)]] + [(half, 1.02, 0.38)]
+        B.box((x, -0.25, 0.006), (0.05, 2.62, 0.012), shoe)
+        # grooved rubber foot pad on the runner tail: a strip with raised ribs across it
+        B.box((x, -1.28, 0.052), (0.1, 0.5, 0.008), rubber)
+        for k in range(12):
+            B.box((x, -1.51 + k * 0.042, 0.06), (0.1, 0.016, 0.008), rubber)
+        for y in (-0.62, -0.1, 0.38):                                  # stanchions, runner to bed bar
+            B.tube([(x, y, 0.03), (x, y, bed_z)], 0.014, wood, sides=5)
+        # side rail: from the handlebar upright, along the basket, down into the runner's front curve
+        B.tube([(x, hb_y, 0.5), (x, -0.6, 0.42), (x, 0.45, 0.42), (x, 0.8, 0.3), (x, 0.92, 0.17)], 0.012, wood, sides=5)
+    # brushbow: a hoop out from one runner tip round the front to the other tip (ends on the tips)
+    bow = [(math.sin(a) * half, tip + 0.02 + math.cos(a) * 0.17, 0.38) for a in
+           [-math.pi / 2 + math.pi * k / 12 for k in range(13)]]
     B.tube(bow, 0.016, ash, sides=6)
-    # the bed (basket floor) of slats on cross-bars
-    for y in (-0.62, -0.1, 0.38):
-        B.box((0, y, 0.25), (half * 2.25, 0.035, 0.03), wood)
-    for k in range(6):
-        B.box((-half + k * half * 2 / 5, -0.12, 0.275), (0.06, 1.25, 0.012), ash)
-    # the sled bag, a soft load on the bed
-    B.box((0, -0.1, 0.44), (half * 1.9, 1.05, 0.32), bag)
-    B.box((0, -0.1, 0.61), (half * 1.7, 0.95, 0.04), bag)
-    # handlebar: two uprights from the runners at the back of the bed, bent into a bow at hip height
-    hb = [(-half, -0.95, 0.24), (-half * 1.05, -1.02, 0.62), (-half * 1.0, -1.06, 0.92)] + \
-         [(-math.cos(t) * half, -1.06 - math.sin(t) * 0.04, 0.95) for t in [math.pi * k / 8 for k in range(1, 8)]] + \
-         [(half * 1.0, -1.06, 0.92), (half * 1.05, -1.02, 0.62), (half, -0.95, 0.24)]
+    for y in (-0.62, -0.1, 0.38):                                      # bed cross-bars, runner to runner
+        B.tube([(-half, y, bed_z), (half, y, bed_z)], 0.016, wood, sides=5)
+    for k in range(6):                                                 # slats on the bars
+        B.box((-half + k * half * 2 / 5, -0.12, bed_z + 0.022), (0.06, 1.25, 0.012), ash)
+    B.box((0, -0.1, bed_z + 0.19), (half * 1.9, 1.05, 0.32), bag)
+    B.box((0, -0.1, bed_z + 0.36), (half * 1.7, 0.95, 0.04), bag)
+    # handlebar: uprights from the runners straight up the back of the bed, bent into a bow at hip height
+    hb = [(-half, hb_y, 0.03), (-half, hb_y, 0.5), (-half, hb_y - 0.06, 0.85)] + \
+         [(-math.cos(a) * half, hb_y - 0.08 - math.sin(a) * 0.05, 0.95) for a in [math.pi * k / 8 for k in range(9)]] + \
+         [(half, hb_y - 0.06, 0.85), (half, hb_y, 0.5), (half, hb_y, 0.03)]
     B.tube(hb, 0.016, ash, sides=6)
-    for sx in (-1, 1):
-        B.tube([(sx * half, -0.95, 0.03), (sx * half, -0.95, 0.24)], 0.016, ash, sides=6)
-    # the gangline bridle at the front: a rope loop from the bed's front bar
-    B.tube([(-0.12, 0.42, 0.24), (0, 0.85, 0.2), (0.12, 0.42, 0.24)], 0.008, rope, sides=4, cap=False)
+    B.tube([(-half, hb_y, bed_z), (half, hb_y, bed_z)], 0.016, wood, sides=5)     # rear cross-bar (the brake's hinge)
+    # gangline bridle: a rope from the front bed bar to the brushbow's front, where the main line clips on
+    B.tube([(-0.1, 0.38, bed_z), (0, tip + 0.19, 0.38), (0.1, 0.38, bed_z)], 0.008, rope, sides=4, cap=False)
+    # the snow hook's line, tied to the handlebar
+    B.tube([(half * 0.85, hb_y - 0.07, 0.9), (half * 0.88, hb_y - 0.1, 0.745)], 0.005, rope, sides=4)
     body = B.finish()
-    # the brake: a bar hinged on the rear cross-bar, two steel claws (ice teeth) under its back end
+    # the brake (owner's photo): a rubber drag mat like a hunk of tyre, hinged at its front on the rear
+    # cross-bar, thick grooves across it and rows of spiked bolts (the ice teeth); stepped on to slow
     K = Builder("sled_brake")
-    K.box((0, -0.45, 0.0), (0.16, 0.9, 0.03), wood)
-    K.box((0, -0.88, 0.02), (0.22, 0.12, 0.02), pad)                     # the step plate
-    for sx in (-1, 1):
-        K.tube([(sx * 0.05, -0.86, -0.0), (sx * 0.05, -0.9, -0.06), (sx * 0.05, -0.95, -0.1)], 0.01, steel, sides=4, r_end=0.002)
+    L, W = 0.62, 0.34
+    K.box((0, -L / 2, 0), (W, L, 0.03), rubber)
+    for k in range(9):                                                 # thick grooves: raised tread bars
+        K.box((0, -0.04 - k * (L - 0.08) / 8, 0.02), (W, 0.03, 0.012), rubber)
+    for k in range(5):                                                 # rows of spiked bolts
+        for j in range(4):
+            c = Vector((-W / 2 + 0.05 + j * (W - 0.1) / 3, -0.08 - k * 0.12, 0.0))
+            K.box(c + Vector((0, 0, 0.03)), (0.026, 0.026, 0.018), steel)
+            K.tube([c + Vector((0, 0, -0.012)), c + Vector((0, 0, -0.04))], 0.008, steel, sides=4, r_end=0.001)
+    K.box((0, 0, 0.0), (W, 0.04, 0.05), steel)                           # the hinge plate
     brake = K.finish()
-    brake.location = (0, -0.62, 0.17)                                    # hinge under the bed; rests up on its spring
-    brake.rotation_euler = (math.radians(-6), 0, 0)
-    # the snow hook (ice hook) on its line, hung from the handlebar
-    H = Builder("snow_hook")
-    H.tube([(0, 0, 0), (0, 0, -0.18)], 0.008, steel, sides=4)
+    brake.location = (0, hb_y, 0.07)                                     # trails behind the hinge between the runners
+    brake.rotation_euler = (math.radians(4), 0, 0)
+    # the ice teeth (owner's photo, 15 Dec 2026): the "I said STOP" brake. A black steel arch over the
+    # drag mat, with grip bumps along its top where the foot goes; its two legs pivot on brackets bolted
+    # to the runners, and below the pivots each leg ends in a long sharp claw ("vampire teeth") that
+    # digs in just inside its runner, either side of the mat, gouging two lines in the trail. Origin on
+    # the pivot line, so the game can stamp it down. (The snow hook is the parking brake.)
+    black = mat("brake_black", srgb("#141414"), 0.55, 0.4)
+    T = Builder("ice_teeth")
+    xl = half - 0.03
+    arch = [Vector((-xl, 0.0, 0.0)), Vector((-xl, -0.05, 0.1))] + \
+           [Vector((-math.cos(a_) * xl, -0.1 - math.sin(a_) * 0.04, 0.12 + math.sin(a_) * 0.1)) for a_ in [math.pi * k / 10 for k in range(1, 10)]] + \
+           [Vector((xl, -0.05, 0.1)), Vector((xl, 0.0, 0.0))]
+    T.tube(arch, 0.012, black, sides=5)
+    for k in range(9):                                                   # grip bumps along the top of the arch
+        a_ = math.pi * (k + 0.5) / 9
+        T.box((-math.cos(a_) * xl * 0.8, -0.1 - math.sin(a_) * 0.04, 0.12 + math.sin(a_) * 0.1 + 0.012), (0.018, 0.02, 0.01), steel)
     for sx in (-1, 1):
-        H.tube([(0, 0, -0.18), (sx * 0.05, 0.03, -0.22), (sx * 0.07, 0.07, -0.18), (sx * 0.075, 0.1, -0.1)], 0.006, steel, sides=4, r_end=0.002)
+        x = sx * xl
+        T.box((sx * (xl + 0.012), 0.0, 0.0), (0.006, 0.07, 0.05), steel)  # bracket on the runner, with its pivot bolt
+        T.tube([(x + sx * 0.02, 0, 0), (x - sx * 0.01, 0, 0)], 0.007, steel, sides=5)
+        T.tube([(x, 0.0, 0.0), (x, 0.02, -0.06), (x, 0.0, -0.13), (x, -0.04, -0.19)], 0.011, black, sides=5, r_end=0.0015)   # the claw
+    teeth = T.finish()
+    teeth.location = (0, hb_y + 0.02, 0.17)                              # pivots on the runners just behind the bed
+    teeth.rotation_euler = (math.radians(-40), 0, 0)                     # claws held up off the snow
+
+    # the snow hook (owner's photo, 15 Dec 2026): the parking brake. Two flat black steel arms with long
+    # slots, joined near the claws by a curved bar, each ending in a big curved claw; the far ends
+    # meet at an eye where the line ties on. Hung by its line on the handlebar, claws down.
+    black = mat("snow_hook_black", srgb("#141414"), 0.6, 0.4)
+    H = Builder("snow_hook")
+    for sx in (-1, 1):
+        # arm: from the eye at the top down to the claw end, spreading apart
+        top, low = Vector((sx * 0.012, 0, 0)), Vector((sx * 0.06, 0.0, -0.34))
+        for side in (-1, 1):                                            # two rails make the slotted arm
+            off = Vector((0, side * 0.006, 0))
+            H.tube([top + off * 0.3, top + (low - top) * 0.15 + off, top + (low - top) * 0.85 + off, low + off * 0.3],
+                   0.004, black, sides=4)
+        # the claw: curving out and back up from the bottom of the arm
+        c0 = low
+        claw = [c0, c0 + Vector((sx * 0.01, 0.03, -0.035)), c0 + Vector((sx * 0.012, 0.075, -0.045)),
+                c0 + Vector((sx * 0.01, 0.115, -0.02)), c0 + Vector((sx * 0.008, 0.13, 0.025))]
+        H.tube(claw, 0.009, black, sides=5, r_end=0.0015)
+    bar = [Vector((math.sin(a) * 0.055, -math.cos(a) * 0.03, -0.3)) for a in
+           [-math.pi / 2 + math.pi * k / 8 for k in range(9)]]               # the curved bar joining the arms
+    H.tube(bar, 0.007, black, sides=5)
+    H.tube([(-0.016, 0, 0.004), (0.016, 0, 0.004)], 0.005, steel, sides=5)  # the eye pin
     hook = H.finish()
-    hook.location = (half * 0.9, -1.07, 0.88)
-    return [body, brake, hook]
+    hook.location = (half * 0.88, hb_y - 0.1, 0.72 + 0.02)
+    return [body, brake, teeth, hook]
 
 
 def spruce(seed, height):
@@ -229,6 +282,10 @@ def birch(seed, height):
             d2 = (d + Vector((rnd.uniform(-0.7, 0.7), rnd.uniform(-0.7, 0.7), rnd.uniform(0.2, 0.8)))).normalized()
             B.tube([q, q + d2 * L * 0.45], 0.007, twig, sides=3, r_end=0.002, cap=False)
     return B.finish()
+
+
+def half_hook_x(objs):
+    return objs[3].location.x
 
 
 def export(objs, path):
@@ -294,8 +351,9 @@ def main():
     for o in sp + bi:                               # glbs keep each tree at its own origin
         pass
     if "--no-preview" not in sys.argv:
-        preview([("sled", s, [((2.6, 1.2, 1.2), (0, -0.2, 0.35), 40), ((1.4, -3.2, 2.2), (0, -0.1, 0.3), 35),
-                              ((0.0, 3.0, 1.4), (0, 0, 0.4), 40), ((2.2, -0.2, 0.25), (0, -0.4, 0.1), 50)]),
+        preview([("hook", [s[3]], [((half_hook_x(s) + 0.75, -0.6, 0.62), (half_hook_x(s), -1.05, 0.56), 50)]),
+             ("sled", s, [((2.6, 1.2, 1.2), (0, -0.2, 0.35), 40), ((1.4, -3.2, 2.2), (0, -0.1, 0.3), 35),
+                              ((0.0, 3.0, 1.4), (0, 0, 0.4), 40), ((0.9, -2.3, 0.35), (0, -0.85, 0.08), 45)]),
                  ("trees", sp + bi, [((30, -22, 5), (30, 0, 3.0), 30), ((20, -14, 3.5), (20, 0, 3), 30),
                                      ((40, -14, 3.5), (40, 0, 3.4), 30)])],
                 os.path.join(OUT, "props.png"))
