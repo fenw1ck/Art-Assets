@@ -69,4 +69,4 @@ Review images: `art/animals/alaskan_husky/blockout/`.
 - Black lips on both halves: a thin ribbon on the upper lip, hanging a little over the jaw (the loose upper
   lip at rest), and an exact black band along the jaw's top edge. Pink only inside: the mouth cavity (an
   inner shape, as games do it, so nothing pokes out at the corners), the gums and the tongue.
-- 3,876 triangles (body and jaw).
+- 3,890 triangles (body and jaw). Closed, the black line no longer runs down behind the corner: the cut stops at the jaw's underside and the jaw reaches a little behind the hinge.

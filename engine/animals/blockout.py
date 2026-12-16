@@ -271,8 +271,10 @@ def build(S):
             f.material_index = 4
         prev = pair
     smile, fy, cy = J["smile"], J["front_y"], J["corner_y"]
+    # the cut stops at the jaw's underside, so the throat under the jaw stays whole
+    H_jaw_floor = min(J["P"][n][2] - J["R"][n][1] * 0.8 for n in ("j0", "j1", "chin")) + 0.006 * k
     def below_line(c):
-        return c.y > cy and c.z < smile(c.y) and c.z > smile(fy) - 0.08 * k and abs(c.x) < 0.07 * k
+        return c.y > cy and c.z < smile(c.y) and c.z > H_jaw_floor and abs(c.x) < 0.07 * k
     # the upper half: remove the muzzle below the line; inside it, the mouth cavity (roof and cheeks),
     # the usual way games make a mouth that opens: no lid over the cut to poke out at the corners
     coat_faces = [f for f in bm.faces if f.material_index == 0]
@@ -288,15 +290,15 @@ def build(S):
         jm.materials.append(m)
     jb = bmesh.new(); jb.from_mesh(jm)
     def above_line(c):                      # and nothing behind the hinge: the jaw ends at the corner
-        return c.z > smile(max(c.y, cy)) or c.y < cy - 0.006 * k
+        return c.z > smile(max(c.y, cy)) or c.y < cy - 0.016 * k
     split_along(jb, lambda c: c.z - smile(max(c.y, cy)))
-    split_along(jb, lambda c: c.y - (cy - 0.006 * k))
+    split_along(jb, lambda c: c.y - (cy - 0.016 * k))
     cut(jb, [f for f in jb.faces if above_line(f.calc_center_median())], 2)    # its top: gums
     lip_w = 0.0045 * k                      # the lower lip: a black band below the line, cut exactly
     split_along(jb, lambda c: c.z - (smile(max(c.y, cy)) - lip_w), [f for f in jb.faces if f.material_index == 0])
     for f in jb.faces:
         c = f.calc_center_median()
-        if f.material_index == 0 and c.z > smile(max(c.y, cy)) - lip_w:
+        if f.material_index == 0 and c.y > cy and c.z > smile(c.y) - lip_w:
             f.material_index = 4
     ellipsoid(jb, J["tongue"][0], J["tongue"][1], 3, u=12, v=6)
     jaw = mirrored(S["id"] + "_jaw", jm, jb, origin=J["hinge"])
