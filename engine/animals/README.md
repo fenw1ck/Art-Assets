@@ -239,3 +239,19 @@ the sore paw would land. Loops in `run/`.
   snow, the body at the angle that puts the shoulder joints one front leg above the snow, the wrists
   just above the snow under the shoulders with the front paws flat, and the balls of the back feet on the
   snow ahead of the hips (owner: the front paw points belong on the ground when sitting).
+
+**Ears and limp, v2 (15 Dec 2026).** The ears stay part of the main body mesh (they share its coat,
+strokes and outline, so there is no seam) and each ear now has two bones: `ear` (base to middle) and
+`ear_tip` (middle to tip, so the tip can fold). Expressions are short actions on those bones that can
+play over any gait or pose (in Godot, through an AnimationTree blend or a second AnimationPlayer
+limited to the ear and head bones):
+- `ears_focused`: both ears upright and turned front and centre (concerned or focused);
+- `ears_back`: both ears tucked back flat (upset or uncomfortable);
+- `ear_twitch`: one ear flicks twice and the head tilts (thinking or confused), 12 frames;
+- `ear_bent`: the left ear's tip folded forward. The fold is faint so far because the ear tip has
+  only a few vertices left after decimation; it needs the ears kept out of the decimation (as the muzzle is).
+
+See `run/ears.png` (front and side) and `run/ear_twitch.gif`. Limp v2 for a front limp: the sound
+front leg reaches 30% further and the two hind legs land almost together with one bigger bob, so the
+back end hops to help. For a hind limp, the sound hind leg reaches 30% further. The glb now has 20
+actions (gaits, limps, wags, ears, poses).

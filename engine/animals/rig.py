@@ -68,8 +68,15 @@ def bones_from_skeleton(P, R, J, k):
         ("fpaw", "wrist", "ftoe", "forearm"),
         ("thigh", "hip", "stifle", "pelvis"), ("shin", "stifle", "hock", "thigh"),
         ("meta", "hock", "hpaw", "shin"), ("hpaw", "hpaw", "htoe", "meta"),
-        ("ear", "ear_base", "ear_tip", "head"),
+        ("ear", "ear_base", "ear_mid", "head"), ("ear_tip", "ear_mid", "ear_tip", "ear"),
     ]
+    P = dict(P)                               # the ear's middle, where the tip can fold (owner, 15 Dec 2026)
+    P["ear_mid"] = tuple((Vector(P["ear_base"]) + Vector(P["ear_tip"])) / 2)
+    R = dict(R)
+    R["ear_mid"] = tuple((Vector(R["ear_base"]) + Vector(R["ear_tip"])) / 2)
+
+    def r(*names):
+        return sum(sum(R[n]) / 2 for n in names) / len(names)
     H = P["withers"][2] + 0.05 * k
     for side, sx in (("L", 1), ("R", -1)):
         # the shoulder blade (owner, 15 Dec 2026: the front leg hangs from higher up): from near the
@@ -186,6 +193,15 @@ for _g in ("walk", "trot"):
                         for b_, (st, ln) in GAITS[_g]["stance"].items()}
         _G["lame"] = (_end, "R")         # the right paw of that end held up
         _G["ears"] = 15
+        if _end == "fore":
+            # owner: the sound front leg reaches further, and the back legs hop together to help
+            _G["front"] = GAITS[_g]["front"] * 1.3
+            l0 = _G["stance"]["thigh.L"]
+            _G["stance"]["thigh.R"] = (l0[0] + 0.03, l0[1])
+            _G["bob"] = GAITS[_g]["bob"] * 2.2
+            _G["bobs"] = 1
+        else:
+            _G["hind"] = GAITS[_g]["hind"] * 1.3
         GAITS[_g + "_limp" + ("" if _end == "fore" else "_hind")] = _G
 
 
@@ -304,6 +320,36 @@ def wag_cycle(arm, k, name, frames, amp, hips=0.0):
     return act
 
 
+# Ear expressions (owner, 15 Dec 2026), small actions on the ear bones (and a head tilt) to play over
+# any gait or pose: upright and turned front and centre = concerned or focused; tucked back = upset or
+# uncomfortable; a twitching ear = thinking or confused. A bent ear: the tip folded (a dog's own look).
+def ear_actions(arm):
+    pose = arm.pose.bones
+    acts = {}
+
+    def new(name):
+        act = bpy.data.actions.new(name)
+        act.use_fake_user = True
+        arm.animation_data_create().action = act
+        acts[name] = act
+        return act
+    for name, spec in (("ears_focused", {"ear.L": (-22, 0, 14), "ear.R": (-22, 0, -14)}),
+                       ("ears_back", {"ear.L": (75, 0, -20), "ear.R": (75, 0, 20), "ear_tip.L": (15, 0, 0), "ear_tip.R": (15, 0, 0)}),
+                       ("ear_bent", {"ear_tip.L": (-75, 0, 0)})):
+        new(name)
+        for f in (1, 2):
+            for b in ("ear.L", "ear.R", "ear_tip.L", "ear_tip.R"):
+                key(pose[b], f, *spec.get(b, (0, 0, 0)))
+    new("ear_twitch")                         # one ear flicks twice, the head tilts (thinking, confused)
+    flick = {1: 0, 2: 45, 3: 10, 4: 0, 6: 0, 7: 40, 8: 5, 9: 0, 12: 0}
+    for f in range(1, 13):
+        v = flick.get(f, 0)
+        key(pose["ear.R"], f, v, 0, -v * 0.4)
+        key(pose["ear.L"], f, -8, 0, 0)
+        key(pose["head"], f, 0, 12, 0)
+    return acts
+
+
 def rig_diagram(sc, cam, arm, path):
     """The rig drawn over the dog at rest: every bone a line, joints dots, end points ringed and named."""
     from bpy_extras.object_utils import world_to_camera_view
@@ -315,8 +361,8 @@ def rig_diagram(sc, cam, arm, path):
         c = world_to_camera_view(sc, cam, arm.matrix_world @ v)
         return (c.x * W, (1 - c.y) * Hh)
     ends = {"chin": "under the chin", "cheek.L": "cheek", "tail0": "tail base", "tail_tip": "tail tip",
-            "scapula.L": "shoulder blade",
-            "fpaw.L": "front paw point", "hpaw.L": "hind paw point", "pelvis": "pelvis", "ear.L": "ear tip"}
+            "scapula.L": "shoulder blade", "ear_tip.L": "ear tip",
+            "fpaw.L": "front paw point", "hpaw.L": "hind paw point", "pelvis": "pelvis", "ear.L": "ear fold"}
     for pb in arm.pose.bones:
         if pb.name == "root":
             continue
@@ -433,6 +479,7 @@ def main():
         sheet.paste(Image.open(fp), (i * 530, 0))
     sheet.save(os.path.join(rd, "rig.png"))
     acts = {g: gait_cycle(arm, k, g) for g in GAITS}
+    ears = ear_actions(arm)
     acts["wag"] = wag_cycle(arm, k, "wag", 12, 26)
     acts["wag_happy"] = wag_cycle(arm, k, "wag_happy", 8, 36, hips=6)
     GAITS["wag"] = {"frames": 12}
@@ -470,6 +517,38 @@ def main():
                 im = Image.open(fp).convert("RGB").resize((210, 180))
                 sheet.paste(im, ((i % cols) * 210, (row * rows_side + i // cols) * 180))
         sheet.save(os.path.join(rd, f"{g}-sheet.png"))
+    # the ears' expressions, close up on the head (front three-quarter)
+    if "ears" in render_only:
+        cells = []
+        head = Vector((0, 0.45, 0.68))
+        for name, act in [("rest", None)] + list(ears.items()):
+            arm.animation_data.action = act
+            frames = [1] if name != "ear_twitch" else list(range(1, 13))
+            files = []
+            for f in frames:
+                sc.frame_set(f)
+                cam.data.lens = 60
+                pair = []
+                for tag, pos in (("front", (0.0, 1.1, 0.8)), ("side", (0.9, 0.45, 0.85))):
+                    views.look(cam, pos, (0, 0.45, 0.74))
+                    fp = os.path.join(rd, f"{name}-{tag}-{f:02d}.png")
+                    views.render(sc, fp, 160, 300)
+                    pair.append(fp)
+                both = Image.new("RGB", (320, 300))
+                for i, x in enumerate(pair):
+                    both.paste(Image.open(x).convert("RGB"), (160 * i, 0))
+                fp = os.path.join(rd, f"{name}-{f:02d}.png")
+                both.save(fp)
+                files.append(fp)
+            if len(files) > 1:
+                ims = [Image.open(x).convert("RGB") for x in files]
+                ims[0].save(os.path.join(rd, "ear_twitch.gif"), save_all=True, append_images=ims[1:], duration=80, loop=0)
+            cells.append((name, files[1] if len(files) > 1 else files[0]))
+        sheet = Image.new("RGB", (len(cells) * 326, 322), (255, 255, 255))
+        for i, (name, fp) in enumerate(cells):
+            sheet.paste(Image.open(fp).convert("RGB"), (i * 326, 20))
+            ImageDraw.Draw(sheet).text((i * 326 + 4, 4), name.replace("_", " "), fill=(20, 20, 20), font=font)
+        sheet.save(os.path.join(rd, "ears.png"))
     arm.animation_data.action = acts["run"]
 
     # export for Godot: body, jaw, rig and the run
