@@ -468,12 +468,8 @@ def main():
         arm.animation_data.action = None
     if not sys.argv[2:]:
         arm.animation_data.action = bpy.data.actions.get("run")
-        bpy.ops.object.select_all(action="DESELECT")
-        for o in [arm] + list(arm.children):
-            o.select_set(True)
-        bpy.context.view_layer.objects.active = arm
-        bpy.ops.export_scene.gltf(filepath=os.path.abspath(os.path.join(out, "rigged.glb")), use_selection=True,
-                                  export_vertex_color="ACTIVE", export_animations=True)
+        import game_export      # the small parts merged into one "details" material (fewer draws)
+        game_export.export_game(arm, os.path.abspath(os.path.join(out, "rigged.glb")))
         bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.path.join(out, "rigged.blend")))
     print(os.path.join(pd, "poses.png"))
 
