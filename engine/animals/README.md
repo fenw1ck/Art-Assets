@@ -281,3 +281,25 @@ actions (gaits, limps, wags, ears, poses).
   effect in the game), and `breathe` (48 frames, a slow breath over any lying pose for sleeping).
   Sleep is one of the lying poses (curled, straight, or with the hip tilted) plus `breathe`.
 - The glb now has 24 actions.
+
+**Lying, curl v4, collar and transitions (15 Dec 2026, owner's notes).**
+- Box method: describe a pose by the box round the dog and which face of it rests on the snow. Curl:
+  the long side along the flank is on the snow (one back leg, belly, same-side front leg, neck, cheek,
+  nose), so the dog lies fully on its side (root rolled 90 degrees) and rounds belly-in. The back legs
+  are straightened forward under the body, each in its own level plane, with the paws bundled in front
+  of the belly beside the curled front paws (pads showing). The bushy tail is fitted so its tip touches
+  the tip of the nose (about 3 cm).
+- Back legs folded the dog way (owner: they curled like a person's): `_tuck_hind`, shared by sitting
+  and lying. The knee goes forward against the belly, the hock lies flat from the heel, and the paw
+  points forward.
+- Lying hip tilt (`lie_crossed`): the pelvis rolls and the bottom (left) thigh lies flat on the snow,
+  leg forward along the belly, while the chest stays square; the right front paw crosses over the left.
+  The head rolls so the cheek rests on the forearms with the nose off to one side. The cheek bones
+  (cheek.L/R) are on the rig.
+- Toes: in the sits the front paws angle down from the wrist so the toes rest on the snow, and the back
+  toes are no longer turned up.
+- Collar: a flat band round the middle of the neck with a D-ring under the throat for the chain,
+  riding on `neck1`, exported in the glb (hidden on the trail in the game).
+- `lie_down` (32 frames): stand, sit (butt down first), drop one shoulder as that front leg folds, down
+  onto the belly. `get_up` (30 frames): one front paw pushes up, then the other into a sit, then the back
+  end rises last. See `poses/transitions.png`. 26 actions in the glb.

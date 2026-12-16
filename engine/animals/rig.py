@@ -419,6 +419,53 @@ def scoop_action(arm):
     return act
 
 
+def make_collar(body, arm, width=0.018, thick=0.005):
+    import bmesh
+    from mathutils import Matrix
+    pb = arm.data.bones["neck1"]
+    c, d = pb.head_local.copy(), (pb.tail_local - pb.head_local).normalized()
+    ring = [v.co for v in body.data.vertices if abs((v.co - c).dot(d)) < 0.015]
+    rad = max(((v - c) - d * (v - c).dot(d)).length for v in ring) + 0.006
+    me = bpy.data.meshes.new("collar")
+    bm = bmesh.new()
+    n = 28
+    q = d.to_track_quat("Z", "Y")
+    rows = []
+    for i in range(n):
+        a = 2 * math.pi * i / n
+        rows.append([bm.verts.new(c + q @ Vector((math.cos(a) * r_, math.sin(a) * r_, z)))
+                     for r_, z in ((rad, -width / 2), (rad, width / 2), (rad + thick, width / 2), (rad + thick, -width / 2))])
+    for i in range(n):
+        A, B = rows[i], rows[(i + 1) % n]
+        for j in range(4):
+            bm.faces.new((A[j], A[(j + 1) % 4], B[(j + 1) % 4], B[j]))
+    # the D-ring under the throat
+    low = min(range(n), key=lambda i: (c + q @ Vector((math.cos(2 * math.pi * i / n), math.sin(2 * math.pi * i / n), 0))).z)
+    a0 = 2 * math.pi * low / n
+    rc = c + q @ Vector((math.cos(a0) * (rad + thick + 0.012), math.sin(a0) * (rad + thick + 0.012), 0))
+    out = (rc - c).normalized()
+    ring_v = []
+    for i in range(12):
+        t = 2 * math.pi * i / 12
+        ring_v.append([bm.verts.new(rc + (out * math.cos(t) + d * math.sin(t)) * 0.012 + (out * math.cos(t) + d * math.sin(t)) * dd)
+                       for dd in (-0.002, 0.002)])
+    for i in range(12):
+        A, B = ring_v[i], ring_v[(i + 1) % 12]
+        bm.faces.new((A[0], A[1], B[1], B[0]))
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(coats.plain("collar", (0.05, 0.25, 0.55, 1), 0.5))
+    ob = bpy.data.objects.new(body.name.replace("_blockout", "") + "_collar", me)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.parent = arm
+    ob.parent_type = "BONE"
+    ob.parent_bone = "neck1"
+    bpy.context.view_layer.update()
+    ob.matrix_world = Matrix.Identity(4)
+    ob.hide_render = True
+    return ob
+
+
 def breathe_action(arm):
     """Sleeping (owner, 15 Dec 2026): sleep is one of the lying poses (curled, lying straight, or lying
     with the hip tilted), on a neck collar and chain. This slow breath plays over any of them: the ribs
@@ -603,6 +650,9 @@ def main():
         hz.data.materials.clear()
         hz.data.materials.append(coats.plain("harness", (0.7, 0.08, 0.08, 1), 0.6))
         hz.hide_render = True
+    # the neck collar (owner, 15 Dec 2026: off the sled the dogs wear a collar on a chain): a flat
+    # band round the middle of the neck with a ring underneath for the chain, riding on the neck bone
+    collar = make_collar(body, arm)
     mod = body.modifiers.new("Armature", "ARMATURE")
     mod.object = arm
     body.parent = arm
@@ -710,7 +760,7 @@ def main():
 
     # export for Godot: body, jaw, rig and the run
     bpy.ops.object.select_all(action="DESELECT")
-    for o in [arm, body, jaw] + harness:
+    for o in [arm, body, jaw, collar] + harness:
         o.select_set(True)
     bpy.context.view_layer.objects.active = arm
     bpy.ops.export_scene.gltf(filepath=os.path.abspath(os.path.join(out, "rigged.glb")), use_selection=True,

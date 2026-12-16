@@ -55,35 +55,36 @@ POSES = {
         "tail0": (40, 0, 0), "ear.L": (-10, 0, 0), "ear.R": (-10, 0, 0), "jaw": (-16, 0, 0),
     },
     "curl": {
-        # (owner's photos, 15 Dec 2026) curled on its side into a ring: the back rounds (the spine and
-        # neck bend belly-in, which lying on its side makes a ring on the snow), the legs fold into the
-        # middle, the back legs reaching forward so the nose comes to about the top knee, and the tail
-        # wraps round to the nose. Seen from above: a round bundle of back and flank, face tucked in.
-        "root": (0, 68, 0), "_ik": "curl",
-        "pelvis": (15, 0, 0), "spine0": (-45, 0, 0), "spine1": (-50, 0, 0), "spine2": (-50, 0, 0), "spine3": (-40, 0, 0),
-        "neck0": (-50, 0, 0), "neck1": (-35, 0, 0), "head": (-25, 0, 0),
-        **both("upperarm", -10), **both("forearm", 130), **both("fpaw", -80),
-        **both("thigh", 70), **both("shin", -130), **both("meta", 90), **both("hpaw", -20),
+        # (owner, 15 Dec 2026) think of a box round the dog: its long side, along the flank, lies on the
+        # snow: one back leg, the belly, the same-side front leg, the neck, cheek and nose all touch the
+        # ground, so the dog lies fully on its side and the back and neck round belly-in into a ring.
+        # The paws are bundled tight in front of the belly with the pads showing: the back legs
+        # straightened under the body, the front legs curled up. The tail wraps round to the nose.
+        "root": (0, 90, 0), "_ik": "curl",
+        "pelvis": (25, 0, 0), "spine0": (-40, 0, 0), "spine1": (-45, 0, 0), "spine2": (-45, 0, 0), "spine3": (-35, 0, 0),
+        "neck0": (-50, 0, 0), "neck1": (-35, 0, 0), "head": (-20, 0, 0),
+        **both("upperarm", -20), **both("forearm", 135), **both("fpaw", -80),
         "tail0": (80, 0, 0), "tail1": (40, 0, 0), "tail2": (40, 0, 0), "tail3": (35, 0, 0), "tail4": (30, 0, 0),
         "ear.L": (25, 0, 0), "ear.R": (25, 0, 0),
     },
     "lie_straight": {
-        # elbows under the shoulders, front legs ahead flat on the snow, a little bend at the wrists;
-        # back legs tucked (thighs arcing, paws by the ribs); the tail tucked along one side round the thigh
-        **both("upperarm", 18), **both("forearm", 98), **both("fpaw", -64),
+        # on the belly, elbows under the shoulders, front legs flat ahead; the cheek rests on the tops of
+        # the forearms with the nose pointing off to one side; back legs tucked against the stomach; the
+        # tail tucked along one side round the thigh
+        "_ik": "lie", **both("upperarm", 18), **both("forearm", 98), **both("fpaw", -64),
         **both("thigh", 85, 0, -12), **both("shin", -120), **both("meta", 70), **both("hpaw", -20),
-        "neck0": (-40, 0, 28), "neck1": (-14, 0, 22), "head": (-6, 55, 10),   # cheek on the forearms, nose to one side
+        "neck0": (-38, 0, 22), "neck1": (-20, 0, 20), "head": (0, 80, 15),
         "tail0": (100, 0, 25), "tail1": (8, 0, 40), "tail2": (4, 0, 40), "tail3": (0, 0, 35), "tail4": (0, 0, 30),
-        "ear.L": (6, 0, 0), "ear.R": (6, 0, 0), "jaw": (0, 0, 0),
+        "ear.L": (6, 0, 0), "ear.R": (6, 0, 0),
     },
     "lie_crossed": {
-        "pelvis": (0, 40, 0),                                                  # hips rolled; the chest stays square
-        "upperarm.L": (20, 0, 8), "forearm.L": (98, 0, 16), "fpaw.L": (-64, 0, 0),
-        "upperarm.R": (16, 0, -2), "forearm.R": (98, 0, -4), "fpaw.R": (-64, 0, 0),
-        **both("shin", -125), **both("meta", 75), **both("hpaw", -20),
-        "thigh.L": (75, 0, -10), "thigh.R": (60, 0, 75),                     # the bottom thigh flat on the snow
-        "neck0": (-40, 0, -28), "neck1": (-14, 0, -22), "head": (-6, -55, -10),
-        "tail0": (100, 0, -25), "tail1": (8, 0, -40), "tail2": (4, 0, -40), "tail3": (0, 0, -35), "tail4": (0, 0, -30),
+        # front paws crossed (right over left); the hips tilted: the pelvis rolls so the left thigh lies
+        # flat on the snow carrying the back end while the chest stays square; the right leg folds over
+        "_ik": "lie_cross", "_tilt": "L", **both("upperarm", 18), **both("forearm", 98), **both("fpaw", -64),
+        **both("thigh", 85, 0, -12), **both("shin", -125), **both("meta", 75), **both("hpaw", -20),
+        "pelvis": (0, -45, 0), "spine0": (0, -15, 0),
+        "neck0": (-35, 0, -20), "neck1": (-20, 0, -20), "head": (0, -80, -15),
+        "tail0": (100, 0, 25), "tail1": (8, 0, 40), "tail2": (4, 0, 40), "tail3": (0, 0, 35), "tail4": (0, 0, 30),
         "ear.L": (6, 0, 0), "ear.R": (6, 0, 0),
     },
     "sit_straight": {
@@ -191,6 +192,55 @@ def _two_bone(arm, upper, lower, target, hint):
     _aim(arm, lower, T - pb[lower].head)
 
 
+def _tuck_hind(arm, s_, splay=False, reach=0.11):
+    """A dog's back leg folded under it (owner's photos, 15 Dec 2026), sitting or lying on its belly: the
+    hock lies flat on the snow from the heel, a little ahead of the hip, forward to the paw; the knee
+    points forward and out, so the thigh is a disc beside the belly and the leg curls up against the
+    stomach (not folded back like a kneeling person's). Splayed: the leg flops out wide to the side."""
+    mw = arm.matrix_world
+    hip = mw @ arm.pose.bones["thigh." + s_].head
+    sx = 1 if hip.x > 0 else -1
+    if splay:
+        heel, pole = (hip.x * 3.0, hip.y + 0.12, 0.035), (hip.x * 6, hip.y + 0.3, 0.1)
+    else:
+        heel = (hip.x + sx * max(0.035, abs(hip.x) * 0.5), hip.y + reach, 0.035)
+        pole = (hip.x * 2.2, hip.y + 0.6, 0.35)
+    _two_bone(arm, "thigh." + s_, "shin." + s_, heel, Vector(pole) - hip)
+    out = sx * (0.7 if splay else 0.15)
+    _aim(arm, "meta." + s_, (out, 1, 0))
+    _aim(arm, "hpaw." + s_, (out, 1, -0.3))     # toes resting, not turned up (owner, 15 Dec 2026)
+
+
+def _lie_contacts(arm, body, cross):
+    """Lying on the belly: elbows under the shoulders, forearms flat ahead; crossed: the right paw over
+    the left. The back legs tucked against the stomach, or with the hips tilted the bottom thigh flat on
+    the snow and the top leg folded over it."""
+    mw = arm.matrix_world
+    pb = arm.pose.bones
+    _ground(arm, body)
+    shL, shR = mw @ pb["forearm.L"].head, mw @ pb["forearm.R"].head
+    mid = (shL + shR) / 2
+    fl = pb["forearm.L"].length
+    if cross:
+        wrists = {"L": Vector((mid.x + 0.01, shL.y + fl * 0.95, 0.04)), "R": Vector((mid.x + 0.005, shR.y + fl * 0.85, 0.075))}
+    else:
+        wrists = {s_: Vector((sh.x * 0.8, sh.y + fl * 0.95, 0.04)) for s_, sh in (("L", shL), ("R", shR))}
+    for s_, w in wrists.items():
+        _aim(arm, "forearm." + s_, w - (mw @ pb["forearm." + s_].head))
+        _aim(arm, "fpaw." + s_, ((0.15 if s_ == "R" else -0.1) if cross else 0, 1, -0.1))
+    tilt = arm.get("_tilt") or ""
+    for s_ in "LR":
+        if s_ == tilt:                        # the bottom thigh flat on the snow, leg forward along the belly
+            hip = mw @ pb["thigh." + s_].head
+            sx = 1 if hip.x > 0 else -1
+            _two_bone(arm, "thigh." + s_, "shin." + s_, (hip.x + sx * 0.22, hip.y + 0.12, 0.04), Vector((sx, 0.6, 0)))
+            _aim(arm, "meta." + s_, (sx * 0.2, 1, 0))
+            _aim(arm, "hpaw." + s_, (sx * 0.2, 1, -0.2))
+        else:
+            _tuck_hind(arm, s_, reach=0.14)
+    _ground(arm, body)
+
+
 def _sit_contacts(arm, body):
     """Sitting (owner, 15 Dec 2026): the rump on the snow (the point of the buttock pinned there), the
     body at the angle that puts the shoulder joints one front leg above the snow, then each leg solved:
@@ -216,36 +266,47 @@ def _sit_contacts(arm, body):
     for s_ in ("L", "R"):
         sh = mw @ arm.pose.bones["upperarm." + s_].head
         _bake_ik(arm, "forearm." + s_, (sh.x, sh.y + 0.03, 0.065), (sh.x, sh.y - 0.4, 0.3), 2)
-        _flatten(arm, "fpaw." + s_)
-        # back legs (owner's photos, 15 Dec 2026): the hock lies flat on the snow from the heel, a
-        # little ahead of the hip, forward to the paw, which lands behind and outside the front paw; the
-        # knee points forward and out, so the thigh is a round disc beside the body and the legs make a V
-        # from the front. In the tucked-leg sit one leg flops out to the side, heel and paw out wide.
-        hip = mw @ arm.pose.bones["thigh." + s_].head
-        if s_ == splay:
-            heel, pole = (hip.x * 3.0, hip.y + 0.12, 0.035), (hip.x * 6, hip.y + 0.3, 0.1)
-        else:
-            heel, pole = (hip.x * 1.5, hip.y + 0.11, 0.035), (hip.x * 2.2, hip.y + 0.6, 0.35)
-        _two_bone(arm, "thigh." + s_, "shin." + s_, heel, Vector(pole) - hip)
-        out = (1 if hip.x > 0 else -1) * (0.7 if s_ == splay else 0.15)
-        _aim(arm, "meta." + s_, (out, 1, 0))
-        _aim(arm, "hpaw." + s_, (out, 1, -0.05))
+        fp_ = arm.pose.bones["fpaw." + s_]       # toes resting on the snow, not turned up (owner)
+        w_ = fp_.head
+        drop = max(0.0, w_.z - 0.015)
+        _aim(arm, "fpaw." + s_, (0, math.sqrt(max(fp_.length ** 2 - drop ** 2, 1e-6)), -drop))
+        _tuck_hind(arm, s_, splay=(s_ == splay))
 
 
 def _curl_contacts(arm, body):
-    """Fold the back legs forward into the ring (the hocks toward the middle, toward the nose), the
-    upper leg above the lower, so the nose rests at about the top knee."""
+    """The back legs straightened forward under the body, each in its own level plane (the box's side),
+    so the paws bundle with the front paws in front of the belly."""
     mw = arm.matrix_world
     pb = arm.pose.bones
-    pts = [mw @ pb[b].head for b in ("pelvis", "spine1", "spine2", "spine3", "neck0")] + [mw @ pb["head"].tail]
-    cen = sum(pts, Vector()) / len(pts)
-    cen.z = 0
+    cen = sum((mw @ pb[b].head for b in ("pelvis", "spine1", "spine2", "spine3", "neck0")), Vector()) / 5
+    front = (mw @ pb["fpaw.L"].tail + mw @ pb["fpaw.R"].tail) / 2
+    for s_ in "LR":
+        hip = mw @ pb["thigh." + s_].head
+        d = Vector((front.x - hip.x, front.y - hip.y, 0)).normalized()
+        a, b = pb["thigh." + s_].length, pb["shin." + s_].length
+        _two_bone(arm, "thigh." + s_, "shin." + s_, hip + d * 0.88 * (a + b), Vector((cen.x - hip.x, cen.y - hip.y, 0)))
+        _aim(arm, "meta." + s_, d)
+        _aim(arm, "hpaw." + s_, d)
+    # the big bushy tail wraps round so its tip touches the tip of the nose (owner, 15 Dec 2026)
     nose = mw @ pb["head"].tail
-    lo, hi = sorted("LR", key=lambda s_: (mw @ pb["thigh." + s_].head).z)
-    for s_, h in ((lo, 0.05), (hi, 0.16)):
-        tgt = cen + (Vector((nose.x, nose.y, 0)) - cen) * 0.55
-        tgt.z = h
-        _bake_ik(arm, "meta." + s_, tuple(tgt), (nose.x, nose.y, h + 0.1), 3)
+    tails = ("tail0", "tail1", "tail2", "tail3", "tail4")
+    best = None
+    for base in range(40, 125, 8):
+        for bend in range(0, 60, 4):
+            for side in (-20, -10, 0, 10, 20):
+                pb["tail0"].rotation_euler = (math.radians(base), 0, math.radians(side))
+                for t in tails[1:]:
+                    pb[t].rotation_euler = (math.radians(bend), 0, math.radians(side * 0.5))
+                bpy.context.view_layer.update()
+                dist = ((mw @ pb["tail_tip"].tail) - nose).length
+                if best is None or dist < best[0]:
+                    best = (dist, base, bend, side)
+    _, base, bend, side = best
+    pb["tail0"].rotation_euler = (math.radians(base), 0, math.radians(side))
+    for t in tails[1:]:
+        pb[t].rotation_euler = (math.radians(bend), 0, math.radians(side * 0.5))
+    bpy.context.view_layer.update()
+    print("curl: tail tip %.3f m from the nose" % best[0])
     _ground(arm, body)
 
 
@@ -260,10 +321,58 @@ def set_pose(arm, body, spec):
         arm.pose.bones[name].rotation_euler = (math.radians(x), math.radians(y), math.radians(z))
     _ground(arm, body)
     arm["_splay"] = spec.get("_splay") or ""
+    arm["_tilt"] = spec.get("_tilt") or ""
+    if spec.get("_ik") in ("lie", "lie_cross"):
+        _lie_contacts(arm, body, spec["_ik"] == "lie_cross")
     if spec.get("_ik") == "curl":
         _curl_contacts(arm, body)
     if spec.get("_ik") == "sit":
         _sit_contacts(arm, body)
+
+
+def _capture(arm):
+    return {pb.name: (tuple(pb.rotation_euler), tuple(pb.location)) for pb in arm.pose.bones}
+
+
+def _mix(a, b, t=0.5, take=()):
+    """Pose a, with the bones in take copied from pose b and everything else part way (t) toward b."""
+    out = {}
+    for n, (ra, la) in a.items():
+        rb, lb = b[n]
+        if any(n.startswith(x) for x in take):
+            out[n] = (rb, lb)
+        else:
+            out[n] = (tuple(x + (y - x) * t for x, y in zip(ra, rb)), tuple(x + (y - x) * t for x, y in zip(la, lb)))
+    return out
+
+
+def transitions(arm, body, got):
+    """Lying down and getting up (owner, 15 Dec 2026): the butt goes down first and comes up last. Lying
+    down: stand, sit, then drop one shoulder (that front leg folds first), then down onto the belly.
+    Getting up: one front paw at a time pushes the chest up into a sit, then the back end rises."""
+    for pb in arm.pose.bones:
+        pb.rotation_euler = (0, 0, 0)
+        pb.location = (0, 0, 0)
+    _ground(arm, body)
+    stand = _capture(arm)
+    sit, lie = got["sit_straight"], got["lie_straight"]
+    drop = _mix(sit, lie, 0.35, take=("upperarm.L", "forearm.L", "fpaw.L"))
+    drop["root"] = (tuple(a + b for a, b in zip(drop["root"][0], (0, math.radians(-8), 0))), drop["root"][1])
+    one_paw = _mix(lie, sit, 0.45, take=("upperarm.R", "forearm.R", "fpaw.R"))
+    plans = {"lie_down": [(1, stand), (12, sit), (20, drop), (32, lie)],
+             "get_up": [(1, lie), (9, one_paw), (17, sit), (30, stand)]}
+    for name, keys in plans.items():
+        act = bpy.data.actions.new(name)
+        act.use_fake_user = True
+        arm.animation_data.action = act
+        for f, pose in keys:
+            for n, (r, l) in pose.items():
+                pb = arm.pose.bones[n]
+                pb.rotation_euler = r
+                pb.location = l
+                pb.keyframe_insert("rotation_euler", frame=f)
+                pb.keyframe_insert("location", frame=f)
+    arm.animation_data.action = None
 
 
 def main():
@@ -281,8 +390,10 @@ def main():
     only = sys.argv[2:] or list(POSES)
     font = ImageFont.load_default()
     cells = []
+    got = {}
     for name in only:
         set_pose(arm, body, POSES[name])
+        got[name] = _capture(arm)
         act = bpy.data.actions.new("pose_" + name)
         act.use_fake_user = True
         arm.animation_data.action = act
@@ -322,6 +433,26 @@ def main():
             sheet.paste(Image.open(fp).convert("RGB"), (j * 336, i * 322 + 20))
         ImageDraw.Draw(sheet).text((4, i * 322 + 4), name.replace("_", " "), fill=(20, 20, 20), font=font)
     sheet.save(os.path.join(pd, "poses.png"))
+    if "sit_straight" in got and "lie_straight" in got:
+        transitions(arm, body, got)
+        strips = []
+        for name in ("lie_down", "get_up"):
+            arm.animation_data.action = bpy.data.actions[name]
+            cam.data.lens = 35
+            views.look(cam, (1.7, 0.5, 0.6), (0, 0.0, 0.3))
+            for f in (1, 7, 12, 16, 20, 26, 32) if name == "lie_down" else (1, 5, 9, 13, 17, 24, 30):
+                sc.frame_set(f)
+                fp = os.path.join(pd, f"{name}-{f:02d}.png")
+                views.render(sc, fp, 240, 200)
+                strips.append((name, f, fp))
+        tsheet = Image.new("RGB", (7 * 244, 2 * 222), (255, 255, 255))
+        for i, (name, f, fp) in enumerate(strips):
+            r, c = divmod(i, 7)
+            tsheet.paste(Image.open(fp).convert("RGB"), (c * 244, r * 222 + 20))
+            if c == 0:
+                ImageDraw.Draw(tsheet).text((4, r * 222 + 4), name.replace("_", " "), fill=(20, 20, 20), font=font)
+        tsheet.save(os.path.join(pd, "transitions.png"))
+        arm.animation_data.action = None
     if not sys.argv[2:]:
         arm.animation_data.action = bpy.data.actions.get("run")
         bpy.ops.object.select_all(action="DESELECT")
