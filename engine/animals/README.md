@@ -40,6 +40,11 @@ Review images: `art/animals/alaskan_husky/blockout/`.
 
 - Eyes closer together and set where the muzzle meets the skull (at the stop), aimed mostly forward.
 - Ears larger and set a little wider.
-- Mouth built: a lower jaw and chin under the muzzle, and the dark lip line (a thin tube seated on the
-  surface) from under the nose, down the philtrum and back to the mouth corners below the eyes.
-- Close-up of the head: `art/animals/alaskan_husky/blockout/head.png`. 3,944 triangles.
+- Mouth built as two pieces on a hinge (owner): the lower jaw is its own mesh (`<id>_jaw`), its origin
+  at the jaw joint below and behind the eye, parented to the body (bound to the jaw bone with the rig).
+  The tongue rides on the jaw; the gums and the roof of the mouth are mouth-coloured, hidden when closed.
+  The lips are painted dark along the muzzle's lower edge; the philtrum is built from the nose down.
+- The muzzle keeps more detail than the body (a two-step reduction in `meta_mesh(keep=...)`), so the
+  lip edge isn't a few flat faces.
+- Close-up of the head, closed and open 28°: `art/animals/alaskan_husky/blockout/head.png`.
+  3,792 triangles (body and jaw).

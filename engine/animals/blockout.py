@@ -10,7 +10,9 @@ Axes: metres, +Y forward (nose), +Z up, +X the dog's left. Blender's glTF export
 Godot's Y up.
 """
 import json, sys, os, argparse, math
-import bpy
+import bpy, bmesh
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 
@@ -74,9 +76,14 @@ def skeleton(S):
     pt("hock", (hx, cr_y - 0.02 * k, 0.15 * k), (0.032 * k, 0.036 * k), "stifle")
     pt("hpaw", (hx, cr_y - 0.01 * k, 0.03 * k), (0.037 * k, 0.03 * k), "hock")
     pt("htoe", (hx, cr_y + 0.03 * k, 0.025 * k), (0.035 * k, 0.025 * k), "hpaw")
-    # lower jaw and chin under the muzzle, so the mouth has a lip to follow
-    pt("jaw", (0, hy + sk * 1.05, H + 0.035 * k), (0.042 * k, 0.03 * k), "stop")
-    pt("chin", (0, hy + sk * 1.75, H + 0.03 * k), (0.024 * k, 0.018 * k), "jaw")
+    # the lower jaw is its own piece on a hinge (the jaw joint, below and behind the eye), so it can
+    # open for panting, howling and eating; the tongue rides on it
+    J = {"hinge": (0, hy + sk * 0.8, H + 0.045 * k),
+         "P": {"j0": (0, hy + sk * 0.95, H + 0.022 * k), "j1": (0, hy + sk * 1.4, H + 0.018 * k),
+               "chin": (0, hy + sk * 1.85, H + 0.022 * k)},
+         "R": {"j0": (0.04 * k, 0.022 * k), "j1": (0.032 * k, 0.018 * k), "chin": (0.021 * k, 0.015 * k)},
+         "E": [("j0", "j1"), ("j1", "chin")],
+         "tongue": ((0, hy + sk * 1.4, H + 0.035 * k), (0.019 * k, 0.05 * k, 0.006 * k))}
     # built face parts (centre, radius): eyes set a trifle obliquely between stop and skull; nose leather
     F = {"eye": ((0.026 * k, hy + sk * 1.0, H + 0.09 * k), 0.012 * k),
          "nose": ((0, hy + sk * 2.0 + 0.028 * k, H + 0.06 * k), 0.017 * k)}
@@ -84,56 +91,104 @@ def skeleton(S):
     M = [(0, hy + sk * 2.0 + 0.02 * k, H + z * k) for z in (0.048, 0.043, 0.038)]
     M += [(0, hy + sk * (2.0 - 0.9 * t), H + (0.035 - 0.004 * math.sin(math.pi * t) + 0.011 * t) * k) for t in [i / 15 for i in range(16)]]
     F["mouth"] = M
+    F["jaw"] = J
     return P, R, E, F
 
 
 VIS = 0.575   # an isolated metaball ellipsoid shows at 0.575 of its size (threshold 0.6)
 
 
-def build(S, swell=0.80, res=0.008):
-    """Metaball body from the half skeleton (x >= 0): ellipsoids every few cm along each bone,
-    radii interpolated, so joints blend without seams. Converted to a mesh, cut at x = 0 and
-    mirrored (the owner's symmetry step). swell offsets the extra size where balls overlap."""
-    import numpy as np, bmesh
-    bpy.ops.wm.read_factory_settings(use_empty=True)
-    P, R, E, F = skeleton(S)
-    mb = bpy.data.metaballs.new("dog")
+def meta_mesh(P, R, E, ratio, swell=0.80, res=0.008, keep=None, keep_body=5000):
+    """Blended metaball ellipsoids along each bone (radii interpolated), as a decimated mesh.
+    keep (a test on a vertex position) marks a region, such as the muzzle, that keeps more detail:
+    the rest is reduced first to keep_body triangles, then the whole by ratio."""
+    import numpy as np
+    mb = bpy.data.metaballs.new("m")
     mb.resolution = mb.render_resolution = res
-    mo = bpy.data.objects.new("dog_meta", mb)
+    mo = bpy.data.objects.new("m", mb)
     bpy.context.scene.collection.objects.link(mo)
-
-    def ball(c, r):
-        e = mb.elements.new(type="ELLIPSOID")
-        e.co = c
-        e.radius = 1.0
-        e.size_x = r[0] * swell / VIS
-        e.size_z = r[1] * swell / VIS
-        e.size_y = max(r) * swell / VIS
     for a, b in E:
         pa, pb = np.array(P[a]), np.array(P[b])
         ra, rb = np.array(R[a]), np.array(R[b])
         n = max(2, int(np.linalg.norm(pb - pa) / (0.35 * min(ra.min(), rb.min()))) + 1)
         for t in np.linspace(0, 1, n):
-            ball(tuple(pa + (pb - pa) * t), tuple(ra + (rb - ra) * t))
+            r = ra + (rb - ra) * t
+            e = mb.elements.new(type="ELLIPSOID")
+            e.co = tuple(pa + (pb - pa) * t)
+            e.radius = 1.0
+            e.size_x = r[0] * swell / VIS
+            e.size_z = r[1] * swell / VIS
+            e.size_y = max(r) * swell / VIS
     dg = bpy.context.evaluated_depsgraph_get()
-    body = bpy.data.meshes.new_from_object(mo.evaluated_get(dg))
+    raw = bpy.data.meshes.new_from_object(mo.evaluated_get(dg))
     bpy.data.objects.remove(mo)
-    tmp = bpy.data.objects.new("tmp", body)
+    tmp = bpy.data.objects.new("tmp", raw)
     bpy.context.scene.collection.objects.link(tmp)
+    if keep:
+        raw_t = sum(len(p.vertices) - 2 for p in raw.polygons)
+        kept = sum(len(p.vertices) - 2 for p in raw.polygons if keep(p.center))
+        vg = tmp.vertex_groups.new(name="keep")
+        for v in raw.vertices:
+            vg.add([v.index], 1.0 if keep(v.co) else 0.0, "REPLACE")
+        d0 = tmp.modifiers.new("Decimate body", "DECIMATE")
+        d0.ratio = min(1.0, (keep_body + kept) / raw_t)
+        d0.vertex_group = "keep"
+        d0.invert_vertex_group = True
     d = tmp.modifiers.new("Decimate", "DECIMATE")
-    d.ratio = 0.042          # game-sized version of the block-out shape
+    d.ratio = ratio
     dg = bpy.context.evaluated_depsgraph_get()
     me = bpy.data.meshes.new_from_object(tmp.evaluated_get(dg))
     bpy.data.objects.remove(tmp)
+    return me
+
+
+def ellipsoid(bm, c, r, mat, u=10, v=6):
+    ret = bmesh.ops.create_uvsphere(bm, u_segments=u, v_segments=v, radius=1.0)
+    for vt in ret["verts"]:
+        vt.co = (vt.co.x * r[0] + c[0], vt.co.y * r[1] + c[1], vt.co.z * r[2] + c[2])
+    for f in {f for vt in ret["verts"] for f in vt.link_faces}:
+        f.material_index = mat
+
+
+def mirrored(name, me, bm, origin=(0, 0, 0)):
+    """Cut at the centre line, keep x >= 0, and mirror (the owner's symmetry step)."""
+    geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+    bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, 0), plane_no=(1, 0, 0), clear_inner=True)
+    for vt in bm.verts:
+        vt.co -= Vector(origin)
+    bm.to_mesh(me); bm.free()
+    ob = bpy.data.objects.new(name, me)
+    ob.location = origin
+    bpy.context.scene.collection.objects.link(ob)
+    mir = ob.modifiers.new("Mirror", "MIRROR")
+    mir.use_clip = mir.use_mirror_merge = True
+    for f in me.polygons:
+        f.use_smooth = True
+    return ob
+
+
+def build(S):
+    """The body, with built eyes, nose and lip line; and the lower jaw as its own hinged piece."""
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    P, R, E, F = skeleton(S)
+    J = F.pop("jaw")
+    k = S["body"]["withers_height"]["base"] / 0.62
+    stop = P["stop"]
+    me = meta_mesh(P, R, E, 0.32,            # game-sized version; the muzzle keeps more detail
+                   keep=lambda c: c.y > stop[1] - 0.01 * k and stop[2] - 0.065 * k < c.z < stop[2] + 0.01 * k)
     coat = bpy.data.materials.new("coat")
     coat.diffuse_color = (0.55, 0.55, 0.57, 1)
     dark = bpy.data.materials.new("eyes_nose")
     dark.diffuse_color = (0.03, 0.03, 0.03, 1)
-    me.materials.append(coat)
-    me.materials.append(dark)
+    mouth_m = bpy.data.materials.new("mouth")
+    mouth_m.diffuse_color = (0.25, 0.08, 0.09, 1)
+    tongue_m = bpy.data.materials.new("tongue")
+    tongue_m.diffuse_color = (0.85, 0.42, 0.48, 1)
+    lips_m = bpy.data.materials.new("lips")
+    lips_m.diffuse_color = (0.05, 0.04, 0.04, 1)
+    for m in (coat, dark, mouth_m, tongue_m, lips_m):   # slots: 0 coat, 1 eyes/nose, 2 mouth, 3 tongue, 4 lips
+        me.materials.append(m)
     # seat each face part on the head's real surface: cast a ray from in front and to the side
-    from mathutils import Vector
-    from mathutils.bvhtree import BVHTree
     bm = bmesh.new(); bm.from_mesh(me)
     tree = BVHTree.FromBMesh(bm)
     seat = {"eye": (Vector((-0.22, -0.97, 0.0)), 0.5), "nose": (Vector((0, -1, 0)), 0.35)}
@@ -146,11 +201,13 @@ def build(S, swell=0.80, res=0.008):
             F[name] = (tuple(hit + d * r * sink), r)
     for name, (c, r) in F.items():
         sx = (1.0, 1.0, 0.8) if name == "eye" else (1.15, 0.8, 0.8)
-        ret = bmesh.ops.create_uvsphere(bm, u_segments=10, v_segments=6, radius=r)
-        for v in ret["verts"]:
-            v.co = (v.co.x * sx[0] + c[0], v.co.y * sx[1] + c[1], v.co.z * sx[2] + c[2])
-        for f in {f for v in ret["verts"] for f in v.link_faces}:
-            f.material_index = 1
+        ellipsoid(bm, c, [r * q for q in sx], 1)
+    # the roof of the mouth: the muzzle's underside, inside the lip line, is mouth-coloured
+    y0, y1 = J["P"]["j0"][1], mouth[3][1]
+    for f in bm.faces:
+        c = f.calc_center_median()
+        if f.material_index == 0 and y0 < c.y < y1 and f.normal.z < -0.6 and abs(c.x) < 0.022:
+            f.material_index = 2
     # the lip line: a thin dark tube seated half into the surface along the mouth (dogs' lips are dark)
     pts = []
     n_m = len(mouth)
@@ -160,6 +217,12 @@ def build(S, swell=0.80, res=0.008):
         hit = tree.ray_cast(Vector(c) - d * 0.3, d)[0]
         pts.append(hit - d * 0.0015 if hit is not None else Vector(c))
     k = S["body"]["withers_height"]["base"] / 0.62
+    lip = pts[3:]
+    for f in bm.faces:                       # dark lips along the muzzle's lower edge (painted)
+        c = f.calc_center_median()
+        if f.material_index == 0 and min((c - q).length for q in lip) < 0.007 * k:
+            f.material_index = 4
+    pts = pts[:4]                            # the philtrum stays built, from the nose to the lip
     lr = 0.0045 * k
     rings = []
     for i, p in enumerate(pts):
@@ -172,15 +235,18 @@ def build(S, swell=0.80, res=0.008):
         for j in range(4):
             f = bm.faces.new((r0[j], r0[(j + 1) % 4], r1[(j + 1) % 4], r1[j]))
             f.material_index = 1
-    geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
-    bmesh.ops.bisect_plane(bm, geom=geom, plane_co=(0, 0, 0), plane_no=(1, 0, 0), clear_inner=True)
-    bm.to_mesh(me); bm.free()
-    ob = bpy.data.objects.new(S["id"] + "_blockout", me)
-    bpy.context.scene.collection.objects.link(ob)
-    mir = ob.modifiers.new("Mirror", "MIRROR")
-    mir.use_clip = mir.use_mirror_merge = True
-    for f in me.polygons:
-        f.use_smooth = True
+    ob = mirrored(S["id"] + "_blockout", me, bm)
+    # the lower jaw: its own mesh, origin at the hinge, parented to the body (bound to a jaw bone later)
+    jm = meta_mesh(J["P"], J["R"], J["E"], 0.12)
+    for m in (coat, dark, mouth_m, tongue_m, lips_m):
+        jm.materials.append(m)
+    jb = bmesh.new(); jb.from_mesh(jm)
+    for f in jb.faces:                      # gums: the jaw's top faces are mouth-coloured
+        if f.normal.z > 0.35:
+            f.material_index = 2
+    ellipsoid(jb, J["tongue"][0], J["tongue"][1], 3, u=12, v=6)
+    jaw = mirrored(S["id"] + "_jaw", jm, jb, origin=J["hinge"])
+    jaw.parent = ob
     return ob
 
 
@@ -196,11 +262,13 @@ def main():
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.path.join(out, "blockout.blend")))
     bpy.ops.object.select_all(action="DESELECT")
     ob.select_set(True)
+    for c in ob.children:
+        c.select_set(True)
     bpy.context.view_layer.objects.active = ob
     bpy.ops.export_scene.gltf(filepath=os.path.abspath(os.path.join(out, "blockout.glb")),
                               use_selection=True, export_apply=True)
     dg = bpy.context.evaluated_depsgraph_get()
-    tris = sum(len(p.vertices) - 2 for p in ob.evaluated_get(dg).data.polygons)
+    tris = sum(len(p.vertices) - 2 for o in [ob] + list(ob.children) for p in o.evaluated_get(dg).data.polygons)
     print(json.dumps({"subject": a.subject, "triangles": tris, "out": out}))
 
 
