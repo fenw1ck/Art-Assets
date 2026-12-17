@@ -39,3 +39,11 @@ projected from the front onto the model's own texture, a large-iris eye texture,
 from the body (they keep its weights and UVs) with the 2D design's clothes projected onto them (knit
 charts, trims, buttons), skirts and aprons as tubes, kuspuk hems in the shader, hair, beards and hats as big
 simple shapes. Lit with the flattering light. Review: `art/people/cast3d/sheet.png`.
+
+Polish (owner's notes, 17 Dec 2026): the body's texture-seam vertices joined before smoothing (no T seam at
+the crotch); aprons on top; the eyes opened (`open_lids`: the upper lid lifted off the iris, the lower eased
+down; the dark socket shading lifted; the painted lower lid a faint line); ten warm skin tones
+(`concept.SKIN_RANGE`); sweater hems set level (`shell(flat_hem=)`); Carrie's headscarf as drawn (an SDF
+kerchief with vertex-colour dots, set back from the fringe, the bun up through the top); a kuspuk's trim
+split off as `..._trim` so the creator never tints it. Vertex colours are written linear (as Blender renders
+them); the game converts them to sRGB on load (`CastMember.srgb_colours`).

@@ -624,7 +624,8 @@ def draw_head(ctx, P, f, x0, y0, H, paint=False, T=None):
             tx, ty = top[3]
             P.stroke(lambda c, tx=tx, ty=ty: (c.move_to(tx, ty), c.line_to(tx + s * 0.045 * H, ty - 0.035 * H)), "#2a1a16", 0.02)
             P.stroke(lambda c, tx=tx, ty=ty: (c.move_to(tx - s * 0.02 * H, ty - 0.02 * H), c.line_to(tx + s * 0.02 * H, ty - 0.055 * H)), "#2a1a16", 0.016)
-        P.stroke(lambda c, bot=bot: smooth(c, bot, closed=False, t=0.22), shade(rgb(f.skin), 0.8), 0.009)
+        # the lower lid: only a faint line (a dark one rings the eye and reads as tired)
+        P.stroke(lambda c, bot=bot: smooth(c, bot, closed=False, t=0.22), shade(rgb(f.skin), 0.9 if paint else 0.8), 0.006 if paint else 0.009)
         # the lid crease
         P.stroke(lambda c: smooth(c, [T((ex - s * ew * 0.6, ey - eh * 1.12)), T((ex, ey - eh * 1.4)), T((ex + s * ew * 0.75, ey - eh * 1.2))], closed=False), shade(rgb(f.skin), 0.72), 0.012)
         if f.age == "older":

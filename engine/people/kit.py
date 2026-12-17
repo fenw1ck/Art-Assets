@@ -56,6 +56,7 @@ def main():
             K.stylize(arm, [body, eyes, brows], build)
             K.soften(body, arm)
             K.bigger_eyes(body, eyes, brows)
+            K.open_lids(body, eyes)
             L = K.landmarks(body, eyes)
             maps = K.bake_maps(body)
             img = K.paint_skin(body, f, L, maps)

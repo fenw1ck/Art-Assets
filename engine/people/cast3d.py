@@ -160,6 +160,28 @@ def bigger_eyes(body, eyes, brows):
     grow(body, False)
 
 
+LID_LIFT = 0.22          # of the eyeball's radius: the upper lid raised off the iris (heavy lids read as tired)
+LID_DROP = 0.06          # the lower lid, a touch lower
+
+
+def open_lids(body, eyes):
+    """Wide, sweet eyes (owner, 17 Dec 2026): the upper lid lifted off the iris and the lower lid eased
+    down, fading out by the brow and the cheek so they keep their places."""
+    cents = eye_centres(eyes)
+    inv = body.matrix_world.inverted()
+    for v in body.data.vertices:
+        p = body.matrix_world @ v.co
+        for c, r in cents:
+            d = (p - c).length
+            if d > r * 2.0 or p.y > c.y or abs(p.x - c.x) > r * 1.5:
+                continue
+            k = 1.0 if d < r * 1.25 else max(0.0, 1.0 - (d - r * 1.25) / (r * 0.75))
+            k *= max(0.0, 1.0 - max(0.0, abs(p.x - c.x) - r * 0.6) / (r * 0.9))    # less at the corners
+            dz = r * (LID_LIFT if p.z > c.z else -LID_DROP) * k
+            v.co = inv @ (p + Vector((0, 0, dz)))
+            break
+
+
 def lid_box(body, eyes):
     """The eye openings as the model has them: the lid margin, the skin closest round each eyeball in
     front. Returns per eye (centre x, centre z, half width, half height)."""
@@ -475,7 +497,7 @@ def weights(body):
     return out
 
 
-def shell(body, name, keep, inflate, colour, zmin=-1.0, zmax=9.0, cut=None):
+def shell(body, name, keep, inflate, colour, zmin=-1.0, zmax=9.0, cut=None, flat_hem=None):
     """A garment as a copy of the body's skin where keep(weights, position) holds, pushed out by inflate.
     It keeps the body's weights and UVs, so it moves with the rig and takes a texture in the body's layout."""
     import bmesh
@@ -489,14 +511,25 @@ def shell(body, name, keep, inflate, colour, zmin=-1.0, zmax=9.0, cut=None):
     bm.verts.ensure_lookup_table()
     mw = ob.matrix_world
     ok = {}
+    torso = bm.verts.layers.int.new("torso")
+    lo_z = zmin - 0.06 if flat_hem is not None else zmin           # a little extra, cut level below
     for v in bm.verts:
         p = mw @ v.co
-        ok[v] = (zmin <= p.z <= zmax) and keep(W[v.index], p) and not (cut and cut(p))
+        ok[v] = (lo_z <= p.z <= zmax) and keep(W[v.index], p) and not (cut and cut(p))
+        v[torso] = int(sum(x for k, x in W[v.index].items() if k.startswith(("upperarm", "lowerarm", "hand"))) < 0.3)
     # a face stays if most of its corners belong: single stray vertices no longer punch holes
     drop = [f_ for f_ in bm.faces if sum(ok[v] for v in f_.verts) * 2 < len(f_.verts)]
     bmesh.ops.delete(bm, geom=drop, context="FACES")
     bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
     bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=6e-4)    # the texture's seams split vertices: join them, or the shell cracks
+    if flat_hem is not None:
+        # a straight hem: the torso (not the sleeves) cut by a level plane, everything below it dropped
+        inv = mw.inverted()
+        body_faces = [f_ for f_ in bm.faces if all(v[torso] for v in f_.verts)]
+        geom = list({v for f_ in body_faces for v in f_.verts}) + list({e for f_ in body_faces for e in f_.edges}) + body_faces
+        plane = inv @ Vector((0, 0, flat_hem))
+        bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-5, plane_co=plane, plane_no=(0, 0, 1), clear_inner=True)
+        bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
     bm.normal_update()
     # push out along normals averaged with every vertex at the same place (seams in the texture leave
     # duplicates whose own normals differ, which opened slits at the shoulders)
@@ -528,6 +561,27 @@ def shell(body, name, keep, inflate, colour, zmin=-1.0, zmax=9.0, cut=None):
     for poly in ob.data.polygons:
         poly.use_smooth = True
     return ob
+
+
+def cuffs(ob, arm):
+    """Straight cuffs: each sleeve cut across the wrist by a plane square to the forearm (the weight rule
+    left them ragged), everything past it toward the hand dropped."""
+    import bmesh
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    inv = ob.matrix_world.inverted()
+    for side in ("l", "r"):
+        hb, lb = arm.data.bones["hand_" + side], arm.data.bones["lowerarm_" + side]
+        wr = arm.matrix_world @ hb.head_local
+        d = (arm.matrix_world.to_3x3() @ (hb.head_local - lb.head_local)).normalized()
+        cut_at = wr - d * 0.012
+        near = [f_ for f_ in bm.faces if ((ob.matrix_world @ f_.calc_center_median()) - wr).length < 0.13]
+        geom = list({v for f_ in near for v in f_.verts}) + list({e for f_ in near for e in f_.edges}) + near
+        bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-5, plane_co=inv @ cut_at,
+                               plane_no=(inv.to_3x3() @ d).normalized(), clear_outer=True)
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
+    bm.to_mesh(ob.data)
+    bm.free()
 
 
 def has(*names):
@@ -580,7 +634,27 @@ def tube(name, body, z_top, z_bot, flare, colour, ease=0.02, gap=None, bone="pel
     me.materials.append(m)
     for poly in me.polygons:
         poly.use_smooth = True
-    if arm:
+    if arm and bone == "pelvis" and "thigh_l" in arm.data.bones:
+        # skinned: the top rides the pelvis and the lower rings follow the thigh on their side, so a leg
+        # stepping forward carries the skirt instead of going through it (owner, 17 Dec 2026: Bess walking)
+        xl = (arm.matrix_world @ arm.data.bones["thigh_l"].head_local).x
+        gp, gl, gr = (ob.vertex_groups.new(name=n) for n in ("pelvis", "thigh_l", "thigh_r"))
+        for v in me.vertices:
+            t = (z_top - v.co.z) / max(z_top - z_bot, 1e-6)
+            a = 0.65 * min(max(t, 0.0), 1.0) ** 1.2
+            side = min(max(0.5 + 0.8 * v.co.x / (hx * (1 + flare)) * (1 if xl > 0 else -1), 0.0), 1.0)
+            gp.add([v.index], 1.0 - a, "REPLACE")
+            if a > 0:
+                gl.add([v.index], a * side, "REPLACE")
+                gr.add([v.index], a * (1 - side), "REPLACE")
+        ob.parent = arm
+        mod = ob.modifiers.new("rig", "ARMATURE")
+        mod.object = arm
+        bpy.context.view_layer.objects.active = ob
+        for o_ in bpy.data.objects:
+            o_.select_set(o_ == ob)
+        bpy.ops.object.modifier_move_to_index(modifier="rig", index=0)
+    elif arm:
         to_bone(ob, arm, bone)
     return ob
 
@@ -597,7 +671,7 @@ def trim_band(ob, hem_z, height, trim, rick, base):
     bm.to_mesh(me)
     bm.free()
     attr = me.color_attributes.new("Col", "BYTE_COLOR", "CORNER")
-    tb, rk, bs = (np.array(C.rgb(c)) for c in (trim, rick, base))
+    tb, rk, bs = (np.array(linear(c)) for c in (trim, rick, base))     # colour attributes are linear
     for poly in me.polygons:
         for li in poly.loop_indices:
             v = me.vertices[me.loops[li].vertex_index].co
@@ -610,6 +684,26 @@ def trim_band(ob, hem_z, height, trim, rick, base):
     ca = nt.nodes.new("ShaderNodeVertexColor")
     ca.layer_name = "Col"
     nt.links.new(ca.outputs["Color"], nt.nodes["Principled BSDF"].inputs["Base Color"])
+    # the trim band as a piece of its own ("..._trim"): the creator tints the kuspuk, never its trim
+    for o_ in bpy.data.objects:
+        o_.select_set(o_ == ob)
+    bpy.context.view_layer.objects.active = ob
+    for poly in me.polygons:
+        poly.select = sum(me.vertices[i].co.z for i in poly.vertices) / len(poly.vertices) < hem_z + height
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.select_mode(type="FACE")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for poly in me.polygons:
+        poly.select = sum(me.vertices[i].co.z for i in poly.vertices) / len(poly.vertices) < hem_z + height
+    bpy.ops.object.mode_set(mode="EDIT")
+    bpy.ops.mesh.separate(type="SELECTED")
+    bpy.ops.object.mode_set(mode="OBJECT")
+    for o_ in bpy.context.selected_objects:
+        if o_ != ob:
+            o_.name = ob.name + "_trim"
+            o_.data.materials[0] = o_.data.materials[0].copy()       # its own material, untinted
+            return o_
+    return None
 
 
 def figure_canvas(f, L, body, px=1400):
@@ -640,13 +734,15 @@ def figure_canvas(f, L, body, px=1400):
     return rgba, to_px
 
 
-def project_design(ob, f, canvas, to_px, colour, back=True, xmax=0.3, name=None):
+def project_design(ob, f, canvas, to_px, colour, back=True, xmax=0.3, name=None, zclamp=None, rib=None):
     """Paint the garment with the design seen from the front (and its mirror on the back where the garment
     is the same all round), its own colour elsewhere."""
     maps = bake_maps(ob)
     pos, nrm = maps["Position"], maps["Normal"]
     H_, W_ = canvas.shape[:2]
-    u, v = to_px(pos[..., 0], pos[..., 2])
+    # zclamp: never sample the drawing below this height (below its own hem the drawing has the trousers);
+    # the hem's last band of the design (its ribbing) carries straight down to the 3D hem instead
+    u, v = to_px(pos[..., 0], pos[..., 2] if zclamp is None else np.maximum(pos[..., 2], zclamp))
     u = u.astype(np.int32)
     v = v.astype(np.int32)
     ok = (u >= 0) & (u < W_) & (v >= 0) & (v < H_) & (np.abs(pos[..., 0]) < xmax)
@@ -658,6 +754,17 @@ def project_design(ob, f, canvas, to_px, colour, back=True, xmax=0.3, name=None)
     samp[use] = canvas[v[use], u[use]]
     a = samp[..., 3:4]
     col = col * (1 - a) + samp[..., :3] * a
+    if rib is not None:
+        # a knit rib band painted from the 3D position: level all round (projected, it came out ragged)
+        z0, z1 = rib
+        band = (pos[..., 2] < z1) & (np.abs(nrm).sum(-1) > 0.1)
+        ang = np.arctan2(pos[..., 0], -pos[..., 1])
+        stripe = (np.mod(ang * 70.0 / np.pi, 1.0) < 0.3)
+        c0 = np.array(C.rgb(colour), np.float32)
+        rc = np.where(stripe[..., None], c0 * 0.74, c0 * 0.88)
+        edge = np.abs(pos[..., 2] - z1) < 0.0035                     # the band's top line
+        rc = np.where(edge[..., None], c0 * 0.7, rc)
+        col = np.where(band[..., None], rc, col)
     img = bpy.data.images.new((name or ob.name) + "_tex", TEX, TEX)
     img.pixels[:] = np.concatenate([col[::-1], np.ones((TEX, TEX, 1), np.float32)], -1).ravel()
     m = ob.data.materials[0]
@@ -776,10 +883,13 @@ def hair(f, body, L, arm):
         ext = np.array([0.08, 0.08, 0.14 if big else 0.06])
         parts.append(sdf_object("hair", fn, cc - rr - ext, cc + rr + 0.06, 0.0035, col, rough=0.6))
     elif style == "bun":
+        scarf = (f.outfit.get("hat") or {}).get("kind") == "headscarf"
+        # under a headscarf the bun sits up on top, through the knot (as drawn); otherwise high at the back
+        at = np.array([0, rr[1] * 0.15, rr[2] + 0.045]) if scarf else np.array([0, rr[1] * 0.55, rr[2] * 0.95])
         def fn(p):
             d = cap(p, 0.005)
-            return S.smin(d, S.sphere(p, cc + np.array([0, rr[1] * 0.55, rr[2] * 0.95]), 0.045), 0.02)
-        parts.append(sdf_object("hair", fn, lo, hi + np.array([0, 0.05, 0.08]), 0.004, col))
+            return S.smin(d, S.sphere(p, cc + at, 0.045), 0.02)
+        parts.append(sdf_object("hair", fn, lo, hi + np.array([0, 0.05, 0.1]), 0.004, col))
     elif style == "pixie":
         parts.append(sdf_object("hair", lambda p: cap(p, 0.006), lo, hi, 0.004, col))
     elif style == "ponytail":
@@ -859,10 +969,36 @@ def hat(f, body, L, arm):
         visor.rotation_euler = (math.radians(-12), 0, 0)
         badge = prim(bpy.ops.mesh.primitive_uv_sphere_add, "cap_badge", "#d4b24c", radius=0.011, location=(c.x, c.y - r.y * 1.06, top - 0.055))
     elif h["kind"] == "headscarf":
-        # tied over the crown and back of the head, its front edge above the hairline
-        o = prim(bpy.ops.mesh.primitive_uv_sphere_add, "headscarf", h["colour"], radius=1, location=(c.x, c.y + 0.02, c.z + r.z * 0.5))
-        o.scale = (r.x * 1.1, r.y * 1.08, r.z * 0.68)
-        o.rotation_euler = (math.radians(-18), 0, 0)
+        # as drawn: a kerchief over the hair, its front edge back from the hairline so the fringe shows, low at
+        # the nape, the bun up through the top; cream polka dots (vertex colours, so the game has them)
+        import head_sdf as S
+        cc, rr = np.array(c), np.array(r)
+        def fn(p):
+            d = S.ellipsoid(p, cc + np.array([0, 0.004, 0.016]), rr + np.array([0.022, 0.026, 0.024]))
+            edge = (cc[2] + rr[2] * (0.25 - 0.38 * (p[..., 1] - cc[1]) / rr[1])) - p[..., 2]   # > 0 below the edge
+            return S.smax(d, edge, 0.004)
+        o = sdf_object("headscarf", fn, cc - rr - 0.06, cc + rr + 0.06, 0.0035, h["colour"], rough=0.75, sheen=False)
+        me = o.data
+        attr = me.color_attributes.new("Col", "BYTE_COLOR", "CORNER")
+        base, dot = np.array(linear(h["colour"])), np.array(linear(h.get("dots", "#f2e6cf")))
+        g = (1 + 5 ** 0.5) / 2
+        dirs = []
+        for i in range(46):                                  # dots spread evenly over the sphere
+            zz = 1 - 2 * (i + 0.5) / 46
+            rad = (1 - zz * zz) ** 0.5
+            dirs.append((rad * math.cos(2 * math.pi * i / g), rad * math.sin(2 * math.pi * i / g), zz))
+        dirs = np.array(dirs)
+        for poly in me.polygons:
+            for li in poly.loop_indices:
+                q = (np.array(me.vertices[me.loops[li].vertex_index].co) - cc) / rr
+                q /= max(np.linalg.norm(q), 1e-9)
+                on = (dirs @ q).max() > 0.9935
+                attr.data[li].color = (*(dot if on else base), 1.0)
+        nt = me.materials[0].node_tree
+        vc = nt.nodes.new("ShaderNodeVertexColor")
+        vc.layer_name = "Col"
+        nt.links.new(vc.outputs["Color"], nt.nodes["Principled BSDF"].inputs["Base Color"])
+        obs.append(o)
     for o in obs:
         to_bone(o, arm, "Head")
     return obs
@@ -955,20 +1091,50 @@ def dress(f, arm, body, L):
         kind = t.get("kind")
         hem = zf(C.Y["waist"] + 0.1) if kind == "kuspuk" else zf(C.Y["hip"] + 0.05)
         neck_top = L["chin"] - (0.0 if t.get("turtleneck") else 0.06)
-        wrist = lambda w, p: sum(x for k, x in w.items() if k.startswith(("hand", "thumb", "index", "middle", "ring", "pinky"))) < 0.3
-        keep = lambda w, p: has(*trunk)(w, p) and wrist(w, p) and (p.z < neck_top or w.get("neck_01", 0) < 0.2)
-        sh = shell(body, "top", keep, 0.012, t["colour"], zmin=hem)
-        project_design(sh, f, canvas, to_px, t["colour"], back=True, xmax=0.27, name=f.name + "_top")
+        wrist = lambda w, p: sum(x for k, x in w.items() if k.startswith(("hand", "thumb", "index", "middle", "ring", "pinky"))) < (0.3 if kind == "kuspuk" else 0.8)
+        # the hips' sides are weighted to the thighs: a sweater covers them down to its hem (they were holes)
+        keep = lambda w, p: (has(*trunk)(w, p) or (kind != "kuspuk" and p.z > hem - 0.07 and has("thigh")(w, p))) \
+            and wrist(w, p) and (p.z < neck_top or w.get("neck_01", 0) < 0.2)
+        sh = shell(body, "top", keep, 0.012, t["colour"], zmin=hem, flat_hem=None if kind == "kuspuk" else hem)
+        if kind != "kuspuk":
+            cuffs(sh, arm)
+            for v in sh.data.vertices:                     # the hem eased out a little over the hips
+                z = (sh.matrix_world @ v.co).z
+                if z < hem + 0.1:
+                    v.co += v.normal * 0.008 * (1.0 - (z - hem) / 0.1)
+            # the hem moves with the hips only: thigh weight there pulled it into teeth as the legs moved
+            pel = sh.vertex_groups.get("pelvis") or sh.vertex_groups.new(name="pelvis")
+            for v in sh.data.vertices:
+                if (sh.matrix_world @ v.co).z > hem + 0.12:
+                    continue
+                moved = 0.0
+                for g in v.groups:
+                    if sh.vertex_groups[g.group].name.startswith("thigh"):
+                        moved += g.weight
+                        g.weight = 0.0
+                if moved > 0:
+                    pel.add([v.index], moved, "ADD")
+        project_design(sh, f, canvas, to_px, t["colour"], back=True, xmax=0.27, name=f.name + "_top",
+                       zclamp=None if kind == "kuspuk" else hem + 0.08,
+                       rib=None if kind != "sweater" else (hem, hem + 0.07))
         out.append(sh)
         if kind == "kuspuk":
             hem_z = zf(C.Y["crotch"] + 0.55)
-            sk = tube("kuspuk_skirt", body, hem + 0.02, hem_z, 0.22, t["colour"], ease=0.016, arm=arm)
-            trim_band(sk, hem_z, 0.075, t.get("trim", "#d8c39a"), t.get("rickrack", "#f2f0e8"), t["colour"])
+            sk = tube("kuspuk_skirt", body, hem + 0.02, hem_z, 0.22, t["colour"], ease=0.034, arm=arm)   # room over the trousers when moving
+            trim = trim_band(sk, hem_z, 0.075, t.get("trim", "#d8c39a"), t.get("rickrack", "#f2f0e8"), t["colour"])
             out.append(sk)
+            if trim:
+                out.append(trim)
     leg = ("thigh", "calf")
     # the male body weights the crotch partly to the lower spine: include it, or the trousers open in a T
     tr = shell(body, "trousers", lambda w, p: has(*leg, "pelvis", "spine_01")(w, p) and sum(x for k, x in w.items() if k.startswith(("foot", "ball"))) < 0.3,
                0.008, o.get("trousers", "#333333"), zmax=zf(C.Y["waist"]))   # up under the top: no gap
+    if t and t.get("kind") != "kuspuk":
+        # under the sweater the trousers sit close, so their uneven waist never shows through the hem
+        hz = zf(C.Y["hip"] + 0.05)
+        for v in tr.data.vertices:
+            if (tr.matrix_world @ v.co).z > hz - 0.02:
+                v.co -= v.normal * 0.0075
     out.append(tr)
     out += boots(body, arm, o, zf(C.Y["ankle"] - o.get("boot_height", 0.35)))
     for ex in o.get("over", []):
@@ -1017,6 +1183,7 @@ def build(f, build_name=None, export_to=None):
     stylize(arm, meshes, build_name or f.build)
     soften(body, arm)
     bigger_eyes(body, eyes, brows)
+    open_lids(body, eyes)
     L = landmarks(body, eyes)
     maps = bake_maps(body)
     img = paint_skin(body, f, L, maps)
