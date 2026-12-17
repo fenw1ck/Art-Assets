@@ -1,0 +1,140 @@
+{
+  "id": "alpaca",
+  "class": "animal",
+  "name": "Alpaca (huacaya, shorn, fleece left on the legs and topknot)",
+  "scientific_name": "Vicugna pacos",
+  "used_by": [
+    "Balance-RPG: the summer passage's vista (the alpaca that scampers up a slope)"
+  ],
+  "units": "m, kg",
+  "sources": [
+    "https://dimensions.com/element/alpaca-lama-pacos",
+    "https://www.nationalzoo.si.edu/animals/alpaca",
+    "https://www.merckvetmanual.com/multimedia/table/comparison-of-llamas-and-alpacas",
+    "https://en.wikipedia.org/wiki/Alpaca",
+    "owner's reference photos, 16 Dec 2026 (stock images, not kept): a shorn tan-brown body, a long upright neck, a small head under a fluffy topknot, short spear ears, legs left fluffy, a puff of a tail"
+  ],
+  "notes": "Shares the ungulate skeleton with the moose (one rig for both, owner 16 Dec 2026). [est] values are block-out estimates to check against the photos.",
+  "body": {
+    "withers_height": {
+      "range": [
+        0.81,
+        0.99
+      ],
+      "base": 0.9,
+      "source": "dimensions.com, Wikipedia (81-99 cm)"
+    },
+    "overall_height": {
+      "range": [
+        0.99,
+        1.17
+      ],
+      "base": 1.5,
+      "note": "dimensions.com gives 99-117 cm overall; with the neck carried upright the head top stands about 1.5 m [est, from the photos]"
+    },
+    "weight_kg": {
+      "range": [
+        48,
+        84
+      ],
+      "base": 65,
+      "source": "a-z-animals, Merck (60-80)"
+    },
+    "body_length_to_height": {
+      "base": 1.0,
+      "note": "point of shoulder to buttock about the withers height [est]"
+    },
+    "chest_depth_to_height": {
+      "base": 0.4,
+      "note": "[est]"
+    },
+    "girth": {
+      "base": 0.13,
+      "note": "half-width of the trunk, shorn [est]"
+    }
+  },
+  "neck": {
+    "length": {
+      "base": 0.62,
+      "note": "[est] long, carried near upright"
+    },
+    "angle_deg": {
+      "base": 72
+    },
+    "radius": {
+      "base": 0.075
+    }
+  },
+  "head": {
+    "length": {
+      "base": 0.26,
+      "note": "short and blunt (a-z-animals: shorter, blunter than a llama's)"
+    },
+    "droop_deg": {
+      "base": 10
+    },
+    "ear_length": {
+      "base": 0.13,
+      "note": "short, spear-shaped"
+    }
+  },
+  "legs": {
+    "radius": {
+      "base": 0.07,
+      "note": "fleece left on: thick to the fetlock (owner's photos)"
+    },
+    "hoof": {
+      "base": 0.045
+    }
+  },
+  "tail": {
+    "length": {
+      "base": 0.18,
+      "source": "Smithsonian (15-22 cm)"
+    },
+    "puff": {
+      "base": 0.07
+    }
+  },
+  "parts": {
+    "topknot": {
+      "base": 0.11
+    },
+    "hump": {
+      "base": 0.0
+    },
+    "bell": {
+      "base": 0.0
+    },
+    "antlers": {
+      "base": 0.0
+    }
+  },
+  "colours": {
+    "body": [
+      0.65,
+      0.42,
+      0.24
+    ],
+    "fleece": [
+      0.73,
+      0.5,
+      0.3
+    ],
+    "lower_leg": [
+      0.73,
+      0.5,
+      0.3
+    ],
+    "muzzle": [
+      0.28,
+      0.18,
+      0.12
+    ],
+    "hoof": [
+      0.18,
+      0.13,
+      0.1
+    ]
+  }
+}
