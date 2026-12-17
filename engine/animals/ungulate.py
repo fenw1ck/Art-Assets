@@ -438,23 +438,28 @@ def animate(arm, S):
 
     H = v(S, "body", "withers_height")
 
-    def lie_down(t):   # the moose drops onto its wrists (carpal joints) first, then folds its hind end down
-        a = min(1.0, t / 0.45)
-        b = max(0.0, (t - 0.45) / 0.55)
+    def lie_down(t):
+        """The owner's video (16 Dec 2026, a cow moose lying down by her calf): walking on with her head low,
+        she folds onto her front knees (wrists) while her hind end is still up, then the hind end drops
+        quickly, she settles a little onto one side with her legs tucked, and lifts her head once down."""
+        a = min(1.0, t / 0.5)
+        b = max(0.0, (t - 0.5) / 0.35)
+        c = max(0.0, min(1.0, (t - 0.8) / 0.2))
         ease = lambda x: x * x * (3 - 2 * x)
-        a, b = ease(a), ease(b)
+        a, b, c = ease(a), ease(min(1.0, b)), ease(c)
         for sd in ("_L", "_R"):
             pose("Upperarm" + sd, -0.35 * a)
             pose("Forearm" + sd, -1.25 * a)          # the knee forward and down onto the ground
             pose("Cannon" + sd, 2.7 * a)             # the cannon folded flat behind it
             pose("Pastern" + sd, 0.6 * a)
-            pose("Thigh" + sd, 0.75 * b)
-            pose("Gaskin" + sd, 1.9 * b)
-            pose("Hindcannon" + sd, -2.4 * b)
-            pose("Hindpastern" + sd, 0.9 * b)
-        pose("Hips", -0.38 * a * (1 - b))            # nose down while kneeling, level once down
+            pose("Thigh" + sd, 0.9 * b)              # the stifle forward under the belly
+            pose("Gaskin" + sd, -2.0 * b)            # folded hard at the stifle: the hock back and low
+            pose("Hindcannon" + sd, 2.3 * b)         # the cannon tucked forward along the ground
+            pose("Hindpastern" + sd, 0.5 * b)
+        pose("Hips", -0.38 * a * (1 - b), 0.12 * c)  # nose down while kneeling; level, then a little onto one side
         drop(H * (0.26 * a + 0.24 * b))
-        pose("Neck0", -0.2 * b)
+        pose("Neck0", 0.45 * a * (1 - b) - 0.35 * c)  # head low on the way down, up once she is lying
+        pose("Head", 0.2 * a * (1 - b) - 0.1 * c)
 
     def lying(t):
         lie_down(1.0)
