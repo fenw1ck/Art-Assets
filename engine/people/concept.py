@@ -252,14 +252,15 @@ def bust(f, P, s, x0, y0):
     pass
 
 
-def draw_figure(ctx, f, x0, y0, H, show="body"):
+def draw_figure(ctx, f, x0, y0, H, show="body", head=True):
     """Draw figure f with the crown at (x0, y0) and head height H px."""
     P = Pen(ctx, H)
     T = lambda p: (x0 + p[0] * H, y0 + p[1] * H)
     skin = f.skin
     o = f.outfit
     # hair that falls behind the body
-    draw_hair(ctx, P, f, x0, y0, H, layer="back")
+    if head:
+        draw_hair(ctx, P, f, x0, y0, H, layer="back")
     # legs and feet
     trousers = o.get("trousers")
     for leg in f.legs():
@@ -333,6 +334,8 @@ def draw_figure(ctx, f, x0, y0, H, show="body"):
     # garments worn over the arms (an apron, overalls' bib) and the outer coat
     for extra in o.get("over", []):
         draw_over(ctx, P, f, T, H, extra)
+    if not head:
+        return
     draw_head(ctx, P, f, x0, y0, H)
     draw_hair(ctx, P, f, x0, y0, H, layer="front")
     if o.get("hat"):
@@ -541,17 +544,20 @@ def head_outline(f):
             (0.0, 1.0), (-(cw + 0.03), jy + 0.08), (-jw, jy - 0.1), (-w * 0.99, 0.55), (-w, 0.32), (-w * 0.74, 0.07)]
 
 
-def draw_head(ctx, P, f, x0, y0, H):
-    T = lambda p: (x0 + p[0] * H, y0 + p[1] * H)
+def draw_head(ctx, P, f, x0, y0, H, paint=False, T=None):
+    """paint: only what is painted onto a 3D face's texture (lids, lashes, brows, nose, lips, blush, freckles);
+    the head's shape, ears and eyeballs are the model's own. T may map design units to the canvas."""
+    T = T or (lambda p: (x0 + p[0] * H, y0 + p[1] * H))
     m = f.sex == "m"
     w, jw, jy, cw = head_dims(f)
     head = head_outline(f)
     # ears
-    for s in (1, -1):
+    for s in ((1, -1) if not paint else ()):
         ear = [(s * (w - 0.03), 0.47), (s * (w + 0.06), 0.45), (s * (w + 0.075), 0.58), (s * (w + 0.03), 0.71), (s * (w - 0.04), 0.69)]
         P.part(lambda c, ear=ear: smooth(c, [T(p) for p in ear], t=0.45), f.skin, shadow=0.06)
         P.stroke(lambda c, s=s: smooth(c, [T((s * (w + 0.015), 0.51)), T((s * (w + 0.045), 0.57)), T((s * (w + 0.015), 0.64))], closed=False), shade(rgb(f.skin), 0.78), 0.016)
-    P.part(lambda c: smooth(c, [T(p) for p in head], t=0.48), f.skin, shadow=0.1, shadow_k=0.86)
+    if not paint:
+        P.part(lambda c: smooth(c, [T(p) for p in head], t=0.48), f.skin, shadow=0.1, shadow_k=0.86)
     # soft forms: under the cheekbone, the jaw, blush
     P.soft(*T((0.24, 0.68)), 0.1 * H, 0.06 * H, "#e07a6a", 0.28 if not m else 0.14)
     P.soft(*T((-0.24, 0.68)), 0.1 * H, 0.06 * H, "#e07a6a", 0.28 if not m else 0.14)
@@ -579,10 +585,15 @@ def draw_head(ctx, P, f, x0, y0, H):
         bot = [oc, l1, l2, ic]
         def eye_shape(c, ic=ic, u1=u1, u2=u2, oc=oc, l1=l1, l2=l2):
             smooth(c, [ic, u1, u2, oc, l1, l2], t=0.22)
-        P.fill(eye_shape, "#fbf8f2")
+        if not paint:
+            P.fill(eye_shape, "#fbf8f2")
         ctx.save()
         eye_shape(ctx)
         ctx.clip()
+        if paint:
+            ctx.new_path()
+            ctx.rectangle(0, 0, 0, 0)
+            ctx.clip()
         ir = 0.062 if not m else 0.056
         ix, iy = ex + s * 0.004, ey + 0.004
         g = cairo.RadialGradient(*T((ix, iy + 0.02)), 0, *T((ix, iy)), ir * H)
@@ -600,8 +611,9 @@ def draw_head(ctx, P, f, x0, y0, H):
         ctx.rectangle(*T((ex - 0.2, ey - 0.2)), 0.4 * H, (0.2 - eh * 0.45) * H)
         ctx.fill()
         ctx.restore()
-        P.fill(lambda c, ix=ix, iy=iy: c.arc(*T((ix - 0.022, iy - 0.024)), 0.019 * H, 0, math.tau), "#ffffff")
-        P.fill(lambda c, ix=ix, iy=iy: c.arc(*T((ix + 0.02, iy + 0.022)), 0.009 * H, 0, math.tau), "#ffffff", 0.85)
+        if not paint:
+            P.fill(lambda c, ix=ix, iy=iy: c.arc(*T((ix - 0.022, iy - 0.024)), 0.019 * H, 0, math.tau), "#ffffff")
+            P.fill(lambda c, ix=ix, iy=iy: c.arc(*T((ix + 0.02, iy + 0.022)), 0.009 * H, 0, math.tau), "#ffffff", 0.85)
         # lash line: heavy on the upper lid, flicked out at the corner for lashes
         lw = 0.03 if not m else 0.024
         P.stroke(lambda c, top=top: smooth(c, top, closed=False, t=0.22), "#2a1a16", lw)
@@ -658,7 +670,7 @@ def draw_head(ctx, P, f, x0, y0, H):
     for s in (1, -1):
         P.stroke(lambda c, s=s: (c.move_to(*T((s * mw * 0.92, my + 0.004))), c.line_to(*T((s * mw * 1.05, my - 0.012)))), "#6a3a30", 0.01)
     P.stroke(lambda c: smooth(c, [T((-0.035, my + 0.085)), T((0.0, my + 0.095)), T((0.035, my + 0.085))], closed=False), shade(rgb(f.skin), 0.85), 0.012)
-    if f.beard:
+    if f.beard and not paint:
         draw_beard(ctx, P, f, T, H, w, jw, jy, cw)
 
 
@@ -943,36 +955,11 @@ def sheet(path, figures, H=110, cols=None, label=True, crop=None, bg="#efe9df"):
 GOOD_ROAD_KNIT = {"G": "#e9e2cf", "B": "#e9e2cf", "W": "#e9e2cf", "M": "#efe7d4", "A": "#efe7d4", "S": "#e9e2cf"}
 
 
-def main():
-    os.makedirs(OUT, exist_ok=True)
-    base = {"base": "#8a8f98", "boots": "#5b5f66", "boot_height": 0.15}
-    bodies = []
-    for sex, word in (("f", "Female"), ("m", "Male")):
-        for build in ("thin", "medium", "large"):
-            bodies.append(Figure(sex, build, skin={"thin": "fair", "medium": "olive", "large": "brown"}[build],
-                                 hair="bun" if sex == "f" else "pixie", hair_col="espresso", outfit=dict(base),
-                                 name="%s, %s" % (word, build), chin="round" if sex == "f" else "square"))
-    sheet(os.path.join(OUT, "bodies.png"), bodies, H=110)
-
-    heads = [
-        Figure("f", skin="fair", hair="braid", hair_col="auburn", eyes="green", freckles=True, name="Braided", note="heart face, freckles", chin="v"),
-        Figure("f", skin="deep", hair="curly", hair_col="black", eyes="dark", lips="#9e4b45", name="Curly", note="round face", face="round"),
-        Figure("f", skin="porcelain", hair="straight", hair_col="blond", eyes="blue", name="Straight", note="oval face"),
-        Figure("f", skin="tan", hair="pixie", hair_col="copper", eyes="hazel", name="Pixie", note="V chin", chin="v"),
-        Figure("f", skin="olive", hair="bun", hair_col="espresso", eyes="brown", name="Bun", note="soft square jaw", chin="square"),
-        Figure("f", skin="warm", hair="ponytail", hair_col="brown", eyes="amber", name="Ponytail", note="round chin"),
-        Figure("m", skin="brown", hair="spiked", hair_col="black", eyes="brown", name="Spiked", note="square jaw", chin="square"),
-        Figure("m", skin="fair", hair="straight", hair_col="platinum", eyes="grey", name="Straight (m)", note="long face", face="long", chin="v"),
-        Figure("m", skin="olive", hair="curly", hair_col="espresso", eyes="green", name="Curly (m)", note="round jaw"),
-        Figure("m", skin="warm", hair="pixie", hair_col="copper", eyes="blue", name="Cropped", note="square jaw", chin="square", freckles=True),
-    ]
-    for h in heads:
-        h.outfit = {"top": {"kind": "blouse", "colour": "#7d8c9c"}}
-    sheet(os.path.join(OUT, "heads.png"), heads, H=150, cols=5, crop=2.3)
-
+def cast_figures():
+    """The main quest people as designed (Lee, Bud, Ida, Carrie, Ken, Bess)."""
     tree = {"rows": stack(BORDER, TREE_OF_LIFE, BORDER), "colours": GOOD_ROAD_KNIT, "top": Y["shoulder"] + 0.06, "bottom": Y["waist"] - 0.05}
     moose = {"rows": stack(BORDER, MOOSE, BORDER), "colours": GOOD_ROAD_KNIT, "top": Y["armpit"] - 0.05, "bottom": Y["waist"] + 0.25}
-    cast = [
+    return [
         Figure("m", "medium", skin="fair", hair="pixie", hair_col="saltpepper", eyes="grey", chin="square", age="older",
                beard="saltpepper", brows=1.3, name="Lee Starbeard", note="Good Road captain",
                outfit={"top": {"kind": "sweater", "colour": "#2f4560", "turtleneck": True, "ribs": True, "chart": moose},
@@ -1000,6 +987,36 @@ def main():
                outfit={"top": {"kind": "kuspuk", "colour": "#8e2a2a", "trim": "#efe4cc", "rickrack": "#2f5d8a"},
                        "trousers": "#2f3540", "boots": "#4a3426", "boot_height": 0.5}),
     ]
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    base = {"base": "#8a8f98", "boots": "#5b5f66", "boot_height": 0.15}
+    bodies = []
+    for sex, word in (("f", "Female"), ("m", "Male")):
+        for build in ("thin", "medium", "large"):
+            bodies.append(Figure(sex, build, skin={"thin": "fair", "medium": "olive", "large": "brown"}[build],
+                                 hair="bun" if sex == "f" else "pixie", hair_col="espresso", outfit=dict(base),
+                                 name="%s, %s" % (word, build), chin="round" if sex == "f" else "square"))
+    sheet(os.path.join(OUT, "bodies.png"), bodies, H=110)
+
+    heads = [
+        Figure("f", skin="fair", hair="braid", hair_col="auburn", eyes="green", freckles=True, name="Braided", note="heart face, freckles", chin="v"),
+        Figure("f", skin="deep", hair="curly", hair_col="black", eyes="dark", lips="#9e4b45", name="Curly", note="round face", face="round"),
+        Figure("f", skin="porcelain", hair="straight", hair_col="blond", eyes="blue", name="Straight", note="oval face"),
+        Figure("f", skin="tan", hair="pixie", hair_col="copper", eyes="hazel", name="Pixie", note="V chin", chin="v"),
+        Figure("f", skin="olive", hair="bun", hair_col="espresso", eyes="brown", name="Bun", note="soft square jaw", chin="square"),
+        Figure("f", skin="warm", hair="ponytail", hair_col="brown", eyes="amber", name="Ponytail", note="round chin"),
+        Figure("m", skin="brown", hair="spiked", hair_col="black", eyes="brown", name="Spiked", note="square jaw", chin="square"),
+        Figure("m", skin="fair", hair="straight", hair_col="platinum", eyes="grey", name="Straight (m)", note="long face", face="long", chin="v"),
+        Figure("m", skin="olive", hair="curly", hair_col="espresso", eyes="green", name="Curly (m)", note="round jaw"),
+        Figure("m", skin="warm", hair="pixie", hair_col="copper", eyes="blue", name="Cropped", note="square jaw", chin="square", freckles=True),
+    ]
+    for h in heads:
+        h.outfit = {"top": {"kind": "blouse", "colour": "#7d8c9c"}}
+    sheet(os.path.join(OUT, "heads.png"), heads, H=150, cols=5, crop=2.3)
+
+    cast = cast_figures()
     sheet(os.path.join(OUT, "main_cast.png"), cast, H=110)
     sheet(os.path.join(OUT, "main_cast_faces.png"), cast, H=170, crop=2.2)
     chart_sheet(os.path.join(OUT, "knit_charts.png"), [

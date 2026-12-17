@@ -1,0 +1,936 @@
+"""The cast in 3D from the approved 2D designs (owner, 16 Dec 2026).
+
+Each person starts from Quaternius's CC0 base body (engine/references/people/universal-base-characters),
+reshaped to the design's build with the larger stylized head, and the design is mapped onto it: the face
+the 2D drawing paints (lash lines, lids, brows, nose, lips, blush, freckles) is projected from the front
+onto the model's own texture, the eyes get the design's large iris, the skin its colour. Lit with the
+flattering light (Balance-RPG docs/characters.md): a warm key from the front and to one side about 40
+degrees up, a cool soft fill from the sky, a rim light from behind.
+
+    python3.11 engine/people/cast3d.py            # engine/out/cast3d/*.png, *.glb
+"""
+import math
+import os
+import sys
+
+import bpy
+import numpy as np
+from mathutils import Matrix, Vector
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import cairocffi as cairo  # noqa: E402
+import concept as C  # noqa: E402
+
+REF = os.path.join(HERE, "..", "references", "people", "universal-base-characters")
+OUT = os.path.join(HERE, "..", "out", "cast3d")
+TEX = 2048
+HEAD_SCALE = 1.22
+
+BUILD_SCALE = {   # sideways scale of the trunk and limbs per build (the base bodies are "medium" heroes)
+    "thin": dict(trunk=0.9, hips=0.95, limb=0.86),
+    "medium": dict(trunk=1.0, hips=1.0, limb=0.96),
+    "large": dict(trunk=1.28, hips=1.25, limb=1.22),
+}
+
+
+def linear(c):
+    c = C.rgb(c) if isinstance(c, str) else c
+    return tuple(((x + 0.055) / 1.055) ** 2.4 if x > 0.04045 else x / 12.92 for x in c)
+
+
+def load(sex):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    name = "Superhero_Female_FullBody" if sex == "f" else "Superhero_Male_FullBody"
+    bpy.ops.import_scene.gltf(filepath=os.path.join(REF, name + ".gltf"))
+    for o in list(bpy.data.objects):
+        if o.name.startswith("Icosphere"):
+            bpy.data.objects.remove(o)
+    arm = next(o for o in bpy.data.objects if o.type == "ARMATURE")
+    body = next(o for o in bpy.data.objects if o.type == "MESH" and o.name.lower().startswith("superhero"))
+    eyes = next(o for o in bpy.data.objects if o.name.startswith("Eyes"))
+    brows = next(o for o in bpy.data.objects if o.name.startswith("Eyebrows"))
+    return arm, body, eyes, brows
+
+
+def _apply_pose(arm, meshes):
+    """Make the current pose the rest pose, the meshes following."""
+    for m in meshes:
+        bpy.context.view_layer.objects.active = m
+        for o in bpy.data.objects:
+            o.select_set(o == m)
+        mod = next(md for md in m.modifiers if md.type == "ARMATURE")
+        name = mod.name
+        bpy.ops.object.modifier_apply(modifier=name)
+        nm = m.modifiers.new("Armature", "ARMATURE")
+        nm.object = arm
+    bpy.context.view_layer.objects.active = arm
+    for o in bpy.data.objects:
+        o.select_set(o == arm)
+    bpy.ops.object.mode_set(mode="POSE")
+    bpy.ops.pose.select_all(action="SELECT")
+    bpy.ops.pose.armature_apply()
+    bpy.ops.object.mode_set(mode="OBJECT")
+
+
+def stylize(arm, meshes, build):
+    """The design's proportions: a larger head; the build's width in trunk and limbs (lengths kept)."""
+    k = BUILD_SCALE[build]
+    for b in arm.data.bones:
+        b.inherit_scale = "NONE"
+    side = lambda s: (s, 1.0, s)
+    pb = arm.pose.bones
+    pb["Head"].scale = (HEAD_SCALE,) * 3
+    pb["neck_01"].scale = side(1.0 + (k["trunk"] - 1) * 0.6)
+    for n in ("spine_01", "spine_02", "spine_03"):
+        pb[n].scale = side(k["trunk"])
+    pb["pelvis"].scale = side(k["hips"])
+    for s in ("l", "r"):
+        for n in ("upperarm", "lowerarm"):
+            pb["%s_%s" % (n, s)].scale = side(k["limb"])
+        for n in ("thigh", "calf"):
+            pb["%s_%s" % (n, s)].scale = side(k["limb"] * (1.04 if build == "large" else 1.0))
+    bpy.context.view_layer.update()
+    _apply_pose(arm, meshes)
+    for b in arm.data.bones:
+        b.inherit_scale = "FULL"
+
+
+def soften(body, arm):
+    """Soften the heroes' muscle (the designs have soft, simple forms): smooth the trunk and limbs, not the
+    face, hands or feet."""
+    vg = body.vertex_groups.new(name="soften")
+    keep = ("spine", "pelvis", "clavicle", "upperarm", "lowerarm", "thigh", "calf")
+    names = {g.index: g.name for g in body.vertex_groups}
+    for v in body.data.vertices:
+        w = sum(g.weight for g in v.groups if names.get(g.group, "").startswith(keep))
+        if w > 0.05:
+            vg.add([v.index], min(1.0, w), "REPLACE")
+    sm = body.modifiers.new("soften", "SMOOTH")
+    sm.factor = 0.6
+    sm.iterations = 6
+    sm.vertex_group = "soften"
+    bpy.context.view_layer.objects.active = body
+    for o in bpy.data.objects:
+        o.select_set(o == body)
+    # the smooth must come before the armature in the stack, then be applied
+    bpy.ops.object.modifier_move_to_index(modifier="soften", index=0)
+    bpy.ops.object.modifier_apply(modifier="soften")
+
+
+def eye_centres(eyes):
+    ev = [eyes.matrix_world @ v.co for v in eyes.data.vertices]
+    out = []
+    for side in (-1, 1):
+        vs = [v for v in ev if v.x * side > 0]
+        c = sum(vs, Vector()) / len(vs)
+        r = (max(v.x for v in vs) - min(v.x for v in vs)) / 2
+        out.append((c, r))
+    return out
+
+
+EYE_SCALE = 1.32
+
+
+def bigger_eyes(body, eyes, brows):
+    """The designs' big eyes: the eyeballs and the lids round them grow about each eye's centre, fading
+    out so the brow, cheek and nose keep their places."""
+    cents = eye_centres(eyes)
+    def grow(ob, full):
+        for v in ob.data.vertices:
+            p = ob.matrix_world @ v.co
+            for c, r in cents:
+                d = (p - c).length
+                k = 1.0 if full else max(0.0, 1.0 - max(0.0, d - r * 1.1) / (r * 1.3))
+                if k > 0 and (full is False or (p.x - c.x) * c.x >= -r * 1.5):
+                    if full and abs(p.x - c.x) > r * 1.6:
+                        continue
+                    np_ = c + (p - c) * (1 + (EYE_SCALE - 1) * k)
+                    v.co = ob.matrix_world.inverted() @ np_
+                    break
+    grow(eyes, True)
+    grow(body, False)
+
+
+def lid_box(body, eyes):
+    """The eye openings as the model has them: the lid margin, the skin closest round each eyeball in
+    front. Returns per eye (centre x, centre z, half width, half height)."""
+    bv = [body.matrix_world @ v.co for v in body.data.vertices]
+    out = []
+    for c, r in eye_centres(eyes):
+        ring = [p for p in bv if r * 0.8 < (p - c).length < r * 1.2 and p.y < c.y - r * 0.35]
+        xs = [p.x for p in ring]
+        zs = [p.z for p in ring]
+        # the opening's corners are the ring's ends across; its height from the points near the middle
+        mid = [p for p in ring if abs(p.x - c.x) < r * 0.3]
+        up = max((p.z for p in mid), default=c.z + r * 0.5)
+        lo = min((p.z for p in mid), default=c.z - r * 0.5)
+        out.append(((min(xs) + max(xs)) / 2, (up + lo) / 2, (max(xs) - min(xs)) / 2, (up - lo) / 2))
+    return out
+
+
+def landmarks(body, eyes):
+    """Where the face's features are on the model (world, the face towards -y)."""
+    ev = [eyes.matrix_world @ v.co for v in eyes.data.vertices]
+    right = [v for v in ev if v.x < 0]
+    left = [v for v in ev if v.x > 0]
+    cr = sum(right, Vector()) / len(right)
+    cl = sum(left, Vector()) / len(left)
+    er = (max(v.x for v in right) - min(v.x for v in right)) / 2
+    bv = [body.matrix_world @ v.co for v in body.data.vertices]
+    face = [v for v in bv if abs(v.x) < 0.006 and v.y < cr.y + 0.02 and cr.z - 0.17 < v.z < cr.z + 0.05]
+    nose = min(face, key=lambda v: v.y)
+    chin = min((v for v in face if v.y < nose.y + 0.05), key=lambda v: v.z)
+    top = max(v.z for v in bv)
+    mouth = nose.z - 0.42 * (nose.z - chin.z)
+    box = lid_box(body, eyes)
+    return dict(eye_x=(cl.x - cr.x) / 2, eye_z=(cl.z + cr.z) / 2, eye_y=min(cr.y, cl.y), eye_r=er, nose=nose.z,
+                mouth=mouth, chin=chin.z, top=top, lids=box)
+
+
+def bake_maps(body):
+    """The world position and normal of every texel of the body's texture (Cycles bake)."""
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    sc.cycles.samples = 1
+    sc.cycles.device = "CPU"
+    out = {}
+    uv = body.data.uv_layers[0].name
+    body.data.uv_layers.active = body.data.uv_layers[0]
+    for kind in ("Position", "Normal"):
+        img = bpy.data.images.new("bake_" + kind, TEX, TEX, float_buffer=True)
+        mat = bpy.data.materials.new("bake")
+        mat.use_nodes = True
+        nt = mat.node_tree
+        nt.nodes.clear()
+        geo = nt.nodes.new("ShaderNodeNewGeometry")
+        em = nt.nodes.new("ShaderNodeEmission")
+        o = nt.nodes.new("ShaderNodeOutputMaterial")
+        nt.links.new(geo.outputs[kind], em.inputs["Color"])
+        nt.links.new(em.outputs[0], o.inputs["Surface"])
+        tn = nt.nodes.new("ShaderNodeTexImage")
+        tn.image = img
+        nt.nodes.active = tn
+        old = list(body.data.materials)
+        body.data.materials.clear()
+        body.data.materials.append(mat)
+        for o_ in bpy.data.objects:
+            o_.select_set(o_ == body)
+        bpy.context.view_layer.objects.active = body
+        sc.render.bake.margin = 8
+        bpy.ops.object.bake(type="EMIT", uv_layer=uv)
+        out[kind] = np.array(img.pixels[:], dtype=np.float32).reshape(TEX, TEX, 4)[::-1, :, :3]
+        body.data.materials.clear()
+        for m in old:
+            body.data.materials.append(m)
+    return out
+
+
+def face_canvas(f, L, px=1024, span=0.2):
+    """The design's painted face features drawn in the model's front view: x across, z up, centred on the
+    eyes. Returns the RGBA canvas and its mapping."""
+    s = cairo.ImageSurface(cairo.FORMAT_ARGB32, px, px)
+    c = cairo.Context(s)
+    m_per_px = span / px
+    cx, cz = 0.0, L["eye_z"] - 0.02
+    def to_px(x, z):
+        return (px / 2 + (x - cx) / m_per_px, px / 2 - (z - cz) / m_per_px)
+    ox = sum(abs(b[0]) for b in L["lids"]) / 2               # the openings' centres, half widths and heights
+    oz = sum(b[1] for b in L["lids"]) / 2
+    hw = sum(b[2] for b in L["lids"]) / 2
+    hh = sum(b[3] for b in L["lids"]) / 2
+    sx = ox / 0.17                                          # metres per design unit across
+    sz = (oz - L["mouth"]) / (0.845 - 0.56)                 # and down
+    ew, eh = (0.118, 0.085) if f.sex == "f" else (0.11, 0.07)
+    kx, kz = hw / (ew * sx), hh / (eh * 0.75 * sz)          # the drawn eye fitted to the opening
+    def T(p):
+        x, y = p
+        for ex in (-0.17, 0.17):
+            dx, dy = x - ex, y - 0.56
+            w = max(0.0, 1.0 - max(abs(dx) / 0.2, abs(dy) / 0.11)) if abs(dy) < 0.11 else 0.0
+            if w > 0:
+                w = min(1.0, w * 2.5)
+                x = ex + dx * (1 + (kx - 1) * w)
+                y = 0.56 + dy * (1 + (kz - 1) * w)
+        return to_px(x * sx, oz - (y - 0.56) * sz)
+    H = (sx + sz) / 2 / m_per_px
+    P = C.Pen(c, H)
+    P.u = H * 0.5                                         # painted lines finer than the drawing's
+    C.draw_head(c, P, f, 0, 0, H * 0.5, paint=True, T=T)
+    buf = np.frombuffer(s.get_data(), np.uint8).reshape(px, px, 4).astype(np.float32) / 255.0
+    rgba = buf[:, :, [2, 1, 0, 3]].copy()                   # cairo is premultiplied BGRA
+    a = np.maximum(rgba[:, :, 3:4], 1e-6)
+    rgba[:, :, :3] = np.where(rgba[:, :, 3:4] > 0, rgba[:, :, :3] / a, 0)
+    return rgba, (cx, cz, m_per_px, px)
+
+
+def paint_skin(body, f, L, maps):
+    """The body's new colour: the design's skin (keeping a little of the base texture's painted form), and
+    the face features projected from the front."""
+    mat = body.data.materials[0]
+    src = None
+    for n in mat.node_tree.nodes:
+        if n.type == "TEX_IMAGE" and "BaseColor" in n.image.name or (n.type == "TEX_IMAGE" and n.image.name.endswith("Dark")):
+            src = n
+    base = np.array(src.image.pixels[:], np.float32).reshape(src.image.size[1], src.image.size[0], 4)[::-1, :, :3]
+    if base.shape[0] != TEX:
+        from PIL import Image
+        base = np.asarray(Image.fromarray((base * 255).astype(np.uint8)).resize((TEX, TEX)), np.float32) / 255
+    lum = base.mean(-1, keepdims=True)
+    form = np.clip(lum / np.median(lum[lum > 0.15]), 0.75, 1.15) ** 0.6       # a little of the painted form
+    skin = np.array(C.rgb(f.skin), np.float32)
+    col = np.clip(skin * form, 0, 1)
+    # the underwear's dark cloth stays (clothes go over it)
+    dark = (lum < 0.18)[..., 0]
+    col[dark] = base[dark]
+    canvas, (cx, cz, mpp, px) = face_canvas(f, L)
+    pos, nrm = maps["Position"], maps["Normal"]
+    front = (nrm[..., 1] < -0.2) & (pos[..., 2] > L["chin"] - 0.04)
+    u = ((pos[..., 0] - cx) / mpp + px / 2).astype(np.int32)
+    v = (px / 2 - (pos[..., 2] - cz) / mpp).astype(np.int32)
+    ok = front & (u >= 0) & (u < px) & (v >= 0) & (v < px)
+    samp = np.zeros((TEX, TEX, 4), np.float32)
+    samp[ok] = canvas[v[ok], u[ok]]
+    a = samp[..., 3:4]
+    col = col * (1 - a) + samp[..., :3] * a
+    img = bpy.data.images.new(f.name + "_skin", TEX, TEX)
+    img.pixels[:] = np.concatenate([col[::-1], np.ones((TEX, TEX, 1), np.float32)], -1).ravel()
+    path = os.path.join(OUT, f.name.replace(" ", "_") + "_skin.png")
+    img.filepath_raw = path
+    img.file_format = "PNG"
+    img.save()
+    return img
+
+
+def skin_material(body, img):
+    mat = bpy.data.materials.new("skin")
+    mat.use_nodes = True
+    nt = mat.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    tn = nt.nodes.new("ShaderNodeTexImage")
+    tn.image = img
+    nt.links.new(tn.outputs["Color"], bsdf.inputs["Base Color"])
+    bsdf.inputs["Roughness"].default_value = 0.55
+    bsdf.inputs["Subsurface Weight"].default_value = 0.12
+    bsdf.inputs["Subsurface Radius"].default_value = (0.9, 0.45, 0.3)
+    bsdf.inputs["Subsurface Scale"].default_value = 0.01
+    body.data.materials.clear()
+    body.data.materials.append(mat)
+
+
+def eye_texture(f):
+    """The design's eyes: a large iris with a darker rim, a round pupil, a catchlight (matches the eye
+    model's planar texture, the iris at its centre)."""
+    n = 256
+    s = cairo.ImageSurface(cairo.FORMAT_RGB24, n, n)
+    c = cairo.Context(s)
+    c.set_source_rgb(0.96, 0.95, 0.93)
+    c.paint()
+    col = C.rgb(f.eyes)
+    g = cairo.RadialGradient(128, 134, 4, 128, 128, 46)
+    g.add_color_stop_rgb(0, *C.shade(col, 1.45))
+    g.add_color_stop_rgb(0.7, *col)
+    g.add_color_stop_rgb(1, *C.shade(col, 0.45))
+    c.set_source(g)
+    c.arc(128, 128, 46, 0, math.tau)
+    c.fill()
+    c.set_source_rgb(0.04, 0.03, 0.03)
+    c.arc(128, 128, 19, 0, math.tau)
+    c.fill()
+    c.set_source_rgb(1, 1, 1)
+    c.arc(112, 112, 9, 0, math.tau)
+    c.fill()
+    c.arc(142, 143, 4, 0, math.tau)
+    c.fill()
+    path = os.path.join(OUT, f.name.replace(" ", "_") + "_eyes.png")
+    s.write_to_png(path)
+    return bpy.data.images.load(path)
+
+
+def eye_material(eyes, f):
+    img = eye_texture(f)
+    for m in eyes.data.materials:
+        nt = m.node_tree
+        bsdf = next(n for n in nt.nodes if n.type == "BSDF_PRINCIPLED")
+        tn = next((n for n in nt.nodes if n.type == "TEX_IMAGE" and "Eye" in n.image.name and "Normal" not in n.image.name), None)
+        if tn:
+            tn.image = img
+        bsdf.inputs["Roughness"].default_value = 0.08
+        bsdf.inputs["Coat Weight"].default_value = 0.6
+
+
+def display_pose(arm):
+    """Out of the T pose for showing: arms down at the sides with a little bend, as in the designs."""
+    pb = arm.pose.bones
+    for s, sign in (("l", 1), ("r", -1)):
+        for n, target in (("upperarm_%s" % s, Vector((sign * 0.3, 0.02, -1))), ("lowerarm_%s" % s, Vector((sign * 0.12, -0.12, -1)))):
+            b = pb[n]
+            bpy.context.view_layer.update()
+            head = b.head.copy()
+            cur = (b.tail - b.head).normalized()
+            q = cur.rotation_difference(target.normalized())
+            b.matrix = Matrix.Translation(head) @ q.to_matrix().to_4x4() @ Matrix.Translation(-head) @ b.matrix
+            bpy.context.view_layer.update()
+        h = pb["hand_%s" % s]
+        cur = (h.tail - h.head).normalized()
+        q = cur.rotation_difference(Vector((sign * 0.1, -0.05, -1)).normalized())
+        head = h.head.copy()
+        h.matrix = Matrix.Translation(head) @ q.to_matrix().to_4x4() @ Matrix.Translation(-head) @ h.matrix
+        bpy.context.view_layer.update()
+
+
+def flattering_light(L):
+    """Balance's flattering light: warm key, cool soft fill, rim; AgX."""
+    sc = bpy.context.scene
+    w = bpy.data.worlds.new("sky")
+    w.use_nodes = True
+    w.node_tree.nodes["Background"].inputs["Color"].default_value = (*linear("#b9c7dc"), 1)
+    w.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.4
+    sc.world = w
+    def area(name, loc, energy, colour, size):
+        l = bpy.data.lights.new(name, "AREA")
+        l.energy = energy
+        l.color = linear(colour)
+        l.size = size
+        o = bpy.data.objects.new(name, l)
+        sc.collection.objects.link(o)
+        o.location = loc
+        o.rotation_euler = (Vector((0, 0, L["eye_z"] - 0.5)) - Vector(loc)).to_track_quat("-Z", "Y").to_euler()
+        return o
+    area("key", (-1.6, -2.2, L["eye_z"] + 1.6), 230, "#ffe2c6", 2.2)
+    area("rim", (1.4, 2.0, L["eye_z"] + 1.0), 260, "#e4ecff", 1.2)
+    area("fill", (1.8, -1.8, L["eye_z"] - 0.3), 60, "#d6e2ff", 3.0)
+    sc.view_settings.view_transform = "AgX"
+    try:
+        sc.view_settings.look = "AgX - Medium High Contrast"
+    except TypeError:
+        pass
+
+
+def render(L, path, full=True, frac=1.0):
+    sc = bpy.context.scene
+    sc.render.engine = "CYCLES"
+    sc.cycles.samples = 48
+    sc.cycles.use_denoising = True
+    camd = bpy.data.cameras.new("cam")
+    camd.lens = 85
+    cam = bpy.data.objects.new("cam", camd)
+    sc.collection.objects.link(cam)
+    sc.camera = cam
+    if full:
+        tgt = Vector((0, 0, L["top"] * 0.5))
+        cam.location = (0.0, -6.4, L["top"] * 0.55)
+        sc.render.resolution_x, sc.render.resolution_y = 420, 760
+    else:
+        tgt = Vector((0, 0, L["eye_z"] - 0.03))
+        cam.location = (0.25, -1.55, L["eye_z"] + 0.05)
+        sc.render.resolution_x, sc.render.resolution_y = 460, 520
+    cam.rotation_euler = (tgt - cam.location).to_track_quat("-Z", "Y").to_euler()
+    sc.render.filepath = path
+    bpy.ops.render.render(write_still=True)
+    bpy.data.objects.remove(cam)
+
+
+def to_bone(o, arm, bone):
+    bpy.context.view_layer.update()
+    mw = o.matrix_world.copy()
+    o.parent = arm
+    o.parent_type = "BONE"
+    o.parent_bone = bone
+    bpy.context.view_layer.update()
+    o.matrix_world = mw
+
+
+# --- clothes: shells grown from the body, the design projected onto them -------------------------------
+def weights(body):
+    names = {g.index: g.name for g in body.vertex_groups}
+    out = []
+    for v in body.data.vertices:
+        d = {}
+        for g in v.groups:
+            d[names[g.group]] = d.get(names[g.group], 0) + g.weight
+        out.append(d)
+    return out
+
+
+def shell(body, name, keep, inflate, colour, zmin=-1.0, zmax=9.0, cut=None):
+    """A garment as a copy of the body's skin where keep(weights, position) holds, pushed out by inflate.
+    It keeps the body's weights and UVs, so it moves with the rig and takes a texture in the body's layout."""
+    import bmesh
+    ob = body.copy()
+    ob.data = body.data.copy()
+    ob.name = name
+    bpy.context.scene.collection.objects.link(ob)
+    W = weights(body)
+    bm = bmesh.new()
+    bm.from_mesh(ob.data)
+    bm.verts.ensure_lookup_table()
+    mw = ob.matrix_world
+    drop = []
+    for v in bm.verts:
+        p = mw @ v.co
+        if not (zmin <= p.z <= zmax) or not keep(W[v.index], p) or (cut and cut(p)):
+            drop.append(v)
+    bmesh.ops.delete(bm, geom=drop, context="VERTS")
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)    # the texture's seams split vertices: join them, or the shell cracks
+    bm.normal_update()
+    for v in bm.verts:
+        v.co += v.normal * inflate
+    bm.to_mesh(ob.data)
+    bm.free()
+    ob.data.materials.clear()
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*linear(colour), 1)
+    m.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.8
+    ob.data.materials.append(m)
+    for poly in ob.data.polygons:
+        poly.use_smooth = True
+    return ob
+
+
+def has(*names):
+    return lambda w, p: sum(x for k, x in w.items() if k.startswith(names)) > 0.5
+
+
+def tube(name, body, z_top, z_bot, flare, colour, ease=0.02, gap=None, bone="pelvis", arm=None, front=None):
+    """A skirt-like tube round the hips (a kuspuk's or a coat's lower part): its rings follow the body's
+    width at the top and flare towards the hem. gap: an opening at the front (radians each side)."""
+    import bmesh
+    bv = [body.matrix_world @ v.co for v in body.data.vertices]
+    near = [p for p in bv if abs(p.z - z_top) < 0.03]
+    hx = max(abs(p.x) for p in near if abs(p.x) < 0.3) + ease
+    fy = min(p.y for p in near) - ease
+    by = max(p.y for p in near) + ease
+    cy = (fy + by) / 2
+    hy = (by - fy) / 2
+    bm = bmesh.new()
+    rings, segs = 8, 40
+    vs = []
+    for i in range(rings + 1):
+        t = i / rings
+        z = z_top + (z_bot - z_top) * t
+        k = 1 + flare * t ** 1.3
+        row = []
+        for j in range(segs + 1):
+            th = 2 * math.pi * j / segs                          # 0 at the front (-y)
+            if (gap and min(th, 2 * math.pi - th) < gap) or (front and min(th, 2 * math.pi - th) > front):
+                row.append(None)
+                continue
+            row.append(bm.verts.new((hx * k * math.sin(th), cy - hy * k * math.cos(th), z)))
+        vs.append(row)
+    for i in range(rings):
+        for j in range(segs):
+            q = [vs[i][j], vs[i][j + 1], vs[i + 1][j + 1], vs[i + 1][j]]
+            if all(q) and len(set(q)) == 4:
+                bm.faces.new(q)
+    me = bpy.data.meshes.new(name)
+    bm.normal_update()
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    sol = ob.modifiers.new("thick", "SOLIDIFY")
+    sol.thickness = 0.006
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*linear(colour), 1)
+    m.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.8
+    me.materials.append(m)
+    for poly in me.polygons:
+        poly.use_smooth = True
+    if arm:
+        to_bone(ob, arm, bone)
+    return ob
+
+
+def trim_band(ob, hem_z, height, trim, rick, base):
+    """A kuspuk's hem: a band of trim with a rickrack zigzag, in the skirt's shader by height."""
+    m = ob.data.materials[0]
+    nt = m.node_tree
+    bsdf = nt.nodes["Principled BSDF"]
+    geo = nt.nodes.new("ShaderNodeNewGeometry")
+    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
+    nt.links.new(geo.outputs["Position"], sep.inputs[0])
+    # angle round the body for the zigzag
+    ang = nt.nodes.new("ShaderNodeMath")
+    ang.operation = "ARCTAN2"
+    nt.links.new(sep.outputs["X"], ang.inputs[0])
+    nt.links.new(sep.outputs["Y"], ang.inputs[1])
+    zig = nt.nodes.new("ShaderNodeMath")
+    zig.operation = "PINGPONG"
+    mul = nt.nodes.new("ShaderNodeMath")
+    mul.operation = "MULTIPLY"
+    mul.inputs[1].default_value = 7.0
+    nt.links.new(ang.outputs[0], mul.inputs[0])
+    nt.links.new(mul.outputs[0], zig.inputs[0])
+    zig.inputs[1].default_value = 0.5
+    zz = nt.nodes.new("ShaderNodeMath")
+    zz.operation = "MULTIPLY_ADD"
+    nt.links.new(zig.outputs[0], zz.inputs[0])
+    zz.inputs[1].default_value = 0.03
+    zz.inputs[2].default_value = hem_z + height * 0.45
+    d = nt.nodes.new("ShaderNodeMath")
+    d.operation = "SUBTRACT"
+    nt.links.new(sep.outputs["Z"], d.inputs[0])
+    nt.links.new(zz.outputs[0], d.inputs[1])
+    ab = nt.nodes.new("ShaderNodeMath")
+    ab.operation = "ABSOLUTE"
+    nt.links.new(d.outputs[0], ab.inputs[0])
+    on_line = nt.nodes.new("ShaderNodeMath")
+    on_line.operation = "LESS_THAN"
+    on_line.inputs[1].default_value = 0.005
+    nt.links.new(ab.outputs[0], on_line.inputs[0])
+    in_band = nt.nodes.new("ShaderNodeMath")
+    in_band.operation = "LESS_THAN"
+    in_band.inputs[1].default_value = hem_z + height
+    nt.links.new(sep.outputs["Z"], in_band.inputs[0])
+    m1 = nt.nodes.new("ShaderNodeMix")
+    m1.data_type = "RGBA"
+    m1.inputs["A"].default_value = (*linear(base), 1)
+    m1.inputs["B"].default_value = (*linear(trim), 1)
+    nt.links.new(in_band.outputs[0], m1.inputs["Factor"])
+    m2 = nt.nodes.new("ShaderNodeMix")
+    m2.data_type = "RGBA"
+    nt.links.new(m1.outputs["Result"], m2.inputs["A"])
+    m2.inputs["B"].default_value = (*linear(rick), 1)
+    nt.links.new(on_line.outputs[0], m2.inputs["Factor"])
+    nt.links.new(m2.outputs["Result"], bsdf.inputs["Base Color"])
+
+
+def figure_canvas(f, L, body, px=1400):
+    """The 2D design's whole figure drawn to the model's scale, front on, for projecting the clothes:
+    the crown at the head's top, the soles at the ground, widths matched at the shoulders."""
+    bv = [body.matrix_world @ v.co for v in body.data.vertices]
+    top = L["top"]
+    shoulder_z = top - (C.Y["shoulder"] + 0.12) / C.Y["sole"] * top
+    near = [p for p in bv if abs(p.z - shoulder_z) < 0.02 and abs(p.x) < 0.35]
+    sh = max(abs(p.x) for p in near)
+    mz = top / C.Y["sole"]                                   # metres per design unit, up
+    mx = sh / (f.b["sh"] + 0.02)                             # and across
+    hgt = top * 1.05
+    m_per_px = hgt / px
+    wpx = int(px * 0.7)
+    s = cairo.ImageSurface(cairo.FORMAT_ARGB32, wpx, px)
+    c = cairo.Context(s)
+    c.save()
+    c.translate(wpx / 2, (hgt - top) / m_per_px)
+    c.scale(mx / mz, 1.0)
+    C.draw_figure(c, f, 0, 0, mz / m_per_px, head=False)   # the clothes only: the 3D has its own head and hair
+    c.restore()
+    buf = np.frombuffer(s.get_data(), np.uint8).reshape(px, wpx, 4).astype(np.float32) / 255.0
+    rgba = buf[:, :, [2, 1, 0, 3]].copy()
+    a = np.maximum(rgba[:, :, 3:4], 1e-6)
+    rgba[:, :, :3] = np.where(rgba[:, :, 3:4] > 0, rgba[:, :, :3] / a, 0)
+    to_px = lambda x, z: ((wpx / 2 + x / m_per_px), (hgt - z) / m_per_px)
+    return rgba, to_px
+
+
+def project_design(ob, f, canvas, to_px, colour, back=True, xmax=0.3, name=None):
+    """Paint the garment with the design seen from the front (and its mirror on the back where the garment
+    is the same all round), its own colour elsewhere."""
+    maps = bake_maps(ob)
+    pos, nrm = maps["Position"], maps["Normal"]
+    H_, W_ = canvas.shape[:2]
+    u, v = to_px(pos[..., 0], pos[..., 2])
+    u = u.astype(np.int32)
+    v = v.astype(np.int32)
+    ok = (u >= 0) & (u < W_) & (v >= 0) & (v < H_) & (np.abs(pos[..., 0]) < xmax)
+    front = nrm[..., 1] < -0.05
+    use = ok & (front | back)
+    col = np.tile(np.array(C.rgb(colour), np.float32), (TEX, TEX, 1))
+    samp = np.zeros((TEX, TEX, 4), np.float32)
+    samp[use] = canvas[v[use], u[use]]
+    a = samp[..., 3:4]
+    col = col * (1 - a) + samp[..., :3] * a
+    img = bpy.data.images.new((name or ob.name) + "_tex", TEX, TEX)
+    img.pixels[:] = np.concatenate([col[::-1], np.ones((TEX, TEX, 1), np.float32)], -1).ravel()
+    m = ob.data.materials[0]
+    tn = m.node_tree.nodes.new("ShaderNodeTexImage")
+    tn.image = img
+    m.node_tree.links.new(tn.outputs["Color"], m.node_tree.nodes["Principled BSDF"].inputs["Base Color"])
+    img.filepath_raw = os.path.join(OUT, (name or ob.name).replace(" ", "_") + ".png")
+    img.file_format = "PNG"
+    img.save()
+
+
+# --- hair, beards and hats: big simple shapes, as the designs draw them ---------------------------------
+def head_fit(body, L):
+    """An ellipsoid fitted to the skull (the head above the brow and behind the face)."""
+    bv = [body.matrix_world @ v.co for v in body.data.vertices]
+    hd = [p for p in bv if p.z > L["eye_z"] - 0.01 and abs(p.x) < 0.2]
+    lo = Vector((min(p.x for p in hd), min(p.y for p in hd), min(p.z for p in hd)))
+    hi = Vector((max(p.x for p in hd), max(p.y for p in hd), max(p.z for p in hd)))
+    c = Vector(((lo.x + hi.x) / 2, (lo.y + hi.y) / 2 + 0.006, L["eye_z"] - 0.005))
+    r = Vector(((hi.x - lo.x) / 2, (hi.y - lo.y) / 2, hi.z - c.z))
+    return c, r
+
+
+def sdf_object(name, fn, lo, hi, step, colour, rough=0.45, sheen=True):
+    import head_sdf as S
+    v, fcs = S.surface(fn, lo, hi, step)
+    me = bpy.data.meshes.new(name)
+    me.from_pydata(v.tolist(), [], fcs.tolist())
+    me.update()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    dec = ob.modifiers.new("reduce", "DECIMATE")
+    dec.ratio = min(1.0, 6000 / max(1, len(me.polygons)))
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    b = m.node_tree.nodes["Principled BSDF"]
+    b.inputs["Base Color"].default_value = (*linear(colour), 1)
+    b.inputs["Roughness"].default_value = rough
+    if sheen:
+        b.inputs["Coat Weight"].default_value = 0.25
+        b.inputs["Coat Roughness"].default_value = 0.35
+    me.materials.append(m)
+    for poly in me.polygons:
+        poly.use_smooth = True
+    return ob
+
+
+def hair(f, body, L, arm):
+    import head_sdf as S
+    c, r = head_fit(body, L)
+    cc = np.array(c)
+    rr = np.array(r)
+    col = C.HAIR.get(f.hair_col, f.hair_col) if isinstance(f.hair_col, str) else f.hair_col
+    style = f.hair
+    def cap(p, lift=0.008):
+        d = S.ellipsoid(p, cc + np.array([0, 0.004, 0.012]), rr + lift)
+        # off the face: in front of the forehead's line and below the hairline
+        front = (cc[1] - rr[1] * 0.35) - p[..., 1]             # > 0 on the face's side
+        below = (cc[2] + rr[2] * 0.36) - p[..., 2]             # > 0 below the hairline
+        return S.smax(d, np.minimum(front, below), 0.006)   # cut away where both hold
+    lo = cc - rr - 0.06
+    hi = cc + rr + 0.06
+    parts = []
+    if style in ("braid", "straight", "long"):
+        ln = 0.42 if style != "braid" else 0.30
+        def fn(p):
+            d = cap(p)
+            for s in (1, -1):    # the side lengths, behind the ears and down past the shoulders
+                d = S.smin(d, S.cone(p, cc + np.array([s * rr[0] * 0.85, rr[1] * 0.1, rr[2] * 0.15]), cc + np.array([s * (rr[0] + 0.03), rr[1] * 0.45, -ln]), 0.035, 0.03), 0.03)
+            d = S.smin(d, S.ellipsoid(p, cc + np.array([0, rr[1] * 0.55, -ln * 0.45]), np.array([rr[0] + 0.02, 0.05, ln * 0.6])), 0.04)
+            return d
+        hl = cc - np.array([rr[0] + 0.1, rr[1] + 0.1, ln + 0.1])
+        parts.append(sdf_object("hair", fn, hl, hi, 0.004, col))
+        if style == "braid":
+            # the braid over the left shoulder: plaits in turn, tied with a red band
+            def bfn(p):
+                d = np.full(p.shape[:-1], 1.0)
+                a = cc + np.array([rr[0] * 0.8, -rr[1] * 0.2, -0.06])
+                for i in range(11):
+                    t = i / 10
+                    q = a + np.array([0.03 + 0.02 * t, -0.03 - 0.03 * t, -0.03 - 0.36 * t]) + np.array([0.008 * (1 if i % 2 else -1), 0, 0])
+                    d = S.smin(d, S.ellipsoid(p, q, np.array([0.026 - 0.008 * t, 0.022 - 0.006 * t, 0.03])), 0.006)
+                return d
+            parts.append(sdf_object("braid", bfn, cc + np.array([-0.05, -0.2, -0.55]), cc + np.array([0.2, 0.05, 0.0]), 0.003, col))
+    elif style in ("curly", "curly_short"):
+        rng = np.random.default_rng(4)
+        big = style == "curly"
+        pts = []
+        for i in range(140 if big else 90):
+            az = rng.uniform(-math.pi, math.pi)
+            el = rng.uniform(-0.55 if big else 0.05, 1.45)
+            if abs(az) < 0.95 and el < 0.55:                  # keep the face clear
+                continue
+            if not big and abs(az) > 1.2 and el < 0.35:
+                continue
+            pts.append(np.array([math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el)]))   # az 0: the face
+        def fn(p):
+            d = cap(p, 0.004)
+            for u in pts:
+                q = cc + np.array([u[0] * (rr[0] + 0.012), u[1] * (rr[1] + 0.012), u[2] * (rr[2] + 0.012)])
+                q = q + np.array([0, 0, -0.06 if big and u[2] < 0 else 0.0])
+                d = S.smin(d, S.sphere(p, q, 0.024 if big else 0.016), 0.004)
+            return d
+        ext = np.array([0.08, 0.08, 0.14 if big else 0.06])
+        parts.append(sdf_object("hair", fn, cc - rr - ext, cc + rr + 0.06, 0.0035, col, rough=0.6))
+    elif style == "bun":
+        def fn(p):
+            d = cap(p, 0.005)
+            return S.smin(d, S.sphere(p, cc + np.array([0, rr[1] * 0.55, rr[2] * 0.95]), 0.045), 0.02)
+        parts.append(sdf_object("hair", fn, lo, hi + np.array([0, 0.05, 0.08]), 0.004, col))
+    elif style == "pixie":
+        parts.append(sdf_object("hair", lambda p: cap(p, 0.006), lo, hi, 0.004, col))
+    elif style == "ponytail":
+        def fn(p):
+            d = cap(p)
+            tie = cc + np.array([0, rr[1] * 0.9, rr[2] * 0.05])
+            d = S.smin(d, S.cone(p, tie, tie + np.array([0, 0.06, -0.32]), 0.028, 0.012), 0.02)
+            return d
+        parts.append(sdf_object("hair", fn, cc - np.array([0.15, 0.15, 0.45]), hi + np.array([0, 0.1, 0]), 0.004, col))
+    for o in parts:
+        o.parent = arm
+        o.parent_type = "BONE"
+        o.parent_bone = "Head"
+        o.matrix_parent_inverse = (arm.matrix_world @ Matrix.Translation(arm.pose.bones["Head"].tail)).inverted() if False else (arm.matrix_world @ arm.pose.bones["Head"].matrix @ Matrix.Translation((0, arm.pose.bones["Head"].length, 0))).inverted()
+    return parts
+
+
+def beard(f, body, L, arm):
+    import head_sdf as S
+    if not f.beard:
+        return []
+    name, _, style = f.beard.partition(":")
+    col = C.HAIR.get(name, name)
+    c, r = head_fit(body, L)
+    cc, rr = np.array(c), np.array(r)
+    bv = np.array([tuple(body.matrix_world @ v.co) for v in body.data.vertices])
+    face = bv[(bv[:, 2] > L["chin"] - 0.03) & (bv[:, 2] < L["nose"] - 0.005) & (bv[:, 1] < cc[1] + rr[1] * 0.2) & (np.abs(bv[:, 0]) < rr[0] * 1.02)]
+    thick = 0.010 if style == "short" else 0.018
+    near_nose = bv[(np.abs(bv[:, 2] - L["nose"]) < 0.01) & (np.abs(bv[:, 0]) < 0.01)]
+    tip_y = near_nose[:, 1].min() if len(near_nose) else L["eye_y"] - 0.03
+    from scipy.spatial import cKDTree
+    tree = cKDTree(face)
+    def fn(p):
+        d, _ = tree.query(p.reshape(-1, 3))
+        d = d.reshape(p.shape[:-1]) - thick
+        # leave the lips and above the moustache clear
+        mouth = S.ellipsoid(p, np.array([0.0, L["eye_y"] - 0.03, L["mouth"] - 0.002]), np.array([0.024, 0.05, 0.006]))
+        d = S.smax(d, -mouth, 0.003)
+        d = S.smax(d, p[..., 2] - (L["nose"] - 0.016), 0.004)           # nothing above the moustache
+        must = S.ellipsoid(p, np.array([0.0, tip_y + 0.022, L["nose"] - 0.022]), np.array([0.034, 0.014, 0.009]))
+        return S.smin(d, must, 0.006)
+    lo = face.min(0) - 0.05
+    hi = face.max(0) + 0.05
+    if style != "short":
+        lo[2] -= 0.05
+    o = sdf_object("beard", fn, lo, hi, 0.003, col, rough=0.7, sheen=False)
+    to_bone(o, arm, "Head")
+    return [o]
+
+
+def hat(f, body, L, arm):
+    h = f.outfit.get("hat")
+    if not h:
+        return []
+    c, r = head_fit(body, L)
+    obs = []
+    def prim(op, name, col, **kw):
+        op(**kw)
+        o = bpy.context.object
+        o.name = name
+        m = bpy.data.materials.new(name)
+        m.use_nodes = True
+        m.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*linear(col), 1)
+        m.node_tree.nodes["Principled BSDF"].inputs["Roughness"].default_value = 0.7
+        o.data.materials.append(m)
+        bpy.ops.object.shade_smooth()
+        obs.append(o)
+        return o
+    if h["kind"] == "captain":
+        top = c.z + r.z
+        crown = prim(bpy.ops.mesh.primitive_cylinder_add, "cap_crown", h["colour"], radius=1, depth=1, vertices=40, location=(c.x, c.y, top - 0.02))
+        crown.scale = (r.x * 1.18, r.y * 1.15, 0.05)
+        band = prim(bpy.ops.mesh.primitive_cylinder_add, "cap_band", "#151a26", radius=1, depth=1, vertices=40, location=(c.x, c.y, top - 0.06))
+        band.scale = (r.x * 1.05, r.y * 1.03, 0.03)
+        visor = prim(bpy.ops.mesh.primitive_cylinder_add, "cap_visor", "#111111", radius=1, depth=1, vertices=40, location=(c.x, c.y - r.y * 0.9, top - 0.075))
+        visor.scale = (r.x * 0.75, r.y * 0.45, 0.006)
+        visor.rotation_euler = (math.radians(-12), 0, 0)
+        badge = prim(bpy.ops.mesh.primitive_uv_sphere_add, "cap_badge", "#d4b24c", radius=0.011, location=(c.x, c.y - r.y * 1.06, top - 0.055))
+    elif h["kind"] == "headscarf":
+        # tied over the crown and back of the head, its front edge above the hairline
+        o = prim(bpy.ops.mesh.primitive_uv_sphere_add, "headscarf", h["colour"], radius=1, location=(c.x, c.y + 0.02, c.z + r.z * 0.5))
+        o.scale = (r.x * 1.1, r.y * 1.08, r.z * 0.68)
+        o.rotation_euler = (math.radians(-18), 0, 0)
+    for o in obs:
+        to_bone(o, arm, "Head")
+    return obs
+
+
+def dress(f, arm, body, L):
+    """The design's clothes on the model (only what the main cast wears so far)."""
+    o = f.outfit
+    bv = [body.matrix_world @ v.co for v in body.data.vertices]
+    top = L["top"]
+    zf = lambda y: top - y / C.Y["sole"] * top              # design heights to the model's
+    canvas, to_px = figure_canvas(f, L, body)
+    out = []
+    trunk = ("spine", "pelvis", "clavicle", "upperarm", "lowerarm", "neck")
+    no_hands = lambda p: True
+    t = o.get("top") or {}
+    if t:
+        kind = t.get("kind")
+        hem = zf(C.Y["waist"] + 0.1) if kind == "kuspuk" else zf(C.Y["hip"] - 0.05)
+        neck_top = L["chin"] - (0.0 if t.get("turtleneck") else 0.06)
+        wrist = lambda w, p: sum(x for k, x in w.items() if k.startswith(("hand", "thumb", "index", "middle", "ring", "pinky"))) < 0.3
+        keep = lambda w, p: has(*trunk)(w, p) and wrist(w, p) and (p.z < neck_top or w.get("neck_01", 0) < 0.2)
+        sh = shell(body, "top", keep, 0.012, t["colour"], zmin=hem)
+        project_design(sh, f, canvas, to_px, t["colour"], back=True, xmax=0.27, name=f.name + "_top")
+        out.append(sh)
+        if kind == "kuspuk":
+            hem_z = zf(C.Y["crotch"] + 0.55)
+            sk = tube("kuspuk_skirt", body, hem + 0.02, hem_z, 0.22, t["colour"], ease=0.016, arm=arm)
+            trim_band(sk, hem_z, 0.075, t.get("trim", "#d8c39a"), t.get("rickrack", "#f2f0e8"), t["colour"])
+            out.append(sk)
+    leg = ("thigh", "calf")
+    tr = shell(body, "trousers", lambda w, p: has(*leg, "pelvis")(w, p) and sum(x for k, x in w.items() if k.startswith(("foot", "ball"))) < 0.3,
+               0.008, o.get("trousers", "#333333"), zmax=zf(C.Y["hip"] - 0.1))
+    out.append(tr)
+    bt = shell(body, "boots", lambda w, p: True, 0.016, o.get("boots", "#4a3426"), zmax=zf(C.Y["ankle"] - o.get("boot_height", 0.35)))
+    sm = bt.modifiers.new("round", "SMOOTH")          # a boot, not a foot: no toes
+    sm.factor = 0.9
+    sm.iterations = 30
+    bpy.context.view_layer.objects.active = bt
+    for o_ in bpy.data.objects:
+        o_.select_set(o_ == bt)
+    bpy.ops.object.modifier_move_to_index(modifier="round", index=0)
+    bpy.ops.object.modifier_apply(modifier="round")
+    out.append(bt)
+    for ex in o.get("over", []):
+        if ex["kind"] == "apron":
+            top_z = zf(C.Y["chest"] - 0.05) if ex.get("bib") else zf(C.Y["waist"])
+            low = zf(C.Y["knee"] - (0.15 if ex.get("bib") else 0.75))
+            if ex.get("bib"):
+                bib = shell(body, "apron_bib", lambda w, p: p.y < -0.02 and abs(p.x) < 0.1, 0.03, ex["colour"], zmin=zf(C.Y["waist"]), zmax=top_z)
+                out.append(bib)
+            out.append(tube("apron", body, zf(C.Y["waist"]), low, 0.12, ex["colour"], ease=0.035, arm=arm, front=1.25))
+        if ex["kind"] == "peacoat":
+            keep = lambda w, p: has(*trunk)(w, p) and sum(x for k, x in w.items() if k.startswith(("hand", "thumb", "index", "middle", "ring", "pinky"))) < 0.3 and w.get("neck_01", 0) < 0.3
+            coat = shell(body, "peacoat", keep, 0.026, ex["colour"], zmin=zf(C.Y["hip"]),
+                         cut=lambda p: p.y < 0 and abs(p.x) < 0.055 and p.z < zf(C.Y["armpit"]))
+            project_design(coat, f, canvas, to_px, ex["colour"], back=False, xmax=0.3, name=f.name + "_coat")
+            out.append(coat)
+            out.append(tube("peacoat_skirt", body, zf(C.Y["hip"]) + 0.03, zf(C.Y["crotch"] + 0.4), 0.18, ex["colour"], ease=0.04, gap=0.35, arm=arm))
+    return out
+
+
+def build(f, build_name=None):
+    arm, body, eyes, brows = load(f.sex)
+    meshes = [body, eyes, brows]
+    stylize(arm, meshes, build_name or f.build)
+    soften(body, arm)
+    bigger_eyes(body, eyes, brows)
+    L = landmarks(body, eyes)
+    maps = bake_maps(body)
+    img = paint_skin(body, f, L, maps)
+    skin_material(body, img)
+    eye_material(eyes, f)
+    brows.hide_render = True                   # the design's brows are painted on
+    dress(f, arm, body, L)
+    hair(f, body, L, arm)
+    beard(f, body, L, arm)
+    hat(f, body, L, arm)
+    display_pose(arm)
+    return arm, body, eyes, L
+
+
+def main():
+    os.makedirs(OUT, exist_ok=True)
+    cast = {c.name: c for c in C.cast_figures()}
+    who = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else ["Bess Friend", "Lee Starbeard"]
+    for n in who:
+        f = cast[n]
+        arm, body, eyes, L = build(f)
+        flattering_light(L)
+        tag = n.replace(" ", "_")
+        render(L, os.path.join(OUT, tag + "_face.png"), full=False)
+        render(L, os.path.join(OUT, tag + "_full.png"), full=True)
+        print("built", n, L)
+
+
+if __name__ == "__main__":
+    main()

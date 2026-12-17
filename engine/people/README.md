@@ -29,3 +29,13 @@ stylized look. `art/people/concepts/`: `bodies.png` (female and male, thin, medi
 `main_cast_faces.png` (Lee, Bud, Carrie, Ken, Bess, and Ida Knot, in their towns' clothes), `knit_charts.png` (the sweater
 patterns as UV drawings: Bud's tree of life, Lee's moose). The 3D starts from Quaternius's Universal Base
 Characters (CC0), adapted to these designs.
+
+## The cast in 3D (first pass, 16 Dec 2026)
+
+`engine/people/cast3d.py` builds the main cast from Quaternius's CC0 base bodies and maps the approved 2D
+designs onto them: the build's widths and a 1.22 times larger head (the rig's rest pose re-set), softened
+muscle, eyes and lids enlarged, the design's painted face (lids, lashes, brows, nose, lips, blush, freckles)
+projected from the front onto the model's own texture, a large-iris eye texture, clothes as shells grown
+from the body (they keep its weights and UVs) with the 2D design's clothes projected onto them (knit
+charts, trims, buttons), skirts and aprons as tubes, kuspuk hems in the shader, hair, beards and hats as big
+simple shapes. Lit with the flattering light. Review: `art/people/cast3d/sheet.png`.
