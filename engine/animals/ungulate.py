@@ -102,6 +102,16 @@ def skeleton(S):
     pt("hock", (hx, hy - 0.05 * L, H * 0.3), (lr * (1.0 if moose else thick), lr * 1.1), "stifle")
     pt("hfetlock", (hx, hy - 0.04 * L, hoof * 1.6), (lr * (0.85 if moose else thick * 0.95), lr * 0.9), "hock")
     pt("hhoof", (hx, hy - 0.01 * L, hoof * 0.55), (hoof * 0.85, hoof * 0.6), "hfetlock")
+    # the legs keep a gap between left and right, so each moves on its own (the rig needs it)
+    for n in ("elbow", "knee", "ffetlock", "fhoof", "stifle", "hock", "hfetlock", "hhoof"):
+        side, up = R[n]
+        R[n] = (min(side, P[n][0] * 0.8), up)
+    # and a gap between the front and hind legs (owner, 16 Dec 2026: the alpaca's legs merged front to back)
+    for f, h in (("elbow", "stifle"), ("knee", "hock"), ("ffetlock", "hfetlock"), ("fhoof", "hhoof")):
+        gap = abs(P[f][1] - P[h][1])
+        for n in (f, h):
+            side, up = R[n]
+            R[n] = (min(side, gap * 0.36), up)
     return P, R, E
 
 
@@ -181,7 +191,7 @@ def antlers(S, P):
 def build(S):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     P, R, E = skeleton(S)
-    me = meta_mesh(P, R, E, ratio=0.07, res=max(0.01, v(S, "body", "withers_height") * 0.012))
+    me = meta_mesh(P, R, E, ratio=0.07, res=max(0.01, v(S, "body", "withers_height") * 0.012), upright_y=True)
     bm = bmesh.new()
     bm.from_mesh(me)
     ob = mirrored(S["id"], me, bm)
@@ -195,6 +205,279 @@ def build(S):
         an.parent = ob
     json.dump({"points": {k: list(p) for k, p in P.items()}, "edges": E}, open(os.path.join(S["_out"], "skeleton.json"), "w"), indent=1)
     return ob, P
+
+
+# --- the rig and its animations (owner, 16 Dec 2026: the alpaca and the moose share one rig) -------------
+BONES = [   # name, from point, to point, parent; legs and ears per side (_L, _R)
+    ("Hips", "croup", "loin", None), ("Spine", "loin", "ribs", "Hips"), ("Chest", "ribs", "chest", "Spine"),
+    ("Neck0", "neck0", "neck1", "Chest"), ("Neck1", "neck1", "neck2", "Neck0"), ("Head", "neck2", "nose", "Neck1"),
+    ("Tail", "tail0", "tail1", "Hips"),
+]
+SIDE_BONES = [
+    ("Ear", "ear_base", "ear_tip", "Head"),
+    ("Upperarm", "shoulder", "elbow", "Chest"), ("Forearm", "elbow", "knee", "Upperarm"),
+    ("Cannon", "knee", "ffetlock", "Forearm"), ("Pastern", "ffetlock", "fhoof", "Cannon"),
+    ("Thigh", "hip", "stifle", "Hips"), ("Gaskin", "stifle", "hock", "Thigh"),
+    ("Hindcannon", "hock", "hfetlock", "Gaskin"), ("Hindpastern", "hfetlock", "hhoof", "Hindcannon"),
+]
+
+
+def rig(S, ob, P):
+    """An armature on the shared skeleton's points; automatic weights; antlers ride the head."""
+    ad = bpy.data.armatures.new(S["id"] + "_rig")
+    arm = bpy.data.objects.new(S["id"] + "_rig", ad)
+    bpy.context.scene.collection.objects.link(arm)
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.mode_set(mode="EDIT")
+    made = {}
+
+    def bone(name, a, b, parent):
+        e = ad.edit_bones.new(name)
+        e.head, e.tail = Vector(a), Vector(b)
+        if (e.tail - e.head).length < 1e-4:
+            e.tail = e.head + Vector((0, 0, 0.05))
+        e.roll = 0.0
+        if parent:
+            e.parent = made[parent]
+            e.use_connect = False
+        made[name] = e
+    for n, a, b, par in BONES:
+        bone(n, P[a], P[b], par)
+    for side, sx in (("_R", 1), ("_L", -1)):
+        for n, a, b, par in SIDE_BONES:
+            pa, pb = Vector(P[a]), Vector(P[b])
+            pa.x *= sx
+            pb.x *= sx
+            bone(n + side, pa, pb, par + side if par + side in made else par)
+    bpy.ops.object.mode_set(mode="OBJECT")
+    kids = list(ob.children)
+    for k in kids:
+        k.parent = None
+    for o in bpy.data.objects:
+        o.select_set(False)
+    ob.select_set(True)
+    arm.select_set(True)
+    bpy.context.view_layer.objects.active = arm
+    bpy.ops.object.parent_set(type="ARMATURE_AUTO")
+    clean_weights(ob, arm, skeleton(S)[1])
+    for k in kids:                       # antlers on the head bone, kept where they are
+        mw = k.matrix_world.copy()
+        k.parent = arm
+        k.parent_type = "BONE"
+        k.parent_bone = "Head"
+        k.matrix_world = mw
+    return arm
+
+
+def clean_weights(ob, arm, R):
+    """Automatic weights let a leg pull skin from its neighbours (webbing between the legs): a side's bones
+    only move that side, and a leg's bones only the skin near that leg."""
+    me = ob.data
+    groups = {g.index: g.name for g in ob.vertex_groups}
+    legn = ("Upperarm", "Forearm", "Cannon", "Pastern", "Thigh", "Gaskin", "Hindcannon", "Hindpastern")
+    segs = {}
+    for b in arm.data.bones:
+        if b.name.startswith(legn):
+            segs[b.name] = (b.head_local, b.tail_local)
+    names = {n: (a, b) for n, a, b, _ in SIDE_BONES}
+    reach = {}
+    for bn in segs:
+        a, b = names[bn.rsplit("_", 1)[0]]
+        reach[bn] = 1.35 * max(R[a] + R[b]) + 0.015        # just past the skin round this bone
+    for vt in me.vertices:
+        drop = []
+        for ge in vt.groups:
+            n = groups[ge.group]
+            if (n.endswith("_L") and vt.co.x > 0.02) or (n.endswith("_R") and vt.co.x < -0.02):
+                drop.append(ge.group)
+            elif n in segs:
+                a, b = segs[n]
+                ab = b - a
+                t = max(0.0, min(1.0, (vt.co - a).dot(ab) / max(ab.length_squared, 1e-9)))
+                upper = n.startswith(("Upperarm", "Thigh"))
+                if (vt.co - (a + ab * t)).length > reach[n] or (not upper and vt.co.z > a.z + 0.04):
+                    drop.append(ge.group)
+        for gi in drop:
+            ob.vertex_groups[gi].remove([vt.index])
+    # renormalise what is left
+    for vt in me.vertices:
+        tot = sum(ge.weight for ge in vt.groups)
+        if tot > 1e-6:
+            for ge in vt.groups:
+                ge.weight /= tot
+        else:
+            ob.vertex_groups["Spine"].add([vt.index], 1.0, "REPLACE")
+
+
+def _calibrate(arm):
+    """Each bone's sign so that a positive swing means: legs and tail forward at the foot, neck and head down,
+    ears back, spine arched up."""
+    want = {}
+    for pb in arm.pose.bones:
+        n = pb.name
+        rest_t = (arm.matrix_world @ pb.bone.tail_local).copy()
+        pb.rotation_mode = "XYZ"
+        pb.rotation_euler = (0.2, 0, 0)
+        bpy.context.view_layer.update()
+        t = arm.matrix_world @ (pb.matrix @ Vector((0, pb.bone.length, 0)))
+        pb.rotation_euler = (0, 0, 0)
+        d = t - rest_t
+        if n.startswith(("Neck", "Head")):
+            want[n] = 1.0 if d.z < 0 else -1.0
+        elif n.startswith("Ear"):
+            want[n] = 1.0 if d.y < 0 else -1.0
+        elif n in ("Hips", "Spine", "Chest"):
+            want[n] = 1.0 if d.z > 0 else -1.0
+        else:
+            want[n] = 1.0 if d.y > 0 else -1.0
+    bpy.context.view_layer.update()
+    return want
+
+
+def animate(arm, S):
+    """idle, walk and graze for both; the alpaca's scamper (a bounding run), the moose's browse is its graze."""
+    sign = _calibrate(arm)
+    fps = 24
+    bpy.context.scene.render.fps = fps
+    arm.animation_data_create()
+    legs = {"F": ("Upperarm", "Forearm", "Cannon", "Pastern"), "H": ("Thigh", "Gaskin", "Hindcannon", "Hindpastern")}
+
+    def pose(n, x, roll=0.0):
+        pb = arm.pose.bones.get(n)
+        if pb:
+            pb.rotation_mode = "XYZ"
+            pb.rotation_euler = (sign[n] * x, roll, 0)
+
+    def drop(z):
+        """Lower (or raise) the whole animal: the Hips bone is the root."""
+        pb = arm.pose.bones["Hips"]
+        m = pb.bone.matrix_local.to_3x3().inverted()
+        pb.location = m @ Vector((0, 0, -z))
+
+    def action(name, secs, fn, step=2, loop=True):
+        act = bpy.data.actions.new(name)
+        arm.animation_data.action = act
+        frames = int(secs * fps)
+        for f in range(0, frames + 1, step):
+            t = (f % frames) / frames if loop else f / frames
+            for pb in arm.pose.bones:
+                pb.rotation_mode = "XYZ"
+                pb.rotation_euler = (0, 0, 0)
+                pb.location = (0, 0, 0)
+            fn(t)
+            for pb in arm.pose.bones:
+                pb.keyframe_insert("rotation_euler", frame=f + 1)
+            arm.pose.bones["Hips"].keyframe_insert("location", frame=f + 1)
+        tr = arm.animation_data.nla_tracks.new()
+        tr.name = name
+        st = tr.strips.new(name, 1, act)
+        st.name = name
+        arm.animation_data.action = None
+
+    def leg(side, end, ph, swing, lift):
+        """One leg through a stride: phase ph (0..1), forward swing amplitude, how much the joints fold."""
+        a = 2 * math.pi * ph
+        up, lo, ca, pa = [n + side for n in legs[end]]
+        pose(up, swing * math.sin(a))
+        fold = lift * max(0.0, math.sin(a + 0.9))          # folded while the leg swings forward
+        if end == "F":
+            pose(lo, -0.3 * fold)
+            pose(ca, 1.4 * fold)
+            pose(pa, -0.6 * fold + 0.2 * swing * math.sin(a))
+        else:
+            pose(lo, 0.9 * fold)
+            pose(ca, -1.0 * fold)
+            pose(pa, 0.5 * fold)
+
+    def idle(t):
+        a = 2 * math.pi * t
+        pose("Chest", 0.015 * math.sin(a * 2))
+        pose("Neck0", -0.05 + 0.04 * math.sin(a))
+        pose("Head", 0.05 * math.sin(a + 1))
+        flick = 0.6 if 0.55 < t < 0.62 else 0.0
+        pose("Ear_R", flick)
+        pose("Tail", 0.1 * math.sin(a * 3))
+
+    moose = S["id"] == "moose"
+
+    def walk(t):   # a lateral walk: left hind, left fore, right hind, right fore, a quarter apart
+        # the moose (owner, 16 Dec 2026): a rolling, high-stepping gait: the forelegs lift high and fold hard
+        # at the knee, flicking the hoof up; the trunk rolls from side to side. The alpaca's is neat and quick.
+        fl, fs = (1.35, 0.36) if moose else (0.8, 0.30)
+        leg("_L", "H", t, 0.32, 0.9 if moose else 0.8)
+        leg("_L", "F", t + 0.25, fs, fl)
+        leg("_R", "H", t + 0.5, 0.32, 0.9 if moose else 0.8)
+        leg("_R", "F", t + 0.75, fs, fl)
+        if moose:
+            pose("Hips", 0.0, 0.07 * math.sin(2 * math.pi * t))      # the roll
+            pose("Chest", 0.0, -0.05 * math.sin(2 * math.pi * t))
+            drop(-0.03 * abs(math.sin(2 * math.pi * t)))
+        pose("Neck0", 0.06 * math.sin(4 * math.pi * t))
+        pose("Head", -0.04 * math.sin(4 * math.pi * t))
+        pose("Tail", 0.08 * math.sin(2 * math.pi * t))
+
+    def scamper(t):   # a bound: forelegs together, hind legs together, the back flexing
+        a = 2 * math.pi * t
+        for sd, off in (("_L", 0.0), ("_R", 0.06)):
+            leg(sd, "F", t + off, 0.42, 0.5)
+            leg(sd, "H", t + 0.5 + off, 0.42, 0.5)
+        pose("Spine", 0.12 * math.sin(a))
+        pose("Hips", -0.06 * math.sin(a))
+        pose("Neck0", -0.15 + 0.1 * math.sin(a + 1))
+        pose("Tail", -0.4)
+
+    def graze(t):   # head down to the grass, chewing, a step now and then
+        a = 2 * math.pi * t
+        k = 0.5 if S["id"] == "moose" else 1.0     # the moose browses lower plants, its neck less bent
+        pose("Neck0", 1.2 * k)
+        pose("Neck1", 0.9 * k)
+        pose("Head", (0.5 if k == 1.0 else -0.35) + 0.06 * max(0.0, math.sin(a * 6)))
+        pose("Ear_L", 0.3)
+        pose("Ear_R", 0.25 + 0.3 * (0.4 < t < 0.45))
+        pose("Tail", 0.06 * math.sin(a * 2))
+
+    H = v(S, "body", "withers_height")
+
+    def lie_down(t):
+        """The owner's video (16 Dec 2026, a cow moose lying down by her calf): walking on with her head low,
+        she folds onto her front knees (wrists) while her hind end is still up, then the hind end drops
+        quickly, she settles a little onto one side with her legs tucked, and lifts her head once down."""
+        a = min(1.0, t / 0.5)
+        b = max(0.0, (t - 0.5) / 0.35)
+        c = max(0.0, min(1.0, (t - 0.8) / 0.2))
+        ease = lambda x: x * x * (3 - 2 * x)
+        a, b, c = ease(a), ease(min(1.0, b)), ease(c)
+        for sd in ("_L", "_R"):
+            pose("Upperarm" + sd, -0.35 * a)
+            pose("Forearm" + sd, -1.25 * a)          # the knee forward and down onto the ground
+            pose("Cannon" + sd, 2.7 * a)             # the cannon folded flat behind it
+            pose("Pastern" + sd, 0.6 * a)
+            pose("Thigh" + sd, 0.9 * b)              # the stifle forward under the belly
+            pose("Gaskin" + sd, -2.0 * b)            # folded hard at the stifle: the hock back and low
+            pose("Hindcannon" + sd, 2.3 * b)         # the cannon tucked forward along the ground
+            pose("Hindpastern" + sd, 0.5 * b)
+        pose("Hips", -0.38 * a * (1 - b), 0.12 * c)  # nose down while kneeling; level, then a little onto one side
+        drop(H * (0.26 * a + 0.24 * b))
+        pose("Neck0", 0.45 * a * (1 - b) - 0.35 * c)  # head low on the way down, up once she is lying
+        pose("Head", 0.2 * a * (1 - b) - 0.1 * c)
+
+    def lying(t):
+        lie_down(1.0)
+        pose("Head", 0.06 * math.sin(2 * math.pi * t))
+        pose("Ear_R", 0.5 if 0.3 < t < 0.36 else 0.0)
+
+    action("idle", 4.0, idle)
+    if moose:
+        action("lie_down", 3.0, lie_down, loop=False)
+        action("lying", 5.0, lying)
+    action("walk", 1.3 if moose else 1.0, walk)
+    action("graze", 3.0, graze)
+    if S["id"] == "alpaca":
+        action("scamper", 0.5, scamper, step=1)
+    # the exporter samples each action on its own: no track may play over it
+    for tr in list(arm.animation_data.nla_tracks):
+        tr.strips[0].action.use_fake_user = True
+        tr.mute = True
 
 
 def views(S, ob, out):
@@ -277,17 +560,76 @@ def views(S, ob, out):
     return os.path.join(out, "sheet.png")
 
 
+def rig_views(S, arm, out):
+    """Frames from each action, side on, for checking the gaits."""
+    from PIL import Image
+    sc = bpy.context.scene
+    sc.render.engine = "BLENDER_EEVEE_NEXT" if "BLENDER_EEVEE_NEXT" in [e.identifier for e in bpy.types.RenderSettings.bl_rna.properties["engine"].enum_items] else "CYCLES"
+    if sc.render.engine == "CYCLES":
+        sc.cycles.samples = 8
+    w = bpy.data.worlds.new("w")
+    w.color = (0.8, 0.82, 0.86)
+    sc.world = w
+    sun = bpy.data.objects.new("sun", bpy.data.lights.new("sun", "SUN"))
+    sun.data.energy = 3.0
+    sun.rotation_euler = (math.radians(50), 0, math.radians(30))
+    sc.collection.objects.link(sun)
+    camd = bpy.data.cameras.new("cam")
+    camd.type = "ORTHO"
+    H = v(S, "body", "withers_height")
+    camd.ortho_scale = H * 3.2
+    cam = bpy.data.objects.new("cam", camd)
+    sc.collection.objects.link(cam)
+    sc.camera = cam
+    cam.location = (H * 6, 0, H * 0.8)
+    cam.rotation_euler = (Vector((0, 0, H * 0.8)) - cam.location).to_track_quat("-Z", "Y").to_euler()
+    sc.render.resolution_x, sc.render.resolution_y = 300, 260
+    tiles = []
+    for tr in arm.animation_data.nla_tracks:
+        tr.mute = False
+        st = tr.strips[0]
+        n = 4
+        for i in range(n):
+            f = int(st.frame_start + (st.frame_end - st.frame_start) * i / n)
+            sc.frame_set(f)
+            p = os.path.join(out, "views", "%s_%d.png" % (tr.name, i))
+            os.makedirs(os.path.dirname(p), exist_ok=True)
+            sc.render.filepath = p
+            bpy.ops.render.render(write_still=True)
+            tiles.append(p)
+        tr.mute = True
+    ims = [Image.open(p) for p in tiles]
+    sheet = Image.new("RGB", (300 * 4, 260 * (len(ims) // 4)), (255, 255, 255))
+    for i, im in enumerate(ims):
+        sheet.paste(im, ((i % 4) * 300, (i // 4) * 260))
+    sheet.save(os.path.join(out, "gaits.png"))
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("subject")
     ap.add_argument("--out")
     ap.add_argument("--views", action="store_true")
+    ap.add_argument("--rig", action="store_true", help="rig, animate and export <id>.glb for the game")
     a = ap.parse_args()
     S = json.load(open(os.path.join(HERE, "..", "subjects", "animals", a.subject + ".json")))
     out = a.out or os.path.join(HERE, "..", "out", a.subject)
     os.makedirs(out, exist_ok=True)
     S["_out"] = out
     ob, P = build(S)
+    if a.rig:
+        arm = rig(S, ob, P)
+        animate(arm, S)
+        bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.path.join(out, S["id"] + ".blend")))
+        bpy.ops.object.select_all(action="SELECT")
+        bpy.ops.export_scene.gltf(filepath=os.path.abspath(os.path.join(out, S["id"] + ".glb")), use_selection=True,
+                                  export_apply=False, export_vertex_color="ACTIVE", export_animations=True,
+                                  export_animation_mode="ACTIONS")    # each action its own animation, by its name
+        if a.views:
+            rig_views(S, arm, out)
+        print(json.dumps({"subject": a.subject, "glb": os.path.join(out, S["id"] + ".glb"),
+                          "actions": [t.name for t in arm.animation_data.nla_tracks]}))
+        return
     bpy.ops.wm.save_as_mainfile(filepath=os.path.abspath(os.path.join(out, "blockout.blend")))
     bpy.ops.object.select_all(action="DESELECT")
     ob.select_set(True)

@@ -9,9 +9,9 @@ python3.11 engine/people/human.py --views    # engine/out/human/human.{blend,glb
 
 - **Body:** metaballs from proportions (about 7.5 heads, 1.70 m), mirrored, A pose; clothes as regions
   (shirt, trousers, shoes).
-- **Face:** the head its own mesh; chin as blend shapes (round base, `chin_square`, `chin_v`); eyes, nose,
+- **Face (stylized heroes, owner 16 Dec 2026):** the head sculpted as a distance field (`head_sdf.py`): soft bones, big eyes with lids, the nose bridge between the eyes, shaped lips, ears joined at the front; 1.2 times life size. Earlier: the head its own mesh; chin as blend shapes (round base, `chin_square`, `chin_v`); eyes, nose,
   mouth, brows and ears by Loomis proportions; mouth shapes as blend shapes (`lips_full`, `lips_wide`).
-- **Hair:** hairlines `hairline_round`, `hairline_bangs`, `hairline_widows_peak` (bald: none), cut exactly
+- **Hair:** styles as sculpted locks (`hair_locks.py`); hairlines `hairline_round`, `hairline_bangs`, `hairline_widows_peak` (bald: none), cut exactly
   along the line; styles `style_bob`, `style_bun`, `style_long`, `style_curls` (a cloud of curls),
   `style_ponytail`. The game shows one hairline and one style.
 - **Rig:** Godot's humanoid bone names; automatic weights; idle and walk. Face parts and hair ride the Head bone.

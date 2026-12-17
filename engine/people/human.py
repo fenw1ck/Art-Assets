@@ -21,6 +21,7 @@ from mathutils import Matrix, Vector
 HERE = os.path.dirname(os.path.abspath(__file__))
 import sys
 sys.path.insert(0, os.path.join(HERE, "..", "animals"))
+sys.path.insert(0, HERE)
 H = 1.70                       # height
 HEAD = H / 7.5                 # head height (chin to crown)
 HC = Vector((0, 0.012, H - HEAD * 0.52))   # the head's centre (the skull's ball)
@@ -90,7 +91,7 @@ def body(J):
         "upper": (J["upper_chest"], (0.15, 0.09, 0.07)),
         "neck0": (J["neck"] - Vector((0, 0, 0.02)), (0.052, 0.05, 0.04)),
         "trap": (J["clavicle"] + Vector((0.05, -0.012, 0.015)), (0.075, 0.05, 0.04)),
-        "neck1": (J["head"] + Vector((0, 0, 0.01)), (0.045, 0.045, 0.03)),
+        "neck1": (J["head"] - Vector((0, 0.014, 0.03)), (0.044, 0.042, 0.03)),   # inside the head's own neck
         "shoulder": (J["shoulder"], (0.055, 0.055, 0.06)),
         "elbow": (J["elbow"], (0.042, 0.044, 0.044)),
         "wrist": (J["wrist"], (0.03, 0.024, 0.03)),
@@ -130,52 +131,64 @@ def body(J):
     return ob
 
 
-def chin_offset(co, kind):
-    """How the jaw moves for a chin shape (round is the base): square widens the jaw's corners and flattens
-    the chin; V draws the jaw in to a point."""
-    d = Vector((0, 0, 0))
-    below = (HC.z - 0.015) - co.z           # how far under the cheekbones
-    if below <= 0:
-        return d
-    t = min(1.0, below / (HEAD * 0.42))
-    front = max(0.0, co.y - HC.y) / 0.1
-    if kind == "square":
-        d.x = co.x * 0.22 * t * (1.0 - 0.3 * t)
-        d.z = 0.012 * t * t * front * (1 if co.z < HC.z - HEAD * 0.4 else 0)
-        d.y = -0.006 * t * front
-    elif kind == "v":
-        d.x = -co.x * 0.32 * t
-        d.y = 0.008 * t * t * front
-        d.z = -0.008 * t * t * front
-    return d
+def sdf_mesh(name, fn, box, step, tris, material):
+    """A mesh from a distance field (engine/people/head_sdf.py): marching cubes, then reduced to about
+    `tris` triangles. Built at the head's centre (HC)."""
+    import head_sdf as S
+    v, f = S.surface(fn, box[0], box[1], step)
+    return mesh_from(name, v, f, tris, material)
+
+
+def mesh_from(name, v, f, tris, material):
+    import numpy as np
+    me = bpy.data.meshes.new(name)
+    me.from_pydata((v + np.array(HC)).tolist(), [], f.tolist())
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-7)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    dec = ob.modifiers.new("reduce", "DECIMATE")
+    dec.ratio = min(1.0, tris / max(1, len(me.polygons)))
+    dg = bpy.context.evaluated_depsgraph_get()
+    me2 = bpy.data.meshes.new_from_object(ob.evaluated_get(dg))
+    ob.modifiers.clear()
+    ob.data = me2
+    bpy.data.meshes.remove(me)
+    me2.name = name
+    me2.materials.clear()
+    me2.materials.append(material)
+    for poly in me2.polygons:
+        poly.use_smooth = True
+    return ob
+
+
+def shape_keys(ob, base_fn, variants):
+    """Blend shapes: each vertex moved from the base surface to the variant's (head_sdf.project)."""
+    import numpy as np
+    import head_sdf as S
+    co = np.array([v.co for v in ob.data.vertices]) - np.array(HC)
+    on_base = S.project(base_fn, co)
+    if ob.data.shape_keys is None:
+        ob.shape_key_add(name="Basis")
+    for name, fn in variants:
+        moved = co + (S.project(fn, co) - on_base)
+        sk = ob.shape_key_add(name=name)
+        for i, c in enumerate(moved + np.array(HC)):
+            sk.data[i].co = Vector(c)
 
 
 def head():
-    bm = bmesh.new()
-    bmesh.ops.create_uvsphere(bm, u_segments=28, v_segments=20, radius=1.0)
-    for v in bm.verts:              # the skull's ball and the jaw below it (Loomis)
-        x, y, z = v.co
-        sx, sy, sz = 0.074, 0.093, HEAD * 0.5
-        if z < 0:                   # the jaw narrows to the chin
-            t = -z
-            sx *= 1.0 - 0.38 * t * t
-            sy *= 1.0 - 0.12 * t
-        if y > 0.4 and -0.2 < z < 0.25:   # the face is flatter than the skull's back
-            sy *= 0.96
-        v.co = Vector((x * sx, y * sy, z * sz)) + HC
-    me = bpy.data.meshes.new("head")
-    bm.to_mesh(me)
-    bm.free()
-    ob = bpy.data.objects.new("head", me)
-    bpy.context.scene.collection.objects.link(ob)
-    me.materials.append(bpy.data.materials["skin"])
-    for f in me.polygons:
-        f.use_smooth = True
-    ob.shape_key_add(name="Basis")
-    for kind in ("square", "v"):
-        sk = ob.shape_key_add(name="chin_" + kind)
-        for i, v in enumerate(me.vertices):
-            sk.data[i].co = v.co + chin_offset(v.co, kind)
+    """The head as a sculpted field: cranium, brow ridge, cheekbones, jaw and chin, sockets and lids, the
+    nose rising between the eyes, the lips' skin, ears (head_sdf.py). Chin and mouth are blend shapes."""
+    import head_sdf as S
+    ob = sdf_mesh("head", lambda p: S.head(p), S.HEAD_BOX, 0.0011, 9000, bpy.data.materials["skin"])
+    base = lambda p: S.head(p)
+    shape_keys(ob, base, [("chin_square", lambda p: S.head(p, chin="square")), ("chin_v", lambda p: S.head(p, chin="v")),
+                          ("lips_full", lambda p: S.head(p, lip="full")), ("lips_wide", lambda p: S.head(p, lip="wide"))])
     return ob
 
 
@@ -197,35 +210,88 @@ def part(name, center, radii, material, parent_list, u=12, v=8):
 
 
 def face(parts):
-    """Eyes, nose, mouth and ears by Loomis: the eye line halfway down the head, the nose line a third of
-    the way from the brow to the chin and the mouth a third under that."""
-    brow = HC.z + HEAD * 0.08
-    chin = HC.z - HEAD * 0.5
-    nose_z = brow - (brow - chin) / 3.0
-    mouth_z = nose_z - (nose_z - chin) * 0.4
-    eye_z = HC.z - HEAD * 0.0
-    white, iris = mat("eye_white", (0.95, 0.94, 0.92), 0.3), mat("iris", (0.35, 0.22, 0.12), 0.3)
+    """What sits on the sculpted head: eyeballs with iris and pupil (looking ahead, the lids over their
+    edges), the lips' colour (their own mesh, just proud of the skin that wraps them), and the brows laid on
+    the brow ridge in an arch, thick at the inner end and thinning outward, well above the eye."""
+    import numpy as np
+    import head_sdf as S
+    white, iris, pupil = mat("eye_white", (0.95, 0.94, 0.92), 0.12), mat("iris", (0.35, 0.22, 0.12), 0.08), mat("pupil", (0.02, 0.02, 0.02), 0.05)
     for s in (1, -1):
-        part("eye_%s" % ("r" if s > 0 else "l"), (s * 0.031, HC.y + 0.072, eye_z), (0.013, 0.01, 0.009), white, parts)
-        part("iris_%s" % ("r" if s > 0 else "l"), (s * 0.031, HC.y + 0.0815, eye_z), (0.0062, 0.0015, 0.0062), iris, parts, 10, 6)
-        part("ear_%s" % ("r" if s > 0 else "l"), (s * 0.076, HC.y - 0.005, eye_z - 0.01), (0.009, 0.018, 0.03), bpy.data.materials["skin"], parts)
-        part("brow_%s" % ("r" if s > 0 else "l"), (s * 0.032, HC.y + 0.083, brow - 0.006), (0.017, 0.004, 0.0035), mat("brow_" + ("r" if s > 0 else "l"), (0.12, 0.09, 0.07)), parts, 10, 4)
-    part("nose", (0, HC.y + 0.09, nose_z + 0.004), (0.0115, 0.013, 0.015), bpy.data.materials["skin"], parts)
+        side = "r" if s > 0 else "l"
+        e = HC + Vector((s * S.EYE[0], S.EYE[1], S.EYE[2]))
+        part("eye_" + side, e, (S.EYE_R,) * 3, white, parts, 24, 16)
+        part("iris_" + side, e + Vector((0, S.EYE_R - 0.0029, 0)), (0.0083, 0.0031, 0.0083), iris, parts, 20, 10)
+        part("pupil_" + side, e + Vector((0, S.EYE_R - 0.0009, 0)), (0.0037, 0.0013, 0.0037), pupil, parts, 14, 8)
+        brows(side, s, parts)
     lips = mat("lips", (0.68, 0.38, 0.36), 0.5)
-    up = part("lip_upper", (0, HC.y + 0.085, mouth_z + 0.0035), (0.019, 0.006, 0.004), lips, parts, 14, 6)
-    lo = part("lip_lower", (0, HC.y + 0.084, mouth_z - 0.004), (0.017, 0.007, 0.005), lips, parts, 14, 6)
-    for lip in (up, lo):           # mouth shapes as blend shapes: full and wide
-        lip.shape_key_add(name="Basis")
-        full = lip.shape_key_add(name="lips_full")
-        wide = lip.shape_key_add(name="lips_wide")
-        c = Vector(lip.data.vertices[0].co) * 0
-        for v in lip.data.vertices:
-            c += v.co
-        c /= len(lip.data.vertices)
-        for i, v in enumerate(lip.data.vertices):
-            d = v.co - c
-            full.data[i].co = c + Vector((d.x, d.y * 1.3, d.z * 1.7))
-            wide.data[i].co = c + Vector((d.x * 1.35, d.y, d.z * 0.85))
+    lo = sdf_mesh("lip_mouth", lambda p: S.lips(p) - 0.0003, S.LIP_BOX, 0.0005, 1600, lips)
+    shape_keys(lo, lambda p: S.lips(p) - 0.0003, [("lips_full", lambda p: S.lips(p, "full") - 0.0003),
+                                                  ("lips_wide", lambda p: S.lips(p, "wide") - 0.0003)])
+    parts.append(lo)
+
+
+def brows(side, s, parts):
+    """A brow as a strip on the skin: along an arch from the inner end (over the inner corner of the eye) to
+    a peak two thirds out and down to the outer end; thick inside, thin outside."""
+    import numpy as np
+    import head_sdf as S
+    n = 16
+    top, bot = [], []
+    for i in range(n):
+        t = i / (n - 1)
+        x = 0.014 + 0.045 * t
+        arch = S.BROW_Z - 0.003 + 0.0070 * math.sin(min(1.0, t / 0.65) * math.pi / 2) - (0.0065 * max(0.0, (t - 0.65) / 0.35) ** 1.5)
+        hw = 0.0042 * (1 - t) + 0.0014 * t + 0.0009 * math.sin(t * math.pi)   # bold, so they read from afar
+        top.append((x, arch + hw))
+        bot.append((x, arch - hw * 0.8))
+    pts = np.array([(x, 0.13, z) for x, z in top + bot])
+    # lay each point on the skin by marching back from in front of the face, then lift it a hair
+    fn = lambda p: S.head(p)
+    p = pts.copy()
+    for _ in range(60):
+        p[:, 1] -= np.maximum(fn(p), 0.0)
+    g = S.gradient(fn, p)
+    p += 0.0007 * g / np.maximum(S.length(g)[:, None], 1e-9)
+    bm = bmesh.new()
+    vs = [bm.verts.new(Vector((s * c[0], c[1], c[2])) + HC) for c in p]
+    for i in range(n - 1):
+        q = (vs[i], vs[i + 1], vs[n + i + 1], vs[n + i])
+        bm.faces.new(q if s > 0 else q[::-1])
+    me = bpy.data.meshes.new("brow_" + side)
+    bm.to_mesh(me)
+    bm.free()
+    ob = bpy.data.objects.new("brow_" + side, me)
+    bpy.context.scene.collection.objects.link(ob)
+    me.materials.append(mat("brow_" + side, (0.12, 0.09, 0.07)))
+    sol = ob.modifiers.new("thick", "SOLIDIFY")
+    sol.thickness = 0.0008
+    for f in me.polygons:
+        f.use_smooth = True
+    parts.append(ob)
+
+
+def snap_cut(bm, keep):
+    """Cut a mesh along keep(co) == 0 with a clean edge: each vertex just past the line slides along an edge
+    onto the line, then every face with no vertex inside is removed."""
+    k = {v: keep(v.co) for v in bm.verts}
+    moves = {}
+    for v in bm.verts:
+        if k[v] >= 0:
+            continue
+        ins = [e.other_vert(v) for e in v.link_edges if k[e.other_vert(v)] > 0]
+        if not ins:
+            continue
+        o = max(ins, key=lambda u: k[u])
+        lo, hi = 0.0, 1.0                     # 0 at v (outside), 1 at o (inside)
+        for _ in range(24):
+            m = (lo + hi) / 2
+            lo, hi = (lo, m) if keep(v.co.lerp(o.co, m)) > 0 else (m, hi)
+        moves[v] = v.co.lerp(o.co, hi)
+    for v, c in moves.items():
+        v.co = c
+        k[v] = 0.0
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if max(k[v] for v in f.verts) <= 1e-9], context="FACES")
+    bmesh.ops.delete(bm, geom=[v for v in bm.verts if not v.link_faces], context="VERTS")
 
 
 def hair(parts):
@@ -237,12 +303,15 @@ def hair(parts):
         made exactly along the line (blockout.split_along), so the hairline is a clean curve."""
         from blockout import split_along
         bm = bmesh.new()
-        bmesh.ops.create_uvsphere(bm, u_segments=48, v_segments=30, radius=1.0)
-        for v in bm.verts:
-            v.co = Vector((v.co.x * 0.081, v.co.y * 0.1, v.co.z * HEAD * 0.53)) + HC + Vector((0, -0.004, 0.006))
+        import numpy as np
+        import head_sdf as S
+        bmesh.ops.create_uvsphere(bm, u_segments=64, v_segments=40, radius=1.0)
+        co = np.array([tuple(v.co) for v in bm.verts]) * 0.12 + np.array([0.0, -0.012, 0.02])
+        co = S.project(lambda p: S.cranium(p) - 0.0045, co)        # laid over the skull's ball
+        for v, c in zip(bm.verts, co):
+            v.co = Vector(c) + HC
         bmesh.ops.triangulate(bm, faces=bm.faces[:])
-        split_along(bm, keep)
-        bmesh.ops.delete(bm, geom=[v for v in bm.verts if keep(v.co) < -1e-6], context="VERTS")
+        snap_cut(bm, keep)
         me = bpy.data.meshes.new(name)
         bm.to_mesh(me)
         bm.free()
@@ -256,53 +325,33 @@ def hair(parts):
         parts.append(ob)
         return ob
 
-    line = HC.z + HEAD * 0.2                # where a round hairline meets the forehead
+    line = HC.z + 0.068                     # where a round hairline meets the forehead (a third of the face up from the brow)
     back = HC.z - HEAD * 0.32               # the nape
 
     def base(co, front_z):
         fr = max(0.0, min(1.0, (co.y - HC.y + 0.02) / 0.08))     # 0 at the sides and back, 1 at the front
-        return co.z - (back + (front_z - back) * fr ** 0.6)
+        z = co.z - (back + (front_z - back) * fr ** 0.6)
+        # round the ear: hair stops in an arc over and behind it
+        ear = (math.hypot((co.y - HC.y + 0.006) / 0.024, (co.z - HC.z + 0.012) / 0.040) - 1.0) * 0.024
+        return min(z, ear) if abs(co.x) > 0.045 else z
     cap("hairline_round", lambda co: base(co, line))
-    cap("hairline_widows_peak", lambda co: base(co, line + 0.028 - 0.055 * max(0.0, 1.0 - abs(co.x) / 0.05)))   # drawn back, a V to the brow
-    cap("hairline_bangs", lambda co: base(co, HC.z + HEAD * 0.015 + 0.007 * abs(math.sin(co.x * 140))))       # draped: a fringe to the brow
-    # styles: volumes over the cap
-    part("style_bob", HC + Vector((0, -0.012, -0.02)), (0.1, 0.11, 0.1), hm, parts, 20, 12)
-    part("style_bun", HC + Vector((0, -0.07, HEAD * 0.42)), (0.045, 0.045, 0.045), hm, parts)
-    part("style_long", HC + Vector((0, -0.05, -0.16)), (0.095, 0.05, 0.2), hm, parts, 16, 12)
-    # curls: a cloud of small round curls on a shell round the head, the face left open
-    curls = bmesh.new()
-    n = 0
-    for i in range(140):
-        u = math.acos(1 - 2 * (i + 0.5) / 140)
-        a = math.pi * (1 + 5 ** 0.5) * i
-        dv = Vector((math.sin(u) * math.cos(a), math.sin(u) * math.sin(a), math.cos(u)))
-        c = HC + Vector((dv.x * 0.115, dv.y * 0.12, dv.z * 0.12 + 0.03))
-        if c.y > HC.y + 0.03 and c.z < HC.z + HEAD * 0.2:
-            continue
-        rr = 0.03
-        r = bmesh.ops.create_icosphere(curls, subdivisions=2, radius=rr)
-        for vt in r["verts"]:
-            vt.co += c
-        n += 1
-    cm = bpy.data.meshes.new("style_curls")
-    curls.to_mesh(cm)
-    curls.free()
-    co_ob = bpy.data.objects.new("style_curls", cm)
-    bpy.context.scene.collection.objects.link(co_ob)
-    cm.materials.append(hm)
-    for f in cm.polygons:
-        f.use_smooth = True
-    parts.append(co_ob)
-    part("style_ponytail", HC + Vector((0, -0.11, -0.06)), (0.03, 0.035, 0.11), hm, parts)
-    # the bob and long volumes leave the face open: cut away what would cover it
-    for n in ("style_bob", "style_long"):
-        ob = bpy.data.objects[n]
-        bm = bmesh.new()
-        bm.from_mesh(ob.data)
-        face_cut = [v for v in bm.verts if v.co.y > HC.y + 0.035 and v.co.z < HC.z + HEAD * 0.18]
-        bmesh.ops.delete(bm, geom=face_cut, context="VERTS")
-        bm.to_mesh(ob.data)
-        bm.free()
+    cap("hairline_widows_peak", lambda co: base(co, line + 0.012 - 0.034 * max(0.0, 1.0 - abs(co.x) / 0.045)))   # drawn back, a V to the brow
+    cap("hairline_bangs", lambda co: base(co, HC.z + 0.031 + 0.005 * abs(math.sin(co.x * 140))))       # draped: a fringe to the brow
+    # styles: sculpted locks (hair_locks.py); the bangs hairline gets its fringe of locks too
+    import numpy as np
+    import hair_locks as L
+    for n, tris in (("short", 6000), ("bob", 7000), ("long", 8000), ("curls", 8000), ("bun", 6000), ("ponytail", 7000)):
+        v, f = L.style(n).surface()
+        parts.append(mesh_from("style_" + n, v, f, tris, hm))
+    v, f = L.style("fringe").surface()
+    fr = mesh_from("fringe", v, f, 2500, hm)
+    bang = bpy.data.objects["hairline_bangs"]
+    bm = bmesh.new()
+    bm.from_mesh(bang.data)
+    bm.from_mesh(fr.data)
+    bm.to_mesh(bang.data)
+    bm.free()
+    bpy.data.objects.remove(fr)
 
 
 def armature(J):
@@ -382,6 +431,26 @@ def animate(arm):
     action("walk", walk, 31)
 
 
+HEAD_SCALE = 1.2                 # a stylized hero's head: larger, so the face and its expression read
+NECK_PIVOT = HC + Vector((0, -0.02, -0.13))
+
+
+def enlarge(obs):
+    """Scale the head, its face parts and hair about the neck (blend shapes too)."""
+    for ob in obs:
+        me = ob.data
+        f = lambda c: NECK_PIVOT + (Vector(c) - NECK_PIVOT) * HEAD_SCALE
+        for v in me.vertices:
+            v.co = f(v.co)
+        if me.shape_keys:
+            for kb in me.shape_keys.key_blocks:
+                for d in kb.data:
+                    d.co = f(d.co)
+        for m in ob.modifiers:
+            if m.type == "SOLIDIFY":
+                m.thickness *= HEAD_SCALE
+
+
 def build(out):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     J = joints()
@@ -390,6 +459,7 @@ def build(out):
     parts = []
     face(parts)
     hair(parts)
+    enlarge([hd] + parts)
     arm = armature(J)
     for o in bpy.data.objects:
         o.select_set(False)
@@ -445,15 +515,17 @@ def views(out, combos):
             o.hide_render = o.name not in ("hairline_" + hl, "style_" + st)
         for kb in head_ob.data.shape_keys.key_blocks[1:]:
             kb.value = 1.0 if kb.name == "chin_" + chin else 0.0
-        for n in ("lip_upper", "lip_lower"):
-            for kb in bpy.data.objects[n].data.shape_keys.key_blocks[1:]:
-                kb.value = 1.0 if kb.name == "lips_" + lips else 0.0
+        for kb in head_ob.data.shape_keys.key_blocks[1:]:
+            kb.value = 1.0 if kb.name in ("chin_" + chin, "lips_" + lips) else 0.0
+        for kb in bpy.data.objects["lip_mouth"].data.shape_keys.key_blocks[1:]:
+            kb.value = 1.0 if kb.name == "lips_" + lips else 0.0
         bpy.data.materials["hair"].node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*hcol, 1)
         sc.render.resolution_x, sc.render.resolution_y = 320, 380
-        for tag, pos in (("front", (0, 0.75, HC.z)), ("3q", (0.5, 0.55, HC.z + 0.05))):
+        hc = NECK_PIVOT + (HC - NECK_PIVOT) * HEAD_SCALE
+        for tag, pos in (("front", (0, 0.9, hc.z)), ("3q", (0.6, 0.66, hc.z + 0.05))):
             cam.location = Vector(pos)
             camd.lens = 85
-            cam.rotation_euler = (HC + Vector((0, 0, -0.01)) - cam.location).to_track_quat("-Z", "Y").to_euler()
+            cam.rotation_euler = (hc + Vector((0, 0, -0.01)) - cam.location).to_track_quat("-Z", "Y").to_euler()
             p = os.path.join(vd, "face_%d_%s.png" % (k, tag))
             sc.render.filepath = p
             bpy.ops.render.render(write_still=True)
