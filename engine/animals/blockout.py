@@ -109,7 +109,7 @@ def skeleton(S):
 VIS = 0.575   # an isolated metaball ellipsoid shows at 0.575 of its size (threshold 0.6)
 
 
-def meta_mesh(P, R, E, ratio, swell=0.80, res=0.008, keep=None, keep_body=5000):
+def meta_mesh(P, R, E, ratio, swell=0.80, res=0.008, keep=None, keep_body=5000, upright_y=False):
     """Blended metaball ellipsoids along each bone (radii interpolated), as a decimated mesh.
     keep (a test on a vertex position) marks a region, such as the muzzle, that keeps more detail:
     the rest is reduced first to keep_body triangles, then the whole by ratio."""
@@ -129,7 +129,10 @@ def meta_mesh(P, R, E, ratio, swell=0.80, res=0.008, keep=None, keep_body=5000):
             e.radius = 1.0
             e.size_x = r[0] * swell / VIS
             e.size_z = r[1] * swell / VIS
-            e.size_y = max(r) * swell / VIS
+            # front-to-back size: the larger radius; with upright_y, an upright bone (a leg) takes its side radius,
+            # so legs stay apart front to back
+            upright = upright_y and abs(pb[2] - pa[2]) > 1.5 * abs(pb[1] - pa[1])
+            e.size_y = (r[0] if upright else max(r)) * swell / VIS
     dg = bpy.context.evaluated_depsgraph_get()
     raw = bpy.data.meshes.new_from_object(mo.evaluated_get(dg))
     bpy.data.objects.remove(mo)
