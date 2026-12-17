@@ -983,7 +983,7 @@ def main():
                outfit={"top": {"kind": "sweater", "colour": "#6b7d3a", "turtleneck": True, "ribs": True, "chart": tree},
                        "trousers": "#4f6a8a", "boots": "#4a3426"}),
         Figure("f", "large", skin="tan", hair="curly", hair_col="brown", eyes="hazel", chin="round", freckles=True,
-               name="Good Road neighbour", note="to name",
+               name="Ida Knot", note="Good Road; frazzled, distracted",
                outfit={"top": {"kind": "sweater", "colour": "#a8742a", "turtleneck": True, "ribs": True, "chart": tree},
                        "trousers": "#5a4a3a", "boots": "#4a3426", "over": [{"kind": "apron", "colour": "#c7a46a", "pocket": True}]}),
         Figure("f", "large", skin="warm", hair="bun", hair_col="auburn", eyes="brown", chin="round", lips="#b8524a",

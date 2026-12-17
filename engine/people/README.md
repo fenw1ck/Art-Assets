@@ -26,6 +26,6 @@ owner's sheet (side part, undercut, pigtails); the Research Station's people and
 `engine/people/concept.py` draws the 2D designs the 3D follows (Coral Island's way): front-on figures in one
 stylized look. `art/people/concepts/`: `bodies.png` (female and male, thin, medium, large), `heads.png`
 (braided, curly, straight, pixie, bun, ponytail, spiked, with face and jaw shapes), `main_cast.png` and
-`main_cast_faces.png` (Lee, Bud, Carrie, Ken, Bess, and a Good Road neighbour to name, in their towns' clothes), `knit_charts.png` (the sweater
+`main_cast_faces.png` (Lee, Bud, Carrie, Ken, Bess, and Ida Knot, in their towns' clothes), `knit_charts.png` (the sweater
 patterns as UV drawings: Bud's tree of life, Lee's moose). The 3D starts from Quaternius's Universal Base
 Characters (CC0), adapted to these designs.
