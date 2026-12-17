@@ -1,0 +1,139 @@
+{
+  "id": "moose",
+  "class": "animal",
+  "name": "Alaska moose (bull)",
+  "scientific_name": "Alces alces gigas",
+  "used_by": [
+    "Balance-RPG: the moose on Crystal's trails (the dogsledding distraction)"
+  ],
+  "units": "m, kg",
+  "sources": [
+    "https://en.wikipedia.org/wiki/Alaska_moose",
+    "https://en.wikipedia.org/wiki/Moose",
+    "https://www.adfg.alaska.gov/static/education/wns/moose.pdf",
+    "https://outdoorempire.com/how-big-are-moose/",
+    "owner's reference photos, 16 Dec 2026 (stock images, not kept): palmate antlers, the bell under the chin, the shoulder hump, long pale legs, a dark brown body"
+  ],
+  "notes": "Shares the ungulate skeleton with the alpaca (one rig for both, owner 16 Dec 2026). [est] values are block-out estimates to check against the photos.",
+  "body": {
+    "withers_height": {
+      "range": [
+        1.8,
+        2.3
+      ],
+      "base": 2.0,
+      "source": "Wikipedia: Alaska bulls over 2.1 m; large bulls average about 1.8 m (outdoorempire)"
+    },
+    "weight_kg": {
+      "range": [
+        540,
+        820
+      ],
+      "base": 640,
+      "source": "Wikipedia: over 635 kg; record 820 kg"
+    },
+    "body_length_to_height": {
+      "base": 0.98,
+      "note": "trunk, point of shoulder to buttock, about the withers height; head and body 2.4-3.1 m with the head and neck (Wikipedia) [est]"
+    },
+    "chest_depth_to_height": {
+      "base": 0.42,
+      "note": "the belly about halfway up: long legs [est]"
+    },
+    "girth": {
+      "base": 0.3,
+      "note": "half-width of the trunk [est]"
+    }
+  },
+  "neck": {
+    "length": {
+      "base": 0.75,
+      "note": "short and thick [est]"
+    },
+    "angle_deg": {
+      "base": 28
+    },
+    "radius": {
+      "base": 0.2
+    }
+  },
+  "head": {
+    "length": {
+      "base": 0.68,
+      "note": "long, heavy, an overhanging muzzle [est]"
+    },
+    "droop_deg": {
+      "base": 48
+    },
+    "ear_length": {
+      "base": 0.26
+    }
+  },
+  "legs": {
+    "radius": {
+      "base": 0.075,
+      "note": "long and slender, pale below the knee"
+    },
+    "hoof": {
+      "base": 0.08
+    }
+  },
+  "tail": {
+    "length": {
+      "base": 0.1,
+      "source": "Wikipedia (5-12 cm, vestigial)"
+    },
+    "puff": {
+      "base": 0.04
+    }
+  },
+  "parts": {
+    "topknot": {
+      "base": 0.0
+    },
+    "hump": {
+      "base": 0.22,
+      "note": "the shoulder hump [est]"
+    },
+    "bell": {
+      "base": 0.35,
+      "note": "up to 50 cm on a bull (outdoorempire) [est]"
+    },
+    "antlers": {
+      "base": 1.4,
+      "note": "spread; trophy bulls 1.27 m and up (Alaska Fish and Game); over 2 m at most (Wikipedia)"
+    }
+  },
+  "colours": {
+    "body": [
+      0.2,
+      0.14,
+      0.1
+    ],
+    "fleece": [
+      0.2,
+      0.14,
+      0.1
+    ],
+    "lower_leg": [
+      0.62,
+      0.56,
+      0.48
+    ],
+    "muzzle": [
+      0.16,
+      0.11,
+      0.08
+    ],
+    "hoof": [
+      0.1,
+      0.08,
+      0.07
+    ],
+    "antler": [
+      0.78,
+      0.68,
+      0.5
+    ]
+  }
+}

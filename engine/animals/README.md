@@ -328,3 +328,21 @@ match the huskies (mukluks with fur cuffs, snow pants, a long teal kuspuk with a
 inner gloves) on a small rig, each part riding one bone, with `ride`, `duck`, `run` and `work` (the
 cook stop); the hips are solved each frame so the feet stay on the board. The giant outer mittens
 (red, fur-cuffed) stay on the sled's handlebar (`sledding.py`). Output in `art/props/sledding/`.
+
+## The alpaca and the moose: one skeleton (16 Dec 2026, owner: "similar rigs/builds, so a pair")
+
+`ungulate.py` builds hoofed animals on one shared skeleton (the same named points and edges, so one rig
+fits both): spine, neck (three points), head, ears, tail, and per leg shoulder or hip, elbow or stifle,
+knee or hock, fetlock and hoof. Each animal's measurements (`engine/subjects/animals/alpaca.json`,
+`moose.json`, with sources) set the sizes; its parts switch on: the alpaca's topknot and fleece-thick legs,
+the moose's shoulder hump, bell and palmate antlers (built per side, upturned palms with tines).
+
+```
+python3.11 engine/animals/ungulate.py alpaca --views   # block-out and the shape check
+python3.11 engine/animals/ungulate.py moose --views
+```
+
+Block-out v1: alpaca 0.90 m at the withers, about 5,500 triangles; moose (Alaska bull) 2.0 m, about 5,200.
+Review sheets (side, front, back at one scale, a 1.75 m person, the withers range in red):
+`art/animals/alpaca/blockout/sheet.png`, `art/animals/moose/blockout/sheet.png`. Next, after the owner's
+shape check: the rig (shared), then a walk, the alpaca's scamper and grazing, the moose's walk and stand.
