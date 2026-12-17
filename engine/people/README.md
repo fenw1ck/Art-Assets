@@ -20,3 +20,12 @@ python3.11 engine/people/human.py --views    # engine/out/human/human.{blend,glb
 Review: `art/people/human/sheet.png` (nine looks, front and three-quarter, and the body).
 Next: smoother edges on the bob and long styles where they leave the face; hands; more styles from the
 owner's sheet (side part, undercut, pigtails); the Research Station's people and the barnacled Grime.
+
+## 2D designs first (owner, 16 Dec 2026)
+
+`engine/people/concept.py` draws the 2D designs the 3D follows (Coral Island's way): front-on figures in one
+stylized look. `art/people/concepts/`: `bodies.png` (female and male, thin, medium, large), `heads.png`
+(braided, curly, straight, pixie, bun, ponytail, spiked, with face and jaw shapes), `main_cast.png` and
+`main_cast_faces.png` (Lee, Bud, Carrie, Ken, Bess in their towns' clothes), `knit_charts.png` (the sweater
+patterns as UV drawings: Bud's tree of life, Lee's moose). The 3D starts from Quaternius's Universal Base
+Characters (CC0), adapted to these designs.
