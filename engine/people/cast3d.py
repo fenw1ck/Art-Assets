@@ -803,9 +803,10 @@ def sdf_object(name, fn, lo, hi, step, colour, rough=0.45, sheen=True):
     b = m.node_tree.nodes["Principled BSDF"]
     b.inputs["Base Color"].default_value = (*linear(colour), 1)
     b.inputs["Roughness"].default_value = rough
-    if sheen:
-        b.inputs["Coat Weight"].default_value = 0.25
-        b.inputs["Coat Roughness"].default_value = 0.35
+    if sheen:                              # a soft sheen, not plastic (the hair read as moulded)
+        b.inputs["Coat Weight"].default_value = 0.08
+        b.inputs["Coat Roughness"].default_value = 0.5
+        b.inputs["Roughness"].default_value = max(rough, 0.55)
     me.materials.append(m)
     for poly in me.polygons:
         poly.use_smooth = True
@@ -813,92 +814,158 @@ def sdf_object(name, fn, lo, hi, step, colour, rough=0.45, sheen=True):
 
 
 def hair(f, body, L, arm):
+    """Hair as silhouette (owner, 17 Dec 2026): it meets or comes past the hairline unless bald, and is made
+    of big locks that change the outline, the easiest way to tell people apart at a distance. Long bangs
+    cross the forehead to one ear; long hair drapes over the shoulders and makes a V down the back."""
     import head_sdf as S
     c, r = head_fit(body, L)
     cc = np.array(c)
     rr = np.array(r)
     col = C.HAIR.get(f.hair_col, f.hair_col) if isinstance(f.hair_col, str) else f.hair_col
     style = f.hair
+    if style == "bald":
+        return []
+    def P(x, y, z):                     # a point in head units: x across, y back (+) / face (-), z up
+        return cc + np.array([x * rr[0], y * rr[1], z * rr[2]])
+    def lock(p, pts, r0, r1, k=0.008):
+        d = np.full(p.shape[:-1], 1.0)
+        n = len(pts) - 1
+        for i in range(n):
+            ra = r0 + (r1 - r0) * i / n
+            rb = r0 + (r1 - r0) * (i + 1) / n
+            d = S.smin(d, S.cone(p, pts[i], pts[i + 1], ra, rb), k)
+        return d
+    short = style in ("pixie", "bun", "curly_short", "ponytail", "spiked")
     from scipy.spatial import cKDTree
     bv = np.array([tuple(body.matrix_world @ v.co) for v in body.data.vertices])
-    skull = cKDTree(bv[bv[:, 2] > L["eye_z"] - 0.03])
+    sk = bv[(bv[:, 2] > cc[2] + rr[2] * 0.15) & (bv[:, 1] > cc[1] - rr[1] * 0.95)]
+    skull = cKDTree(sk)
     def cap(p, lift=0.008):
-        d = S.ellipsoid(p, cc + np.array([0, 0.002, 0.014]), rr + np.array([lift, lift + 0.004, lift + 0.01]))   # taller: clear of the crown
-        # the ears stay clear: hair stops in an arc over and behind each ear
-        ear = np.maximum(np.abs(p[..., 0]) - rr[0] * 0.78, np.maximum(-(p[..., 2] - (cc[2] + 0.012)), np.abs(p[..., 1] - (cc[1] - 0.004)) - rr[1] * 0.42))
-        d = S.smax(d, -ear, 0.006) if style in ("pixie", "bun", "curly_short", "ponytail") else d
+        d = S.ellipsoid(p, cc + np.array([0, 0.004, 0.016]), rr + np.array([lift, lift + 0.006, lift + 0.012]))
+        # never thinner than a layer over the skull itself (the skull showed through at the forehead)
+        dist, _ = skull.query(p.reshape(-1, 3), distance_upper_bound=0.06)
+        dist = np.minimum(dist, 0.06).reshape(p.shape[:-1])
+        d = S.smin(d, dist - (lift + 0.006), 0.008)
+        ear = np.maximum(np.abs(p[..., 0]) - rr[0] * 0.78, np.maximum(-(p[..., 2] - (cc[2] + 0.004)), np.abs(p[..., 1] - (cc[1] - 0.004)) - rr[1] * 0.40))
+        d = S.smax(d, -ear, 0.006) if short else d
+        # the hairline: low enough to meet the forehead's top and come down at the temples
+        front = (cc[1] - rr[1] * 0.30) - p[..., 1]
+        below = (cc[2] + rr[2] * (0.30 - 0.20 * (p[..., 0] / rr[0]) ** 2)) - p[..., 2]
         if style not in ("curly", "curly_short"):
-            # combed locks: shallow grooves running back from the hairline, as the drawings' clumps
-            q = p - cc
+            q = p - cc                    # big combed locks, fading out at the hairline (they made drips there)
             ang = np.arctan2(q[..., 0], q[..., 2] + rr[2] * 0.6)
-            d = d + 0.0022 * np.sin(ang * 30.0)
-
-        # off the face: in front of the forehead's line and below the hairline
-        front = (cc[1] - rr[1] * 0.35) - p[..., 1]             # > 0 on the face's side
-        below = (cc[2] + rr[2] * (0.40 - 0.32 * (p[..., 0] / rr[0]) ** 2)) - p[..., 2]   # > 0 below the arched hairline
-        return S.smax(d, np.minimum(front, below), 0.006)   # cut away where both hold
-    lo = cc - rr - 0.06
-    hi = cc + rr + 0.06
+            fade = np.clip((-below - 0.004) / 0.03, 0.0, 1.0)
+            d = d + 0.0035 * np.sin(ang * 14.0) * fade
+        return S.smax(d, np.minimum(front, below), 0.006)
+    def fringe(p, side=1.0, reach=1.0, low=0.42):
+        """Long bangs: from the part, across the forehead to the far ear (reach 1), or shorter."""
+        d = np.full(p.shape[:-1], 1.0)
+        for k, dz in enumerate((0.0, -0.08, -0.16, -0.24)):
+            pts = [P(side * 0.4, -0.5, 0.95 + dz * 0.5), P(side * 0.1, -1.12, 0.66 + dz), P(-side * 0.45 * reach, -1.1, low + dz * 0.6),
+                   P(-side * 1.0 * reach, -0.6, low - 0.22 + dz * 0.5)]
+            d = S.smin(d, lock(p, pts, 0.024, 0.012), 0.012)
+        return d
+    lo = cc - rr - 0.07
+    hi = cc + rr + 0.07
     parts = []
-    if style in ("braid", "straight", "long"):
-        ln = 0.42 if style != "braid" else 0.30
+    if style in ("straight", "long"):
         def fn(p):
             d = cap(p)
-            for s in (1, -1):    # the side lengths, behind the ears and down past the shoulders
-                d = S.smin(d, S.cone(p, cc + np.array([s * rr[0] * 0.85, rr[1] * 0.1, rr[2] * 0.15]), cc + np.array([s * (rr[0] + 0.03), rr[1] * 0.45, -ln]), 0.035, 0.03), 0.03)
-            d = S.smin(d, S.ellipsoid(p, cc + np.array([0, rr[1] * 0.55, -ln * 0.45]), np.array([rr[0] + 0.02, 0.05, ln * 0.6])), 0.04)
+            d = S.smin(d, fringe(p, 1.0), 0.01)
+            # the back: strands from the crown to tips that make a V (the centre longest)
+            for i in range(-3, 4):
+                x = i / 3.0
+                tip = -0.42 - 0.20 * (1 - abs(x))
+                pts = [cc + np.array([x * rr[0] * 0.75, rr[1] * 0.55, rr[2] * 0.6]), cc + np.array([x * (rr[0] + 0.02), rr[1] + 0.03, 0.0]),
+                       cc + np.array([x * (rr[0] + 0.03) * 0.85, rr[1] + 0.05, -0.2]), cc + np.array([x * rr[0] * 0.35, rr[1] + 0.06, tip])]
+                d = S.smin(d, lock(p, pts, 0.034, 0.01), 0.018)
+            # over each shoulder in front: a thick lock from behind the ear down the chest
+            for sd in (1, -1):               # a sheet of locks, side by side, over the shoulder to the chest
+                for k in range(3):
+                    o = k * 0.022
+                    pts = [cc + np.array([sd * rr[0] * 0.92, rr[1] * (0.25 - k * 0.15), rr[2] * 0.15]),
+                           cc + np.array([sd * (rr[0] + 0.03 + o * 0.5), rr[1] * (0.15 - k * 0.2), -0.12]),
+                           cc + np.array([sd * (rr[0] + 0.06 + o), -rr[1] * (0.15 + k * 0.15), -0.26]),
+                           cc + np.array([sd * (rr[0] + 0.05 + o * 0.6), -rr[1] * (0.3 + k * 0.12), -0.40 + k * 0.03])]
+                    d = S.smin(d, lock(p, pts, 0.026, 0.01), 0.016)
             return d
-        hl = cc - np.array([rr[0] + 0.1, rr[1] + 0.1, ln + 0.1])
-        parts.append(sdf_object("hair", fn, hl, hi, 0.004, col))
-        if style == "braid":
-            # the braid over the left shoulder: plaits in turn, tied with a red band
-            def bfn(p):
-                d = np.full(p.shape[:-1], 1.0)
-                a = cc + np.array([rr[0] * 0.8, -rr[1] * 0.2, -0.06])
-                for i in range(11):
-                    t = i / 10
-                    q = a + np.array([0.03 + 0.02 * t, -0.03 - 0.03 * t, -0.03 - 0.36 * t]) + np.array([0.008 * (1 if i % 2 else -1), 0, 0])
-                    d = S.smin(d, S.ellipsoid(p, q, np.array([0.026 - 0.008 * t, 0.022 - 0.006 * t, 0.03])), 0.006)
-                return d
-            parts.append(sdf_object("braid", bfn, cc + np.array([-0.05, -0.2, -0.55]), cc + np.array([0.2, 0.05, 0.0]), 0.003, col))
+        parts.append(sdf_object("hair", fn, cc - np.array([rr[0] + 0.14, rr[1] + 0.14, 0.7]), hi, 0.004, col))
+    elif style == "braid":
+        def fn(p):
+            d = cap(p)
+            d = S.smin(d, fringe(p, -1.0, reach=0.7, low=0.5), 0.01)
+            return d
+        parts.append(sdf_object("hair", fn, lo, hi, 0.004, col))
+        def bfn(p):                          # the braid over the left shoulder: plaits in turn
+            d = np.full(p.shape[:-1], 1.0)
+            a = cc + np.array([rr[0] * 0.8, -rr[1] * 0.2, -0.06])
+            for i in range(11):
+                t = i / 10
+                q = a + np.array([0.03 + 0.02 * t, -0.03 - 0.03 * t, -0.03 - 0.36 * t]) + np.array([0.01 * (1 if i % 2 else -1), 0, 0])
+                d = S.smin(d, S.ellipsoid(p, q, np.array([0.03 - 0.008 * t, 0.025 - 0.006 * t, 0.032])), 0.006)
+            return d
+        parts.append(sdf_object("braid", bfn, cc + np.array([-0.05, -0.2, -0.55]), cc + np.array([0.22, 0.05, 0.0]), 0.003, col))
     elif style in ("curly", "curly_short"):
         rng = np.random.default_rng(4)
         big = style == "curly"
         pts = []
-        for i in range(140 if big else 90):
+        for i in range(150 if big else 100):
             az = rng.uniform(-math.pi, math.pi)
             el = rng.uniform(-0.55 if big else 0.05, 1.45)
-            if abs(az) < 0.95 and el < 0.55:                  # keep the face clear
+            if abs(az) < 0.95 and el < 0.42:                  # the face clear; the curls come down to the hairline
                 continue
-            if not big and abs(az) > 1.2 and el < 0.35:
+            if not big and abs(az) > 1.2 and el < 0.3:
                 continue
-            pts.append(np.array([math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el)]))   # az 0: the face
+            pts.append(np.array([math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el)]))
         def fn(p):
             d = cap(p, 0.004)
             for u in pts:
-                q = cc + np.array([u[0] * (rr[0] + 0.012), u[1] * (rr[1] + 0.012), u[2] * (rr[2] + 0.012)])
+                q = cc + np.array([u[0] * (rr[0] + 0.014), u[1] * (rr[1] + 0.014), u[2] * (rr[2] + 0.014)])
                 q = q + np.array([0, 0, -0.06 if big and u[2] < 0 else 0.0])
-                d = S.smin(d, S.sphere(p, q, 0.024 if big else 0.016), 0.004)
+                d = S.smin(d, S.sphere(p, q, 0.027 if big else 0.018), 0.004)
             return d
-        ext = np.array([0.08, 0.08, 0.14 if big else 0.06])
-        parts.append(sdf_object("hair", fn, cc - rr - ext, cc + rr + 0.06, 0.0035, col, rough=0.6))
+        ext = np.array([0.09, 0.09, 0.14 if big else 0.07])
+        parts.append(sdf_object("hair", fn, cc - rr - ext, cc + rr + 0.07, 0.0035, col, rough=0.6))
     elif style == "bun":
         scarf = (f.outfit.get("hat") or {}).get("kind") == "headscarf"
-        # under a headscarf the bun sits up on top, through the knot (as drawn); otherwise high at the back
-        at = np.array([0, rr[1] * 0.15, rr[2] + 0.045]) if scarf else np.array([0, rr[1] * 0.55, rr[2] * 0.95])
+        at = np.array([0, rr[1] * 0.15, rr[2] + 0.045]) if scarf else np.array([0, rr[1] * 0.6, rr[2] * 0.95])
         def fn(p):
             d = cap(p, 0.005)
-            return S.smin(d, S.sphere(p, cc + at, 0.045), 0.02)
-        parts.append(sdf_object("hair", fn, lo, hi + np.array([0, 0.05, 0.1]), 0.004, col))
-    elif style == "pixie":
-        parts.append(sdf_object("hair", lambda p: cap(p, 0.006), lo, hi, 0.004, col))
+            d = S.smin(d, S.sphere(p, cc + at, 0.05), 0.02)
+            for sd in (1, -1):                # loose locks framing the face, from the temples to the jaw
+                d = S.smin(d, lock(p, [P(sd * 0.7, -0.75, 0.45), P(sd * 0.98, -0.72, 0.05), P(sd * 0.92, -0.62, -0.35)], 0.016, 0.007), 0.01)
+            return d
+        parts.append(sdf_object("hair", fn, cc - rr - np.array([0.07, 0.07, 0.12]), hi + np.array([0, 0.06, 0.1]), 0.004, col))
+    elif style in ("pixie", "spiked"):
+        rng = np.random.default_rng(7 if style == "pixie" else 9)
+        tufts = []
+        if style == "pixie":                  # chunky locks swept forward and to one side
+            for k in range(6):
+                x = -0.7 + k * 0.28
+                tufts.append([P(x * 0.6, 0.2, 1.0), P(x * 0.8 + 0.15, -0.6, 0.85), P(x + 0.35, -1.02, 0.45 + 0.05 * (k % 2))])
+            for sd in (1, -1):
+                tufts.append([P(sd * 0.8, 0.0, 0.8), P(sd * 1.08, -0.3, 0.45), P(sd * 1.0, -0.45, 0.25)])
+        else:                                 # spikes standing up and out from the crown
+            for k in range(11):
+                az = -2.4 + k * 0.48
+                tufts.append([P(math.sin(az) * 0.5, -math.cos(az) * 0.5, 0.8),
+                              P(math.sin(az) * 0.95, -math.cos(az) * 0.95, 1.15 + 0.1 * rng.uniform())])
+        def fn(p):
+            d = cap(p, 0.006)
+            for t in tufts:
+                d = S.smin(d, lock(p, t, 0.03, 0.004 if style == "spiked" else 0.01), 0.01)
+            return d
+        parts.append(sdf_object("hair", fn, lo, hi + np.array([0, 0, 0.08]), 0.0035, col))
     elif style == "ponytail":
         def fn(p):
             d = cap(p)
-            tie = cc + np.array([0, rr[1] * 0.9, rr[2] * 0.05])
-            d = S.smin(d, S.cone(p, tie, tie + np.array([0, 0.06, -0.32]), 0.028, 0.012), 0.02)
+            tie = cc + np.array([0, rr[1] * 0.85, rr[2] * 0.55])     # high at the back of the crown
+            pts = [tie, tie + np.array([0.02, 0.07, 0.0]), tie + np.array([0.05, 0.10, -0.12]), tie + np.array([0.07, 0.08, -0.26]),
+                   tie + np.array([0.05, 0.05, -0.38])]
+            d = S.smin(d, lock(p, pts, 0.04, 0.01), 0.02)
+            d = S.smin(d, fringe(p, 1.0, reach=0.45, low=0.6), 0.01)
             return d
-        parts.append(sdf_object("hair", fn, cc - np.array([0.15, 0.15, 0.45]), hi + np.array([0, 0.1, 0]), 0.004, col))
+        parts.append(sdf_object("hair", fn, cc - np.array([rr[0] + 0.08, rr[1] + 0.09, 0.5]), hi + np.array([0, 0.14, 0.02]), 0.004, col))
     for o in parts:
         o.parent = arm
         o.parent_type = "BONE"
@@ -974,10 +1041,23 @@ def hat(f, body, L, arm):
         import head_sdf as S
         cc, rr = np.array(c), np.array(r)
         def fn(p):
-            d = S.ellipsoid(p, cc + np.array([0, 0.004, 0.016]), rr + np.array([0.022, 0.026, 0.024]))
+            # a rounded box over the crown: flat on top and straight at the sides, so with the jaw the head
+            # reads as a pentagon (owner, 17 Dec 2026)
+            bc = cc + np.array([0, 0.006, rr[2] * 0.45])
+            bh = np.array([rr[0] + 0.026, rr[1] + 0.03, rr[2] * 0.62])
+            rnd = 0.035
+            q = np.abs(p - bc) - bh + rnd
+            d = np.sqrt((np.maximum(q, 0.0) ** 2).sum(-1)) + np.minimum(q.max(-1), 0.0) - rnd
+            d = S.smin(d, S.ellipsoid(p, cc + np.array([0, 0.004, 0.016]), rr + np.array([0.022, 0.026, 0.024])), 0.01)
             edge = (cc[2] + rr[2] * (0.25 - 0.38 * (p[..., 1] - cc[1]) / rr[1])) - p[..., 2]   # > 0 below the edge
-            return S.smax(d, edge, 0.004)
-        o = sdf_object("headscarf", fn, cc - rr - 0.06, cc + rr + 0.06, 0.0035, h["colour"], rough=0.75, sheen=False)
+            d = S.smax(d, edge, 0.004)
+            # the knot at the nape, its two ends hanging
+            kn = cc + np.array([0, rr[1] + 0.02, -rr[2] * 0.05])
+            d = S.smin(d, S.sphere(p, kn, 0.022), 0.008)
+            for sd in (1, -1):
+                d = S.smin(d, S.cone(p, kn, kn + np.array([sd * 0.03, 0.02, -0.08]), 0.014, 0.006), 0.006)
+            return d
+        o = sdf_object("headscarf", fn, cc - rr - np.array([0.07, 0.07, 0.14]), cc + rr + 0.07, 0.0035, h["colour"], rough=0.75, sheen=False)
         me = o.data
         attr = me.color_attributes.new("Col", "BYTE_COLOR", "CORNER")
         base, dot = np.array(linear(h["colour"])), np.array(linear(h.get("dots", "#f2e6cf")))

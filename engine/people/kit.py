@@ -20,7 +20,7 @@ import cast3d as K  # noqa: E402
 import concept as C  # noqa: E402
 
 OUT = os.path.join(HERE, "..", "out", "kit")
-STYLES = ["straight", "braid", "pixie", "bun", "ponytail", "curly", "curly_short"]
+STYLES = ["straight", "braid", "pixie", "spiked", "bun", "ponytail", "curly", "curly_short"]
 NEUTRAL = "#a3a3a3"          # garments: tinted in the game (the knit pattern stays half again lighter)
 KNIT = {k: "#ffffff" for k in "GBWMAS"}
 
