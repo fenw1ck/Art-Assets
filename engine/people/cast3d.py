@@ -99,6 +99,14 @@ def stylize(arm, meshes, build):
 def soften(body, arm):
     """Soften the heroes' muscle (the designs have soft, simple forms): smooth the trunk and limbs, not the
     face, hands or feet."""
+    import bmesh
+    # join the texture's seams first (they are split vertices): smoothed apart they open into slits down
+    # the legs and at the shoulders
+    bm = bmesh.new()
+    bm.from_mesh(body.data)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=6e-4)
+    bm.to_mesh(body.data)
+    bm.free()
     vg = body.vertex_groups.new(name="soften")
     keep = ("spine", "pelvis", "clavicle", "upperarm", "lowerarm", "thigh", "calf")
     names = {g.index: g.name for g in body.vertex_groups}
@@ -486,13 +494,21 @@ def shell(body, name, keep, inflate, colour, zmin=-1.0, zmax=9.0, cut=None):
     co = np.array([tuple(v.co) for v in bm.verts])
     nr = np.array([tuple(v.normal) for v in bm.verts])
     tree = cKDTree(co)
-    groups = tree.query_ball_point(co, 0.004)
+    groups = tree.query_ball_point(co, 0.0008)        # true duplicates only: the inner thighs are closer than 4 mm
     for v, g in zip(bm.verts, groups):
         n = nr[g].mean(0)
         n /= max(np.linalg.norm(n), 1e-9)
         v.co += Vector(n) * inflate
     bm.to_mesh(ob.data)
     bm.free()
+    # the base mesh's own hard-edged normals along its texture seams showed as lines down the garments
+    for o_ in bpy.data.objects:
+        o_.select_set(o_ == ob)
+    bpy.context.view_layer.objects.active = ob
+    try:
+        bpy.ops.mesh.customdata_custom_splitnormals_clear()
+    except RuntimeError:
+        pass
     ob.data.materials.clear()
     m = bpy.data.materials.new(name)
     m.use_nodes = True
@@ -967,7 +983,8 @@ def dress(f, arm, body, L):
             trim_band(sk, hem_z, 0.075, t.get("trim", "#d8c39a"), t.get("rickrack", "#f2f0e8"), t["colour"])
             out.append(sk)
     leg = ("thigh", "calf")
-    tr = shell(body, "trousers", lambda w, p: has(*leg, "pelvis")(w, p) and sum(x for k, x in w.items() if k.startswith(("foot", "ball"))) < 0.3,
+    # the male body weights the crotch partly to the lower spine: include it, or the trousers open in a T
+    tr = shell(body, "trousers", lambda w, p: has(*leg, "pelvis", "spine_01")(w, p) and sum(x for k, x in w.items() if k.startswith(("foot", "ball"))) < 0.3,
                0.008, o.get("trousers", "#333333"), zmax=zf(C.Y["waist"]))   # up under the top: no gap
     out.append(tr)
     out += boots(body, arm, o, zf(C.Y["ankle"] - o.get("boot_height", 0.35)))
