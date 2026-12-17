@@ -240,7 +240,7 @@ class Figure:
     def torso(self):
         b = self.b
         f = self.sex == "f"
-        r = [(b["ne"], Y["neck"] - 0.05), (b["ne"] * 1.25, Y["shoulder"] - 0.08), (b["sh"] - 0.08, Y["shoulder"]),
+        r = [(b["ne"] * 0.98, 1.02), (b["ne"] * 1.35, Y["neck"] + 0.04), (b["ne"] * 2.1, Y["neck"] + 0.13), (b["sh"] - 0.08, Y["shoulder"]),
              (b["sh"], Y["shoulder"] + 0.12), (b["ch"] + 0.02, Y["armpit"]), (b["ch"], Y["chest"] + (0.1 if f else 0)),
              (b["wa"] + b["belly"], Y["waist"] - 0.2), (b["wa"], Y["waist"]), (b["hi"], Y["hip"]),
              (b["hi"] * 0.82, Y["crotch"]), (0.02, Y["crotch"] + 0.04)]
@@ -281,9 +281,26 @@ def draw_figure(ctx, f, x0, y0, H, show="body"):
     # torso: skin or the garment over it
     tor = [T(p) for p in f.torso()]
     top = o.get("top")
-    neck = [T((f.b["ne"] * 0.95, 0.8)), T((f.b["ne"], Y["neck"] + 0.05)), T((-f.b["ne"], Y["neck"] + 0.05)), T((-f.b["ne"] * 0.95, 0.8))]
-    P.part(lambda c: smooth(c, neck), skin, shadow=0.1)
-    P.fill(lambda c: (c.move_to(*T((-f.b["ne"], 0.92))), c.curve_to(*T((-f.b["ne"] * 0.4, 1.12)), *T((f.b["ne"] * 0.4, 1.12)), *T((f.b["ne"], 0.92))), c.line_to(*T((f.b["ne"], 1.0))), c.line_to(*T((-f.b["ne"], 1.0))), c.close_path()), shade(rgb(skin), 0.8))
+    ne = f.b["ne"]
+    # the neck is concave: narrowest in the middle, flaring where the trapezius takes it into the shoulders
+    neck = [T((ne * 0.98, 0.78)), T((ne * 0.86, 0.96)), T((ne * 1.0, 1.08)), T((ne * 1.5, 1.2)),
+            T((-ne * 1.5, 1.2)), T((-ne * 1.0, 1.08)), T((-ne * 0.86, 0.96)), T((-ne * 0.98, 0.78))]
+    npath = P.part(lambda c: smooth(c, neck, t=0.35), skin, shadow=0.08, line=False)
+    # the jaw's shadow on the neck: the head's outline dropped a little, soft
+    ctx.save()
+    ctx.new_path()
+    ctx.append_path(npath)
+    ctx.clip()
+    for k, a in ((0.075, 0.16), (0.045, 0.16)):
+        ctx.save()
+        ctx.translate(0, k * H)
+        smooth(ctx, [T(p) for p in head_outline(f)], t=0.48)
+        ctx.restore()
+        ctx.set_source_rgba(*shade(rgb(skin), 0.62), a)
+        ctx.fill()
+    ctx.restore()
+    for s_ in (1, -1):   # the neck's sides only, no line across
+        P.stroke(lambda c, s_=s_: smooth(c, [T((s_ * ne * 0.98, 0.8)), T((s_ * ne * 0.86, 0.96)), T((s_ * ne * 1.0, 1.08))], closed=False), shade(rgb(skin), 0.55), 0.022)
     if not top:
         P.part(lambda c: smooth(c, tor, t=0.45), skin, shadow=0.16)
         base = o.get("base")
@@ -377,8 +394,8 @@ def draw_top(ctx, P, f, T, H, tor):
     ease = 0.07 if kind in ("sweater", "kuspuk", "coat") else 0.03
     hem = {"sweater": Y["hip"] - 0.02, "kuspuk": Y["crotch"] + 0.55, "coat": Y["crotch"] + 0.45, "blouse": Y["hip"] - 0.1}[kind]
     hw = max(b["hi"], b["wa"] + b["belly"]) + ease * 1.6 + (0.06 if kind == "kuspuk" else 0)
-    body = mirror([(b["ne"] * 1.05, Y["neck"] - (0.16 if t.get("turtleneck") else 0.0)), (b["ne"] * 1.35, Y["shoulder"] - 0.08),
-                   (b["sh"] + ease - 0.06, Y["shoulder"]), (b["sh"] + ease, Y["shoulder"] + 0.14),
+    body = mirror([(b["ne"] * 1.05, Y["neck"] - (0.16 if t.get("turtleneck") else 0.0)), (b["ne"] * 1.45, Y["neck"] + 0.05),
+                   (b["ne"] * 2.15, Y["neck"] + 0.14), (b["sh"] + ease - 0.06, Y["shoulder"]), (b["sh"] + ease, Y["shoulder"] + 0.14),
                    (b["ch"] + ease + 0.03, Y["armpit"]), (b["ch"] + ease, Y["chest"]), (b["wa"] + b["belly"] + ease, Y["waist"] - 0.2),
                    (b["wa"] + ease + (0.06 if kind == "kuspuk" else 0), Y["waist"]),
                    (hw, hem - 0.1), (hw * 0.98 + (0.03 if kind == "kuspuk" else 0), hem), (0.0, hem + 0.02)])
@@ -462,7 +479,7 @@ def draw_over(ctx, P, f, T, H, ex):
         hw = max(b["hi"], b["wa"] + b["belly"]) + 0.16
         for s in (1, -1):
             # each front panel, open over the sweater from the waist down a little
-            panel = [(s * b["ne"] * 1.25, Y["neck"] + 0.02), (s * (b["sh"] + 0.1), Y["shoulder"]), (s * (b["sh"] + 0.12), Y["shoulder"] + 0.16),
+            panel = [(s * b["ne"] * 1.25, Y["neck"] + 0.02), (s * b["ne"] * 2.2, Y["neck"] + 0.15), (s * (b["sh"] + 0.1), Y["shoulder"]), (s * (b["sh"] + 0.12), Y["shoulder"] + 0.16),
                      (s * (b["ch"] + 0.14), Y["armpit"]), (s * (b["wa"] + b["belly"] + 0.14), Y["waist"]), (s * hw, hem),
                      (s * b["ch"] * 0.62, hem + 0.02), (s * b["ch"] * 0.58, Y["waist"]), (s * b["ch"] * 0.55, Y["chest"] - 0.25)]
             P.part(lambda c, panel=panel: smooth(c, [T(p) for p in panel], t=0.3), col, shadow=0.16)
@@ -510,16 +527,25 @@ def draw_hat(ctx, P, f, T, H, hat):
 
 
 # --- the head ------------------------------------------------------------------------------------------
+def head_dims(f):
+    w = 0.40 if f.face == "oval" else (0.43 if f.face == "round" else (0.38 if f.face == "long" else 0.42))
+    jw, jy, cw = {"round": (0.33, 0.84, 0.17), "square": (0.36, 0.86, 0.22), "v": (0.29, 0.83, 0.11)}[f.chin]
+    if f.sex == "m":
+        jw += 0.02
+    return w, jw, jy, cw
+
+
+def head_outline(f):
+    w, jw, jy, cw = head_dims(f)
+    return [(0.0, 0.0), (w * 0.74, 0.07), (w, 0.32), (w * 0.99, 0.55), (jw, jy - 0.1), (cw + 0.03, jy + 0.08),
+            (0.0, 1.0), (-(cw + 0.03), jy + 0.08), (-jw, jy - 0.1), (-w * 0.99, 0.55), (-w, 0.32), (-w * 0.74, 0.07)]
+
+
 def draw_head(ctx, P, f, x0, y0, H):
     T = lambda p: (x0 + p[0] * H, y0 + p[1] * H)
     m = f.sex == "m"
-    w = 0.40 if f.face == "oval" else (0.43 if f.face == "round" else (0.38 if f.face == "long" else 0.42))
-    jaw = {"round": (0.33, 0.84, 0.17), "square": (0.36, 0.86, 0.22), "v": (0.29, 0.83, 0.11)}[f.chin]
-    jw, jy, cw = jaw
-    if m:
-        jw += 0.02
-    head = [(0.0, 0.0), (w * 0.74, 0.07), (w, 0.32), (w * 0.99, 0.55), (jw, jy - 0.1), (cw + 0.03, jy + 0.08),
-            (0.0, 1.0), (-(cw + 0.03), jy + 0.08), (-jw, jy - 0.1), (-w * 0.99, 0.55), (-w, 0.32), (-w * 0.74, 0.07)]
+    w, jw, jy, cw = head_dims(f)
+    head = head_outline(f)
     # ears
     for s in (1, -1):
         ear = [(s * (w - 0.03), 0.47), (s * (w + 0.06), 0.45), (s * (w + 0.075), 0.58), (s * (w + 0.03), 0.71), (s * (w - 0.04), 0.69)]
@@ -541,13 +567,18 @@ def draw_head(ctx, P, f, x0, y0, H):
     for s in (1, -1):
         ex = s * 0.17
         ew, eh = (0.118, 0.085) if not m else (0.11, 0.07)
-        top = [T((ex - s * ew, ey + 0.012)), T((ex - s * ew * 0.3, ey - eh)), T((ex + s * ew * 0.55, ey - eh * 0.9)), T((ex + s * ew, ey - 0.018))]
-        bot = [T((ex + s * ew, ey - 0.018)), T((ex + s * ew * 0.4, ey + eh * 0.62)), T((ex - s * ew * 0.4, ey + eh * 0.58)), T((ex - s * ew, ey + 0.012))]
-        def eye_shape(c, top=top, bot=bot):
-            c.move_to(*top[0])
-            c.curve_to(*top[1], *top[2], *top[3])
-            c.curve_to(*bot[1], *bot[2], *bot[3])
-            c.close_path()
+        # a soft hexagon: inner corner, the upper lid in two planes, the outer corner barely higher than the
+        # inner, the lower lid in two flatter planes
+        ic = T((ex - s * ew, ey + 0.004))
+        u1 = T((ex - s * ew * 0.5, ey - eh * 0.88))
+        u2 = T((ex + s * ew * 0.42, ey - eh * 0.92))
+        oc = T((ex + s * ew, ey - 0.006))
+        l1 = T((ex + s * ew * 0.5, ey + eh * 0.52))
+        l2 = T((ex - s * ew * 0.45, ey + eh * 0.5))
+        top = [ic, u1, u2, oc]
+        bot = [oc, l1, l2, ic]
+        def eye_shape(c, ic=ic, u1=u1, u2=u2, oc=oc, l1=l1, l2=l2):
+            smooth(c, [ic, u1, u2, oc, l1, l2], t=0.22)
         P.fill(eye_shape, "#fbf8f2")
         ctx.save()
         eye_shape(ctx)
@@ -573,14 +604,14 @@ def draw_head(ctx, P, f, x0, y0, H):
         P.fill(lambda c, ix=ix, iy=iy: c.arc(*T((ix + 0.02, iy + 0.022)), 0.009 * H, 0, math.tau), "#ffffff", 0.85)
         # lash line: heavy on the upper lid, flicked out at the corner for lashes
         lw = 0.03 if not m else 0.024
-        P.stroke(lambda c, top=top: (c.move_to(*top[0]), c.curve_to(*top[1], *top[2], *top[3])), "#2a1a16", lw)
+        P.stroke(lambda c, top=top: smooth(c, top, closed=False, t=0.22), "#2a1a16", lw)
         if f.lashes:
             tx, ty = top[3]
             P.stroke(lambda c, tx=tx, ty=ty: (c.move_to(tx, ty), c.line_to(tx + s * 0.045 * H, ty - 0.035 * H)), "#2a1a16", 0.02)
             P.stroke(lambda c, tx=tx, ty=ty: (c.move_to(tx - s * 0.02 * H, ty - 0.02 * H), c.line_to(tx + s * 0.02 * H, ty - 0.055 * H)), "#2a1a16", 0.016)
-        P.stroke(lambda c, bot=bot: (c.move_to(*bot[0]), c.curve_to(*bot[1], *bot[2], *bot[3])), shade(rgb(f.skin), 0.62), 0.012)
+        P.stroke(lambda c, bot=bot: smooth(c, bot, closed=False, t=0.22), shade(rgb(f.skin), 0.62), 0.012)
         # the lid crease
-        P.stroke(lambda c: smooth(c, [T((ex - s * ew * 0.75, ey - eh * 0.95)), T((ex, ey - eh * 1.45)), T((ex + s * ew * 0.85, ey - eh * 1.05))], closed=False), shade(rgb(f.skin), 0.72), 0.012)
+        P.stroke(lambda c: smooth(c, [T((ex - s * ew * 0.6, ey - eh * 1.12)), T((ex, ey - eh * 1.4)), T((ex + s * ew * 0.75, ey - eh * 1.2))], closed=False), shade(rgb(f.skin), 0.72), 0.012)
         if f.age == "older":
             P.stroke(lambda c: smooth(c, [T((ex + s * ew * 1.05, ey + 0.0)), T((ex + s * ew * 1.35, ey + 0.035))], closed=False), shade(rgb(f.skin), 0.75), 0.01)
             P.stroke(lambda c: smooth(c, [T((ex - s * 0.04, ey + eh * 1.15)), T((ex + s * 0.05, ey + eh * 1.3))], closed=False), shade(rgb(f.skin), 0.8), 0.009)
@@ -632,7 +663,17 @@ def draw_head(ctx, P, f, x0, y0, H):
 
 
 def draw_beard(ctx, P, f, T, H, w, jw, jy, cw):
-    col = HAIR.get(f.beard, f.beard)
+    name, _, style = f.beard.partition(":")
+    col = HAIR.get(name, name)
+    if style == "short":
+        # a close-trimmed beard along the jaw, and a moustache
+        shape = [(-w * 0.97, 0.58), (-w * 0.92, 0.72), (-0.15, 0.86), (0.0, 0.9), (0.15, 0.86), (w * 0.92, 0.72), (w * 0.97, 0.58),
+                 (jw + 0.01, jy - 0.02), (cw + 0.05, jy + 0.12), (0.0, 1.05), (-(cw + 0.05), jy + 0.12), (-(jw + 0.01), jy - 0.02)]
+        P.part(lambda c: smooth(c, [T(p) for p in shape], t=0.45), col, shadow=0.1, lw=0.7)
+        P.fill(lambda c: smooth(c, [T((-0.09, 0.85)), T((0.09, 0.85)), T((0.07, 0.885)), T((-0.07, 0.885))], t=0.3), "#8a4a40")
+        must = [(-0.13, 0.85), (-0.08, 0.8), (0.0, 0.81), (0.08, 0.8), (0.13, 0.85), (0.05, 0.832), (0.0, 0.836), (-0.05, 0.832)]
+        P.part(lambda c: smooth(c, [T(p) for p in must], t=0.4), shade(rgb(col), 1.08), shadow=0.08, lw=0.7)
+        return
     shape = [(-w * 0.98, 0.6), (-w * 0.9, 0.72), (-0.16, 0.8), (-0.12, 0.83), (0.0, 0.88), (0.12, 0.83), (0.16, 0.8),
              (w * 0.9, 0.72), (w * 0.98, 0.6), (jw + 0.04, jy), (cw + 0.12, 1.08), (0.0, 1.2), (-(cw + 0.12), 1.08), (-(jw + 0.04), jy)]
     P.part(lambda c: smooth(c, [T(p) for p in shape], t=0.45), col, shadow=0.14)
@@ -697,6 +738,21 @@ def draw_hair(ctx, P, f, x0, y0, H, layer):
         for s in (1, -1):
             clump([(s * (w - 0.02), 0.3), (s * (w + 0.02), 0.52), (s * (w - 0.06), 0.42)], 0.95)
         sheen(0.0, 0.22)
+        return
+    if st == "curly_short":
+        # short tight curls on top, the sides cut close above the ears
+        cap = [(-w - 0.02, 0.45), (-w - 0.03, 0.15), (-0.25, -0.06), (0.0, -0.09), (0.25, -0.06), (w + 0.03, 0.15), (w + 0.02, 0.45), (w - 0.06, 0.3), (0.0, 0.2), (-w + 0.06, 0.3)]
+        clump(cap, 0.92)
+        import random
+        rnd = random.Random(5)
+        for i in range(22):
+            a = math.pi * (1.05 + 0.9 * i / 21)
+            r = 0.36 + rnd.uniform(-0.02, 0.03)
+            x, y = math.cos(a) * r * 1.12, 0.22 + math.sin(a) * r * 0.85
+            P.part(lambda c, x=x, y=y: c.arc(*T((x, y)), 0.075 * H, 0, math.tau), shade(rgb(col), rnd.choice((0.95, 1.0, 1.1))), shadow=0.2, lw=0.7)
+        for i in range(6):
+            x = -0.22 + i * 0.09
+            P.part(lambda c, x=x: c.arc(*T((x, 0.17 + 0.02 * (i % 2))), 0.07 * H, 0, math.tau), shade(rgb(col), 1.05), shadow=0.2, lw=0.7)
         return
     if st == "curly":
         # a cloud of curls framing the face, none over it and none under the chin
@@ -918,25 +974,29 @@ def main():
     moose = {"rows": stack(BORDER, MOOSE, BORDER), "colours": GOOD_ROAD_KNIT, "top": Y["armpit"] - 0.05, "bottom": Y["waist"] + 0.25}
     cast = [
         Figure("m", "medium", skin="fair", hair="pixie", hair_col="saltpepper", eyes="grey", chin="square", age="older",
-               beard="saltpepper", brows=1.3, name="Lee Starbeard", note="Good Road: captain; honorable and calm",
+               beard="saltpepper", brows=1.3, name="Lee Starbeard", note="Good Road captain",
                outfit={"top": {"kind": "sweater", "colour": "#2f4560", "turtleneck": True, "ribs": True, "chart": moose},
                        "trousers": "#3b3a3a", "boots": "#2a211c", "over": [{"kind": "peacoat", "colour": "#1d2536", "buttons": "#c9a64a"}],
                        "hat": {"kind": "captain", "colour": "#1d2536"}}),
-        Figure("m", "large", skin="tan", hair="curly", hair_col="brown", eyes="hazel", chin="round", freckles=True,
-               name="Bud Early", note="Good Road: farmer and beekeeper; gregarious",
+        Figure("m", "large", skin="tan", hair="curly_short", hair_col="brown", eyes="hazel", chin="square", freckles=True,
+               beard="brown:short", brows=1.35, name="Bud Early", note="Good Road farmer, beekeeper",
                outfit={"top": {"kind": "sweater", "colour": "#6b7d3a", "turtleneck": True, "ribs": True, "chart": tree},
+                       "trousers": "#4f6a8a", "boots": "#4a3426"}),
+        Figure("f", "large", skin="tan", hair="curly", hair_col="brown", eyes="hazel", chin="round", freckles=True,
+               name="Good Road neighbour", note="to name",
+               outfit={"top": {"kind": "sweater", "colour": "#a8742a", "turtleneck": True, "ribs": True, "chart": tree},
                        "trousers": "#5a4a3a", "boots": "#4a3426", "over": [{"kind": "apron", "colour": "#c7a46a", "pocket": True}]}),
         Figure("f", "large", skin="warm", hair="bun", hair_col="auburn", eyes="brown", chin="round", lips="#b8524a",
-               name="Carrie Drop", note="the Capital: grocer; busy and connected",
+               name="Carrie Drop", note="the Capital's grocer",
                outfit={"top": {"kind": "blouse", "colour": "#e8dcc4", "collar": "#f6f1e6"}, "sleeve": "#8c3b3b", "trousers": "#4d3b52",
                        "boots": "#3a2a22", "over": [{"kind": "apron", "colour": "#2f6b5a", "bib": True, "pocket": True}],
                        "hat": {"kind": "headscarf", "colour": "#c4553a"}}),
         Figure("m", "thin", skin="brown", hair="ponytail", hair_col="black", eyes="dark", chin="v", age="older", brows=1.2,
-               name="Ken Nell", note="Crystal: musher and dog breeder",
+               name="Ken Nell", note="Crystal musher, breeder",
                outfit={"top": {"kind": "kuspuk", "colour": "#3f7a4a", "trim": "#d8c39a", "rickrack": "#c0392b"},
                        "trousers": "#3a3632", "boots": "#5a4230", "boot_height": 0.5, "gloves": "#6b4a30"}),
         Figure("f", "medium", skin="porcelain", hair="braid", hair_col="copper", eyes="green", chin="v", freckles=True,
-               name="Bess Friend", note="Research Station: vet; empathetic",
+               name="Bess Friend", note="Research Station vet",
                outfit={"top": {"kind": "kuspuk", "colour": "#8e2a2a", "trim": "#efe4cc", "rickrack": "#2f5d8a"},
                        "trousers": "#2f3540", "boots": "#4a3426", "boot_height": 0.5}),
     ]
