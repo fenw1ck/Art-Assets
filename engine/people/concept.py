@@ -252,7 +252,7 @@ def bust(f, P, s, x0, y0):
     pass
 
 
-def draw_figure(ctx, f, x0, y0, H, show="body", head=True):
+def draw_figure(ctx, f, x0, y0, H, show="body", head=True, arms=True):
     """Draw figure f with the crown at (x0, y0) and head height H px."""
     P = Pen(ctx, H)
     T = lambda p: (x0 + p[0] * H, y0 + p[1] * H)
@@ -311,7 +311,8 @@ def draw_figure(ctx, f, x0, y0, H, show="body", head=True):
         draw_top(ctx, P, f, T, H, tor)
     # arms in front of the body
     sleeve = o.get("sleeve") or (o.get("top", {}).get("colour") if isinstance(o.get("top"), dict) else None)
-    for arm in f.arms():
+    f._no_arms = not arms
+    for arm in (f.arms() if arms else []):
         pts = [T(p) + (p[2] * H,) for p in arm]
         col = sleeve or skin
         P.part(lambda c, pts=pts: smooth(c, tube(pts)), col, shadow=0.14)
@@ -492,7 +493,7 @@ def draw_over(ctx, P, f, T, H, ex):
                 for dx in (0.12, 0.42):
                     P.fill(lambda c, j=j, dx=dx, s=s: c.arc(*T((s * (b["ch"] * 0.66 + dx * 0.45), Y["chest"] + 0.15 + j * 0.3)), 0.045 * H, 0, math.tau), ex.get("buttons", "#2b2b2b"))
         # the coat's sleeves cover the arms
-        for arm in f.arms():
+        for arm in ([] if getattr(f, "_no_arms", False) else f.arms()):
             pts = [T(p) + (p[2] * H * 1.18,) for p in arm]
             P.part(lambda c, pts=pts: smooth(c, tube(pts)), col, shadow=0.14)
             wx, wy, wr = pts[-1]
