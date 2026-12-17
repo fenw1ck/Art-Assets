@@ -293,6 +293,12 @@ def paint_skin(body, f, L, maps):
     col[dark] = base[dark]
     canvas, (cx, cz, mpp, px) = face_canvas(f, L)
     pos, nrm = maps["Position"], maps["Normal"]
+    # where the eyes meet the face: the base texture's dark socket shading is lifted (it read as tired)
+    for (ex, ez, hw, hh) in L["lids"]:
+        d = np.sqrt(((pos[..., 0] - ex) / (hw * 2.0)) ** 2 + ((pos[..., 2] - ez) / (hh * 2.6)) ** 2)
+        near = (d < 1.0) & (nrm[..., 1] < 0.3)
+        lift = np.clip(1.0 - d, 0, 1)[..., None] * 0.9
+        col = np.where(near[..., None], col * (1 - lift) + skin * lift, col)
     front = (nrm[..., 1] < -0.2) & (pos[..., 2] > L["chin"] - 0.04)
     u = ((pos[..., 0] - cx) / mpp + px / 2).astype(np.int32)
     v = (px / 2 - (pos[..., 2] - cz) / mpp).astype(np.int32)
@@ -412,7 +418,11 @@ def flattering_light(L):
     area("rim", (1.4, 2.0, L["eye_z"] + 1.0), 260, "#e4ecff", 1.2)
     area("fill", (1.8, -1.8, L["eye_z"] - 0.3), 60, "#d6e2ff", 3.0)
     sc.view_settings.view_transform = "AgX"
-    sc.view_settings.exposure = -0.35
+    sc.view_settings.exposure = -0.2
+    try:
+        sc.view_settings.look = "AgX - Punchy"          # keeps skin warm; base AgX greyed it
+    except TypeError:
+        pass
     try:
         sc.view_settings.look = "AgX - Medium High Contrast"
     except TypeError:
@@ -576,57 +586,30 @@ def tube(name, body, z_top, z_bot, flare, colour, ease=0.02, gap=None, bone="pel
 
 
 def trim_band(ob, hem_z, height, trim, rick, base):
-    """A kuspuk's hem: a band of trim with a rickrack zigzag, in the skirt's shader by height."""
-    m = ob.data.materials[0]
+    """A kuspuk's hem: a band of trim with a rickrack zigzag, as vertex colours (so the game has them too)."""
+    import bmesh
+    # enough rings near the hem for the zigzag to show
+    me = ob.data
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    edges = [e for e in bm.edges if abs(e.verts[0].co.z - e.verts[1].co.z) > 1e-4 and min(v.co.z for v in e.verts) < hem_z + height * 1.6]
+    bmesh.ops.subdivide_edges(bm, edges=edges, cuts=6, use_grid_fill=True)
+    bm.to_mesh(me)
+    bm.free()
+    attr = me.color_attributes.new("Col", "BYTE_COLOR", "CORNER")
+    tb, rk, bs = (np.array(C.rgb(c)) for c in (trim, rick, base))
+    for poly in me.polygons:
+        for li in poly.loop_indices:
+            v = me.vertices[me.loops[li].vertex_index].co
+            ang = math.atan2(v.x, v.y)
+            zz = hem_z + height * 0.45 + 0.03 * abs(((ang * 7.0 / math.pi) % 2.0) - 1.0)
+            col = rk if abs(v.z - zz) < 0.006 else (tb if v.z < hem_z + height else bs)
+            attr.data[li].color = (*col, 1.0)
+    m = me.materials[0]
     nt = m.node_tree
-    bsdf = nt.nodes["Principled BSDF"]
-    geo = nt.nodes.new("ShaderNodeNewGeometry")
-    sep = nt.nodes.new("ShaderNodeSeparateXYZ")
-    nt.links.new(geo.outputs["Position"], sep.inputs[0])
-    # angle round the body for the zigzag
-    ang = nt.nodes.new("ShaderNodeMath")
-    ang.operation = "ARCTAN2"
-    nt.links.new(sep.outputs["X"], ang.inputs[0])
-    nt.links.new(sep.outputs["Y"], ang.inputs[1])
-    zig = nt.nodes.new("ShaderNodeMath")
-    zig.operation = "PINGPONG"
-    mul = nt.nodes.new("ShaderNodeMath")
-    mul.operation = "MULTIPLY"
-    mul.inputs[1].default_value = 7.0
-    nt.links.new(ang.outputs[0], mul.inputs[0])
-    nt.links.new(mul.outputs[0], zig.inputs[0])
-    zig.inputs[1].default_value = 0.5
-    zz = nt.nodes.new("ShaderNodeMath")
-    zz.operation = "MULTIPLY_ADD"
-    nt.links.new(zig.outputs[0], zz.inputs[0])
-    zz.inputs[1].default_value = 0.03
-    zz.inputs[2].default_value = hem_z + height * 0.45
-    d = nt.nodes.new("ShaderNodeMath")
-    d.operation = "SUBTRACT"
-    nt.links.new(sep.outputs["Z"], d.inputs[0])
-    nt.links.new(zz.outputs[0], d.inputs[1])
-    ab = nt.nodes.new("ShaderNodeMath")
-    ab.operation = "ABSOLUTE"
-    nt.links.new(d.outputs[0], ab.inputs[0])
-    on_line = nt.nodes.new("ShaderNodeMath")
-    on_line.operation = "LESS_THAN"
-    on_line.inputs[1].default_value = 0.005
-    nt.links.new(ab.outputs[0], on_line.inputs[0])
-    in_band = nt.nodes.new("ShaderNodeMath")
-    in_band.operation = "LESS_THAN"
-    in_band.inputs[1].default_value = hem_z + height
-    nt.links.new(sep.outputs["Z"], in_band.inputs[0])
-    m1 = nt.nodes.new("ShaderNodeMix")
-    m1.data_type = "RGBA"
-    m1.inputs["A"].default_value = (*linear(base), 1)
-    m1.inputs["B"].default_value = (*linear(trim), 1)
-    nt.links.new(in_band.outputs[0], m1.inputs["Factor"])
-    m2 = nt.nodes.new("ShaderNodeMix")
-    m2.data_type = "RGBA"
-    nt.links.new(m1.outputs["Result"], m2.inputs["A"])
-    m2.inputs["B"].default_value = (*linear(rick), 1)
-    nt.links.new(on_line.outputs[0], m2.inputs["Factor"])
-    nt.links.new(m2.outputs["Result"], bsdf.inputs["Base Color"])
+    ca = nt.nodes.new("ShaderNodeVertexColor")
+    ca.layer_name = "Col"
+    nt.links.new(ca.outputs["Color"], nt.nodes["Principled BSDF"].inputs["Base Color"])
 
 
 def figure_canvas(f, L, body, px=1400):
@@ -926,34 +909,34 @@ def boots(body, arm, o, top_z):
         foot = arm.matrix_world @ pb["foot_" + s].head
         ball = arm.matrix_world @ pb["ball_" + s].head
         toe = arm.matrix_world @ pb["ball_" + s].tail
-        heel = Vector((foot.x, foot.y + 0.05, 0.045))
-        tip = Vector((toe.x, toe.y - 0.05, 0.042))
+        # the foot's own length from the body: its back (heel) and front (toes) at the ground
+        fv = bv[(bv[:, 2] < 0.1) & (np.abs(bv[:, 0] - foot.x) < 0.09)]
+        heel = Vector((foot.x, fv[:, 1].max() - 0.035, 0.05))
+        tip = Vector((foot.x + (toe.x - foot.x) * 0.5, fv[:, 1].min() + 0.02, 0.045))
         top = Vector((foot.x, foot.y + 0.005, top_z))
         near = bv[(np.abs(bv[:, 2] - top_z) < 0.02) & (np.abs(bv[:, 0] - foot.x) < 0.1)]
         r_top = (near[:, 0].max() - near[:, 0].min()) / 2 + 0.014 if len(near) else 0.06
-        def fn(p, foot=foot, ball=ball, heel=heel, tip=tip, top=top, r_top=r_top):
-            d = S.cone(p, np.array(top), np.array(foot) + np.array([0, 0.0, 0.03]), r_top, 0.05)
-            d = S.smin(d, S.cone(p, np.array(heel), np.array(tip), 0.052, 0.048), 0.03)
-            d = S.smax(d, -p[..., 2], 0.002)                    # flat on the ground
-            return d
+        # two rigid pieces, so they follow the leg exactly: the shaft on the calf, the foot on the foot
+        def shaft(p, foot=foot, top=top, r_top=r_top):
+            return S.cone(p, np.array(top), np.array(foot) + np.array([0, 0.0, 0.01]), r_top, 0.05)
+        def shoe(p, foot=foot, heel=heel, tip=tip):
+            d = S.cone(p, np.array(heel), np.array(tip), 0.052, 0.048)
+            d = S.smin(d, S.sphere(p, np.array(foot) + np.array([0, 0.0, 0.0]), 0.055), 0.03)
+            return S.smax(d, -p[..., 2], 0.002)                 # flat on the ground
         lo = np.array([foot.x - 0.12, min(tip.y, heel.y) - 0.08, -0.01])
         hi = np.array([foot.x + 0.12, max(tip.y, heel.y) + 0.08, top_z + 0.02])
-        b = sdf_object("boot_" + s, fn, lo, hi, 0.004, col, rough=0.5, sheen=False)
-        sole = bpy.data.materials.new("sole")
-        sole.use_nodes = True
-        sole.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*linear("#2a1f19"), 1)
-        b.data.materials.append(sole)
-        for poly in b.data.polygons:
-            if poly.center.z < 0.022:
-                poly.material_index = 1
-        for n in ("calf_" + s, "foot_" + s):
-            b.vertex_groups.new(name=n)
-        for v in b.data.vertices:
-            b.vertex_groups["calf_" + s if v.co.z > foot.z + 0.03 else "foot_" + s].add([v.index], 1.0, "REPLACE")
-        b.parent = arm
-        m = b.modifiers.new("Armature", "ARMATURE")
-        m.object = arm
-        out.append(b)
+        for part, fn, bone, rough in (("boot_shaft_" + s, shaft, "calf_" + s, 0.5), ("boot_" + s, shoe, "foot_" + s, 0.5)):
+            b = sdf_object(part, fn, lo, hi, 0.004, col, rough=rough, sheen=False)
+            if part.startswith("boot_" + s):
+                sole = bpy.data.materials.new("sole")
+                sole.use_nodes = True
+                sole.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (*linear("#2a1f19"), 1)
+                b.data.materials.append(sole)
+                for poly in b.data.polygons:
+                    if poly.center.z < 0.022:
+                        poly.material_index = 1
+            to_bone(b, arm, bone)
+            out.append(b)
     return out
 
 
@@ -995,7 +978,7 @@ def dress(f, arm, body, L):
             if ex.get("bib"):
                 bib = shell(body, "apron_bib", lambda w, p: p.y < -0.02 and abs(p.x) < 0.1, 0.03, ex["colour"], zmin=zf(C.Y["waist"]), zmax=top_z)
                 out.append(bib)
-            out.append(tube("apron", body, zf(C.Y["waist"]), low, 0.12, ex["colour"], ease=0.035, arm=arm, front=1.25))
+            out.append(tube("apron", body, zf(C.Y["waist"]), low, 0.2, ex["colour"], ease=0.075, arm=arm, front=1.25))   # over the legs, the top layer
         if ex["kind"] == "peacoat":
             keep = lambda w, p: has(*trunk)(w, p) and sum(x for k, x in w.items() if k.startswith(("hand", "thumb", "index", "middle", "ring", "pinky"))) < 0.3 and w.get("neck_01", 0) < 0.3
             coat = shell(body, "peacoat", keep, 0.026, ex["colour"], zmin=zf(C.Y["hip"]),
@@ -1006,7 +989,29 @@ def dress(f, arm, body, L):
     return out
 
 
-def build(f, build_name=None):
+def export(f, arm, path, tex=1024):
+    """The person for the game: the armature and everything on it, in the rest pose, textures at tex."""
+    for img in bpy.data.images:
+        if img.size[0] > tex and not img.name.startswith("bake_"):
+            img.scale(tex, tex)
+    for o in list(bpy.data.objects):
+        if o.name.startswith("Eyebrows"):
+            bpy.data.objects.remove(o)                       # painted on instead
+    keep = {arm}
+    changed = True
+    while changed:
+        changed = False
+        for o in bpy.data.objects:
+            if o.parent in keep and o not in keep:
+                keep.add(o)
+                changed = True
+    for o in bpy.data.objects:
+        o.select_set(o in keep)
+    bpy.ops.export_scene.gltf(filepath=path, use_selection=True, export_apply=True, export_animations=False,
+                              export_skins=True, export_image_format="JPEG", export_jpeg_quality=88)
+
+
+def build(f, build_name=None, export_to=None):
     arm, body, eyes, brows = load(f.sex)
     meshes = [body, eyes, brows]
     stylize(arm, meshes, build_name or f.build)
@@ -1022,6 +1027,8 @@ def build(f, build_name=None):
     hair(f, body, L, arm)
     beard(f, body, L, arm)
     hat(f, body, L, arm)
+    if export_to:
+        export(f, arm, export_to)
     display_pose(arm, build_name or f.build)
     return arm, body, eyes, L
 
@@ -1029,10 +1036,11 @@ def build(f, build_name=None):
 def main():
     os.makedirs(OUT, exist_ok=True)
     cast = {c.name: c for c in C.cast_figures()}
-    who = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else ["Bess Friend", "Lee Starbeard"]
+    who = [a for a in sys.argv[sys.argv.index("--") + 1:] if not a.startswith("--")] if "--" in sys.argv else ["Bess Friend", "Lee Starbeard"]
     for n in who:
         f = cast[n]
-        arm, body, eyes, L = build(f)
+        glb = os.path.join(OUT, n.lower().replace(" ", "_") + ".glb") if "--export" in sys.argv else None
+        arm, body, eyes, L = build(f, export_to=glb)
         flattering_light(L)
         tag = n.replace(" ", "_")
         render(L, os.path.join(OUT, tag + "_face.png"), full=False)

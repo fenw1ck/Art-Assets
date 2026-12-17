@@ -37,8 +37,10 @@ def shade(c, k):
     return tuple(min(1.0, x + (1 - x) * (k - 1)) for x in c)
 
 
-SKIN = {"porcelain": "#f6dcca", "fair": "#efc9ad", "warm": "#e2ad86", "olive": "#c99467", "tan": "#b07a52",
-        "brown": "#8d5a3b", "deep": "#5e3a26"}
+SKIN_RANGE = [   # the range of skin tones (owner, 17 Dec 2026), light to deep, warm throughout (none chalky)
+    "#f0c8a8", "#e8b996", "#dca783", "#cf9670", "#bf8460", "#a96f4c", "#93603f", "#7a4c31", "#623b26", "#4b2c1d"]
+SKIN = {"porcelain": SKIN_RANGE[0], "fair": SKIN_RANGE[1], "light": SKIN_RANGE[2], "warm": SKIN_RANGE[3],
+        "olive": SKIN_RANGE[4], "tan": SKIN_RANGE[5], "brown": SKIN_RANGE[7], "deep": SKIN_RANGE[9]}
 HAIR = {"black": "#22191a", "espresso": "#3e2a20", "brown": "#6b4429", "auburn": "#8e3b22", "copper": "#b4602d",
         "blond": "#d9b166", "platinum": "#e8dcc0", "grey": "#9a958f", "saltpepper": "#6f6b67", "white": "#e9e6df"}
 EYES = {"brown": "#5a3a1e", "hazel": "#7c6a2a", "green": "#3f7a4a", "blue": "#3f74b4", "grey": "#6b7b88",
@@ -622,7 +624,7 @@ def draw_head(ctx, P, f, x0, y0, H, paint=False, T=None):
             tx, ty = top[3]
             P.stroke(lambda c, tx=tx, ty=ty: (c.move_to(tx, ty), c.line_to(tx + s * 0.045 * H, ty - 0.035 * H)), "#2a1a16", 0.02)
             P.stroke(lambda c, tx=tx, ty=ty: (c.move_to(tx - s * 0.02 * H, ty - 0.02 * H), c.line_to(tx + s * 0.02 * H, ty - 0.055 * H)), "#2a1a16", 0.016)
-        P.stroke(lambda c, bot=bot: smooth(c, bot, closed=False, t=0.22), shade(rgb(f.skin), 0.62), 0.012)
+        P.stroke(lambda c, bot=bot: smooth(c, bot, closed=False, t=0.22), shade(rgb(f.skin), 0.8), 0.009)
         # the lid crease
         P.stroke(lambda c: smooth(c, [T((ex - s * ew * 0.6, ey - eh * 1.12)), T((ex, ey - eh * 1.4)), T((ex + s * ew * 0.75, ey - eh * 1.2))], closed=False), shade(rgb(f.skin), 0.72), 0.012)
         if f.age == "older":
