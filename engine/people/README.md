@@ -47,3 +47,12 @@ down; the dark socket shading lifted; the painted lower lid a faint line); ten w
 kerchief with vertex-colour dots, set back from the fringe, the bun up through the top); a kuspuk's trim
 split off as `..._trim` so the creator never tints it. Vertex colours are written linear (as Blender renders
 them); the game converts them to sRGB on load (`CastMember.srgb_colours`).
+
+## Hair as silhouette, and sprites (17 Dec 2026)
+
+Hair meets or comes past the hairline and is built from big locks that change the outline (`cast3d.hair`):
+long bangs across the forehead to one ear, long hair over the shoulders and in a V down the back, a braid
+over the shoulder, pixie locks, spikes, a bun with face-framing locks, a high ponytail, big and short curls.
+The bandana is flat-topped, so with the jaw the head reads as a pentagon. Review: `art/people/hair_styles.png`.
+`engine/people/sprites.py` renders the main cast for Balance's isometric world (orthographic, 30 degrees
+down, three-quarter, transparent): `art/people/sprites/`.
