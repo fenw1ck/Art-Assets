@@ -23,7 +23,7 @@ EL = math.radians(30.0)       # the game's view down onto the ground
 AZ = math.radians(28.0)       # three-quarter: the face toward the viewer, a little turned
 
 
-def shoot(L, path, px=384):
+def shoot(L, path, px=384, back=False):
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
     sc.cycles.samples = 48
@@ -37,7 +37,8 @@ def shoot(L, path, px=384):
     sc.camera = cam
     tgt = Vector((0, 0, L["top"] * 0.5))
     d = 6.0
-    cam.location = tgt + Vector((d * math.sin(AZ) * math.cos(EL), -d * math.cos(AZ) * math.cos(EL), d * math.sin(EL)))
+    az = AZ + (math.pi if back else 0.0)      # the back view: seen from behind (the player north of them)
+    cam.location = tgt + Vector((d * math.sin(az) * math.cos(EL), -d * math.cos(az) * math.cos(EL), d * math.sin(EL)))
     cam.rotation_euler = (tgt - cam.location).to_track_quat("-Z", "Y").to_euler()
     sc.render.resolution_x, sc.render.resolution_y = px, px
     sc.render.filepath = path
@@ -61,6 +62,7 @@ def main():
         arm, body, eyes, L = K.build(f)
         K.flattering_light(L)
         shoot(L, os.path.join(OUT, n.lower().replace(" ", "_") + ".png"))
+        shoot(L, os.path.join(OUT, n.lower().replace(" ", "_") + "_back.png"), back=True)
         print("sprite", n)
 
 

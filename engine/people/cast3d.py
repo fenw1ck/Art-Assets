@@ -641,7 +641,7 @@ def tube(name, body, z_top, z_bot, flare, colour, ease=0.02, gap=None, bone="pel
         gp, gl, gr = (ob.vertex_groups.new(name=n) for n in ("pelvis", "thigh_l", "thigh_r"))
         for v in me.vertices:
             t = (z_top - v.co.z) / max(z_top - z_bot, 1e-6)
-            a = 0.65 * min(max(t, 0.0), 1.0) ** 1.2
+            a = 0.85 * min(max(t, 0.0), 1.0) ** 1.1     # more thigh follow: the leg no longer shows through mid-stride
             side = min(max(0.5 + 0.8 * v.co.x / (hx * (1 + flare)) * (1 if xl > 0 else -1), 0.0), 1.0)
             gp.add([v.index], 1.0 - a, "REPLACE")
             if a > 0:
