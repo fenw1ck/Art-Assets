@@ -1,0 +1,87 @@
+{
+ "id": "brown_skua",
+ "name": "Skua (brown, Stercorarius antarcticus)",
+ "zone": "S Arctic",
+ "sources": [
+  "Length 52-64 cm, wingspan 1.26-1.6 m; heavy, dark brown, with white flashes at the base of the primaries; stout hooked black bill; black legs and feet (Cornell Lab, Birds of the World; New Zealand Birds Online)"
+ ],
+ "posture": "level",
+ "body": {
+  "height": 0.32,
+  "length": 0.58,
+  "girth": 0.11,
+  "depth": 0.13
+ },
+ "neck": {
+  "length": 0.06
+ },
+ "head": {
+  "radius": 0.05,
+  "bill_length": 0.055,
+  "bill_radius": 0.012
+ },
+ "legs": {
+  "length": 0.11,
+  "foot": 0.07
+ },
+ "wings": {
+  "span": 1.4,
+  "chord": 0.16
+ },
+ "tail": {
+  "length": 0.14
+ },
+ "colours": {
+  "back": [
+   0.24,
+   0.17,
+   0.11
+  ],
+  "belly": [
+   0.33,
+   0.25,
+   0.17
+  ],
+  "head": [
+   0.22,
+   0.16,
+   0.1
+  ],
+  "eye_patch": [
+   0.22,
+   0.16,
+   0.1
+  ],
+  "bill": [
+   0.05,
+   0.05,
+   0.05
+  ],
+  "feet": [
+   0.05,
+   0.05,
+   0.05
+  ],
+  "wing_top": [
+   0.2,
+   0.14,
+   0.09
+  ],
+  "wing_under": [
+   0.28,
+   0.21,
+   0.14
+  ],
+  "wing_tip": [
+   0.16,
+   0.11,
+   0.07
+  ],
+  "flash": [
+   0.92,
+   0.9,
+   0.85
+  ]
+ },
+ "mesh_ratio": 0.065
+}

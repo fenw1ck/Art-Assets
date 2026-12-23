@@ -346,3 +346,20 @@ Block-out v1: alpaca 0.90 m at the withers, about 5,500 triangles; moose (Alaska
 Review sheets (side, front, back at one scale, a 1.75 m person, the withers range in red):
 `art/animals/alpaca/blockout/sheet.png`, `art/animals/moose/blockout/sheet.png`. Next, after the owner's
 shape check: the rig (shared), then a walk, the alpaca's scamper and grazing, the moose's walk and stand.
+
+## Birds (23 Dec 2026): the S Arctic's gentoo penguin, wandering albatross and brown skua
+
+`engine/animals/bird.py` builds birds on one skeleton the same way (metaballs for one side and the centre line,
+cut and mirrored, coloured by region): an upright posture for penguins and a level one for flying birds,
+which come in two poses, standing with the wings folded and gliding with them spread. Measurements and
+sources are in `engine/subjects/animals/<id>.json`.
+
+```
+python3.11 engine/animals/bird.py gentoo_penguin --views      # stand.glb and the shape check
+python3.11 engine/animals/bird.py wandering_albatross --views # stand.glb, glide.glb (3.1 m span)
+python3.11 engine/animals/bird.py brown_skua --views          # stand.glb, glide.glb (white flashes show in flight)
+```
+
+Block-outs for the owner's shape check: `art/animals/birds/<id>/`. About 4,200 to 6,500 triangles. In
+Balance they stand in already (the penguin and skua on the S Arctic's shores, the albatross circling over
+the coast); the rig and animations (waddle, hop, flap, glide) follow the owner's approval of the shape.
