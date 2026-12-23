@@ -1,0 +1,228 @@
+{
+  "id": "darwins_fox",
+  "class": "animal",
+  "name": "Darwin's fox",
+  "scientific_name": "Lycalopex fulvipes",
+  "used_by": [
+    "Balance-RPG: S Arctic small predator (ecology.json)"
+  ],
+  "units": "m, kg",
+  "sources": [
+    "Wikipedia: Darwin's fox (head and body 48-59 cm, tail 17.5-25.5 cm, 1.8-3.95 kg); short legs; dark grey with rusty-red legs and ears, a white chin; https://en.wikipedia.org/wiki/Darwin%27s_fox",
+    "https://animaldiversity.org/accounts/Lycalopex_fulvipes/"
+  ],
+  "notes": "23 Dec 2026: on the dog block-out (blockout.py), which now reads the fox's own size and shape. Mock-up.",
+  "body": {
+    "withers_height": {
+      "range": [
+        0.28,
+        0.34
+      ],
+      "base": 0.31,
+      "source": "est. from 48-59 cm head and body on short legs"
+    },
+    "weight_kg": {
+      "range": [
+        1.8,
+        3.95
+      ],
+      "base": 3.0,
+      "source": "Wikipedia"
+    },
+    "body_length_to_height": {
+      "base": 1.3,
+      "note": "a short-legged, long-bodied fox"
+    },
+    "chest_depth_to_height": {
+      "base": 0.48
+    },
+    "topline": "level from withers to croup [sib]",
+    "tuck_up": "lean runner's waist behind the ribs [est]"
+  },
+  "head": {
+    "length": {
+      "base": 0.125,
+      "note": "occiput to nose [est]"
+    },
+    "muzzle_to_skull": {
+      "base": 0.9,
+      "note": "stop to nose equals stop to occiput [sib]"
+    },
+    "ears": "triangular, erect, set high and close, height slightly more than base width [sib]; mixes may have looser ears (a shape variant)",
+    "nose_leather": [
+      "black",
+      "liver",
+      "pink (snow nose)"
+    ]
+  },
+  "limbs": {
+    "scapula_to_upper_arm": {
+      "base": 1.0,
+      "note": "equal lengths [sib]"
+    },
+    "front_assembly_equals_rear": "scapula + humerus equal pelvis + femur [sib]",
+    "paw_pads": [
+      "black",
+      "pink"
+    ],
+    "booties": "fabric booties over the paws, on or off"
+  },
+  "tail": {
+    "shape": "round fox brush, hair the same length all round [sib]",
+    "carriage": "sickle curve over the back when alert, trailing at rest [sib]",
+    "curl_variants": [
+      "sickle",
+      "loose",
+      "trailing"
+    ]
+  },
+  "coat": {
+    "regions": "engine/animals/coat.py: R points (where two-tone dogs are light), G height above the ground (socks), B tail tip, A heart on the rear; pads, nose and eyes are their own materials",
+    "colours": {
+      "black": "#1f1c1b",
+      "white": "#f2efe8",
+      "copper": "#9c5b2e",
+      "grey": "#8b8a8c",
+      "pink": "#d99098",
+      "liver": "#5c3326",
+      "blue": "#7fb2e0",
+      "brown": "#6b4226",
+      "fox_grey": "#3a3838",
+      "rust": "#5a3326",
+      "chin": "#cfc6b8"
+    },
+    "variants": [
+      {
+        "id": "solid_black",
+        "coat": "black",
+        "pads": "black",
+        "nose": "black",
+        "eyes": [
+          "brown",
+          "brown"
+        ]
+      },
+      {
+        "id": "solid_white",
+        "coat": "white",
+        "pads": "pink",
+        "nose": "black",
+        "eyes": [
+          "blue",
+          "blue"
+        ]
+      },
+      {
+        "id": "solid_copper",
+        "coat": "copper",
+        "pads": "pink",
+        "nose": "liver",
+        "eyes": [
+          "brown",
+          "brown"
+        ]
+      },
+      {
+        "id": "black_white_heart",
+        "coat": "black",
+        "points": "white",
+        "heart": "white",
+        "pads": "pink",
+        "nose": "black",
+        "eyes": [
+          "brown",
+          "blue"
+        ]
+      },
+      {
+        "id": "black_white_mask",
+        "coat": "black",
+        "points": "white",
+        "pads": "black",
+        "nose": "black",
+        "eyes": [
+          "blue",
+          "blue"
+        ]
+      },
+      {
+        "id": "grey_white_mask",
+        "coat": "grey",
+        "points": "white",
+        "pads": "black",
+        "nose": "black",
+        "eyes": [
+          "blue",
+          "brown"
+        ]
+      },
+      {
+        "id": "copper_white_mask",
+        "coat": "copper",
+        "points": "white",
+        "pads": "pink",
+        "nose": "liver",
+        "eyes": [
+          "brown",
+          "brown"
+        ]
+      },
+      {
+        "id": "black_white_socks",
+        "coat": "black",
+        "socks": "white",
+        "socks_height": 0.09,
+        "tail_tip": "white",
+        "pads": "pink",
+        "nose": "black",
+        "eyes": [
+          "brown",
+          "brown"
+        ]
+      },
+      {
+        "id": "copper_white_socks",
+        "coat": "copper",
+        "socks": "white",
+        "socks_height": 0.12,
+        "pads": "pink",
+        "nose": "liver",
+        "eyes": [
+          "brown",
+          "blue"
+        ],
+        "ear_bent": "L"
+      },
+      {
+        "id": "piebald",
+        "coat": "white",
+        "patches": "black",
+        "pads": "pink",
+        "nose": "black",
+        "eyes": [
+          "blue",
+          "blue"
+        ],
+        "ear_bent": "L"
+      }
+    ],
+    "note": "Pads (pink or black), nose and eye colours are per dog on any coat (owner, 15 Dec 2026); eyes are [left, right], so a dog can have one of each. Socks height in metres. Patches are seeded noise, different on every dog. A heart on the rear (white belly coming up between the hind legs to a heart under the tail, on dark fur) replaces plain solid grey (owner, 15 Dec 2026).",
+    "ear_bent_note": "ear_bent: that dog's left (or right) ear tip folds over as part of its look (owner, 15 Dec 2026); in Godot the tip bone is folded on top of every animation."
+  },
+  "shape": {
+    "ears": 1.25,
+    "tail": "brush"
+  },
+  "sled_dog": false,
+  "mock_coat": {
+    "coat": "fox_grey",
+    "socks": "rust",
+    "socks_height": 0.07,
+    "pads": "black",
+    "nose": "black",
+    "eyes": [
+      "brown",
+      "brown"
+    ]
+  }
+}

@@ -4,150 +4,177 @@
  "zone": "S Arctic",
  "life_size": 0.00022000000000000003,
  "sources": [
-  "Diatoms are single cells in glass shells, often in chains; the chain-forming Thalassiosira of the Southern Ocean is about 0.02-0.2 mm across and golden-green with chlorophyll; their blooms feed the krill (NOAA; British Antarctic Survey)"
+  "Diatoms are single cells in glass shells, often in chains; the chain-forming Thalassiosira of the Southern Ocean is about 0.02-0.2 mm across and golden-green with chlorophyll; their blooms feed the krill (NOAA; British Antarctic Survey)",
+  "Thalassiosira cells are drum-shaped (cylinders, the girdle seen side-on), linked into a chain by threads from the valve centres (Hasle & Syvertsen 1997, Identifying Marine Phytoplankton)"
  ],
  "points": {
-  "cell0": {
+  "t0": {
    "at": [
     0,
     0,
     0.0
    ],
    "r": [
-    4.4000000000000006e-05,
-    1.4000000000000001e-05
+    0.004,
+    0.004
    ],
-   "colour": "green"
+   "colour": "gold"
   },
-  "cell1": {
+  "t1": {
    "at": [
     0,
     0,
-    6.800000000000001e-05
+    0.042
    ],
    "r": [
-    4.4000000000000006e-05,
-    1.4000000000000001e-05
+    0.004,
+    0.004
    ],
    "colour": "gold",
-   "parent": "link1"
+   "parent": "t0"
   },
-  "link1": {
+  "t2": {
    "at": [
     0,
     0,
-    3.4000000000000007e-05
+    0.084
    ],
    "r": [
-    1e-05,
-    1e-05
+    0.004,
+    0.004
    ],
    "colour": "gold",
-   "parent": "cell0"
+   "parent": "t1"
   },
-  "cell2": {
+  "t3": {
    "at": [
     0,
     0,
-    0.00013600000000000003
+    0.12600000000000003
    ],
    "r": [
-    4.4000000000000006e-05,
-    1.4000000000000001e-05
-   ],
-   "colour": "green",
-   "parent": "link2"
-  },
-  "link2": {
-   "at": [
-    0,
-    0,
-    0.00010200000000000001
-   ],
-   "r": [
-    1e-05,
-    1e-05
+    0.004,
+    0.004
    ],
    "colour": "gold",
-   "parent": "cell1"
+   "parent": "t2"
   },
-  "cell3": {
+  "t4": {
    "at": [
     0,
     0,
-    0.00020400000000000003
+    0.168
    ],
    "r": [
-    4.4000000000000006e-05,
-    1.4000000000000001e-05
+    0.004,
+    0.004
    ],
    "colour": "gold",
-   "parent": "link3"
+   "parent": "t3"
   },
-  "link3": {
+  "t5": {
    "at": [
     0,
     0,
-    0.00017000000000000004
+    0.21000000000000002
    ],
    "r": [
-    1e-05,
-    1e-05
+    0.004,
+    0.004
    ],
    "colour": "gold",
-   "parent": "cell2"
+   "parent": "t4"
   },
-  "cell4": {
+  "t6": {
    "at": [
     0,
     0,
-    0.00027200000000000005
+    0.25200000000000006
    ],
    "r": [
-    4.4000000000000006e-05,
-    1.4000000000000001e-05
-   ],
-   "colour": "green",
-   "parent": "link4"
-  },
-  "link4": {
-   "at": [
-    0,
-    0,
-    0.00023800000000000004
-   ],
-   "r": [
-    1e-05,
-    1e-05
+    0.004,
+    0.004
    ],
    "colour": "gold",
-   "parent": "cell3"
+   "parent": "t5"
   },
-  "cell5": {
+  "t7": {
    "at": [
     0,
     0,
-    0.0003400000000000001
+    0.29400000000000004
    ],
    "r": [
-    4.4000000000000006e-05,
-    1.4000000000000001e-05
+    0.004,
+    0.004
    ],
    "colour": "gold",
-   "parent": "link5"
+   "parent": "t6"
   },
-  "link5": {
+  "t8": {
    "at": [
     0,
     0,
-    0.000306
+    0.336
    ],
    "r": [
-    1e-05,
-    1e-05
+    0.004,
+    0.004
    ],
    "colour": "gold",
-   "parent": "cell4"
+   "parent": "t7"
+  },
+  "t9": {
+   "at": [
+    0,
+    0,
+    0.378
+   ],
+   "r": [
+    0.004,
+    0.004
+   ],
+   "colour": "gold",
+   "parent": "t8"
+  },
+  "t10": {
+   "at": [
+    0,
+    0,
+    0.42000000000000004
+   ],
+   "r": [
+    0.004,
+    0.004
+   ],
+   "colour": "gold",
+   "parent": "t9"
+  },
+  "end0": {
+   "at": [
+    0.034,
+    0,
+    -0.025
+   ],
+   "r": [
+    0.001,
+    0.001
+   ],
+   "colour": "gold",
+   "parent": "t0"
+  },
+  "end1": {
+   "at": [
+    0.034,
+    0,
+    0.44500000000000006
+   ],
+   "r": [
+    0.001,
+    0.001
+   ],
+   "colour": "gold",
+   "parent": "t10"
   }
  },
  "colours": {
@@ -163,5 +190,68 @@
   ]
  },
  "res": 0.006,
- "mesh_ratio": 0.12
+ "mesh_ratio": 0.12,
+ "notes": "23 Dec 2026: cells as drums, not discs (owner: segments too short and diamond-shaped).",
+ "solids": [
+  {
+   "at": [
+    0,
+    0,
+    0.0
+   ],
+   "r": 0.034,
+   "h": 0.05,
+   "colour": "green"
+  },
+  {
+   "at": [
+    0,
+    0,
+    0.084
+   ],
+   "r": 0.034,
+   "h": 0.05,
+   "colour": "gold"
+  },
+  {
+   "at": [
+    0,
+    0,
+    0.168
+   ],
+   "r": 0.034,
+   "h": 0.05,
+   "colour": "green"
+  },
+  {
+   "at": [
+    0,
+    0,
+    0.252
+   ],
+   "r": 0.034,
+   "h": 0.05,
+   "colour": "gold"
+  },
+  {
+   "at": [
+    0,
+    0,
+    0.336
+   ],
+   "r": 0.034,
+   "h": 0.05,
+   "colour": "green"
+  },
+  {
+   "at": [
+    0,
+    0,
+    0.42000000000000004
+   ],
+   "r": 0.034,
+   "h": 0.05,
+   "colour": "gold"
+  }
+ ]
 }

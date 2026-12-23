@@ -33,12 +33,16 @@
       "note": "trunk, point of shoulder to buttock, about the withers height; head and body 2.4-3.1 m with the head and neck (Wikipedia) [est]"
     },
     "chest_depth_to_height": {
-      "base": 0.5,
+      "base": 0.44,
       "note": "the belly about halfway up: long legs [est]"
     },
     "girth": {
       "base": 0.15,
       "note": "half-width of the trunk [est]"
+    },
+    "withers_rise": {
+      "base": 0.035,
+      "note": "owner 23 Dec 2026: front legs read short; a deer's withers stand a little above its rump (reference photo)"
     }
   },
   "neck": {

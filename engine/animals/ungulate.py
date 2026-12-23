@@ -58,6 +58,11 @@ def skeleton(S):
     pt("ribs", (0, 0.02 * L, zc + 0.02 * H), (W, D / 2), "loin")
     pt("chest", (0, sh_y - 0.14 * L, zc + 0.02 * H), (W * 0.95, D / 2), "ribs")
     pt("withers", (0, sh_y - 0.18 * L, top - 0.06 * H), (W * 0.7, D * 0.3), "chest")
+    rise = S["body"].get("withers_rise", {}).get("base", 0.0) * H   # a deer stands higher at the shoulder
+    if rise:
+        for n, k in (("withers", 1.0), ("chest", 0.6)):
+            x, y, z = P[n]
+            P[n] = (x, y, z + rise * k)
     if moose:                              # the shoulder hump, up to the withers height
         pt("hump", (0, sh_y - 0.24 * L, H - hump * 0.55), (W * 0.45, hump * 0.6), "withers")
     # the neck, from the front of the chest, forward and up at its angle
@@ -91,7 +96,7 @@ def skeleton(S):
     fx, hx = W * 0.55, W * 0.6
     fy = sh_y - 0.12 * L
     thick = 1.0 if moose else 1.15         # fleece left on the alpaca's legs: no taper
-    pt("shoulder", (fx, fy + 0.04 * L, zc + 0.04 * H), (W * 0.42, D * 0.3), "chest")
+    pt("shoulder", (fx, fy + 0.04 * L, zc + 0.04 * H + rise * 0.6), (W * 0.42, D * 0.3), "chest")
     pt("elbow", (fx, fy - 0.03 * L, top - D - 0.02 * H), (lr * 1.8 * thick, lr * 1.9), "shoulder")
     pt("knee", (fx, fy + 0.0 * L, H * 0.27), (lr * (1.05 if moose else thick), lr * 1.15), "elbow")
     pt("ffetlock", (fx, fy + 0.01 * L, hoof * 1.6), (lr * (0.85 if moose else thick * 0.95), lr * 0.9), "knee")

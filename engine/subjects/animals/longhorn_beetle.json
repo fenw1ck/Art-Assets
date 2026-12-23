@@ -4,186 +4,226 @@
  "zone": "S Arctic",
  "life_size": 0.045,
  "sources": [
-  "One of the world's most colourful longhorns: about 3-5 cm, metallic green elytra edged in red-gold, long banded antennae; larvae bore in Nothofagus (southern beech) wood in Chile and Argentina (Natural History Museum, London; Chilean entomological records)"
+  "One of the world's most colourful longhorns: about 3-5 cm, metallic green elytra edged in red-gold, long banded antennae; larvae bore in Nothofagus (southern beech) wood in Chile and Argentina (Natural History Museum, London; Chilean entomological records)",
+  "Colours from the Wikimedia Commons photo (Oxypeltidae - Cheloderus children.JPG): metallic green head and pronotum, coppery bronze-red elytra, black legs and antennae; body about 3.4 times as long as wide."
  ],
  "points": {
   "head": {
    "at": [
-    0,
-    0.018,
-    0.0045
+    0.0,
+    0.0195,
+    0.004200000000000001
    ],
    "r": [
-    0.0036,
-    0.00315
+    0.003,
+    0.0028
    ],
    "colour": "head"
   },
   "pronotum": {
    "at": [
-    0,
-    0.0126,
-    0.0049499999999999995
+    0.0,
+    0.0145,
+    0.0048
    ],
    "r": [
-    0.0049499999999999995,
-    0.0036
+    0.0043,
+    0.0034
    ],
    "colour": "pronotum",
    "parent": "head"
   },
   "elytra0": {
    "at": [
-    0,
-    0.005399999999999999,
-    0.005399999999999999
+    0.0,
+    0.0085,
+    0.005200000000000001
    ],
    "r": [
     0.0063,
-    0.00405
+    0.0039
    ],
    "colour": "elytra",
    "parent": "pronotum"
   },
   "elytra1": {
    "at": [
-    0,
-    -0.00675,
-    0.0049499999999999995
+    0.0,
+    0.0,
+    0.005200000000000001
    ],
    "r": [
-    0.0063,
-    0.0038250000000000003
+    0.0064,
+    0.0039
    ],
    "colour": "elytra",
    "parent": "elytra0"
   },
   "elytra2": {
    "at": [
-    0,
-    -0.0171,
-    0.0036
+    0.0,
+    -0.0085,
+    0.004900000000000001
    ],
    "r": [
-    0.00405,
-    0.0026999999999999997
+    0.0060999999999999995,
+    0.0037
    ],
    "colour": "elytra",
    "parent": "elytra1"
   },
-  "ant0": {
+  "elytra3": {
    "at": [
-    0.00225,
-    0.021599999999999998,
-    0.00675
+    0.0,
+    -0.0165,
+    0.004
    ],
    "r": [
-    0.0006749999999999999,
-    0.0006749999999999999
+    0.0046,
+    0.003
+   ],
+   "colour": "elytra",
+   "parent": "elytra2"
+  },
+  "tip": {
+   "at": [
+    0.0,
+    -0.021500000000000002,
+    0.0034
+   ],
+   "r": [
+    0.0024,
+    0.0018000000000000002
+   ],
+   "colour": "elytra",
+   "parent": "elytra3"
+  },
+  "ant0": {
+   "at": [
+    0.0018000000000000002,
+    0.022,
+    0.0056
+   ],
+   "r": [
+    0.0006,
+    0.0006
    ],
    "colour": "dark",
    "parent": "head"
   },
   "ant1": {
    "at": [
-    0.01125,
-    0.03375,
-    0.009
+    0.006500000000000001,
+    0.025500000000000002,
+    0.006200000000000001
    ],
    "r": [
-    0.00045,
-    0.00045
+    0.0005,
+    0.0005
    ],
    "colour": "dark",
    "parent": "ant0"
   },
   "ant2": {
    "at": [
-    0.0225,
-    0.027,
-    0.00675
+    0.009000000000000001,
+    0.013000000000000001,
+    0.0054
    ],
    "r": [
-    0.00035999999999999997,
-    0.00035999999999999997
+    0.0004,
+    0.0004
    ],
    "colour": "dark",
    "parent": "ant1"
   },
-  "knee0": {
+  "ant3": {
    "at": [
-    0.009,
-    0.0135,
-    0.0045
+    0.0095,
+    0.002,
+    0.0048
    ],
    "r": [
-    0.0006749999999999999,
-    0.0006749999999999999
+    0.00032,
+    0.00032
+   ],
+   "colour": "dark",
+   "parent": "ant2"
+  },
+  "knee0": {
+   "at": [
+    0.008199999999999999,
+    0.0155,
+    0.0034
+   ],
+   "r": [
+    0.0007,
+    0.0007
    ],
    "colour": "dark",
    "parent": "pronotum"
   },
   "foot0": {
    "at": [
-    0.0126,
-    0.02025,
+    0.0108,
+    0.019,
     0.0
    ],
    "r": [
-    0.00054,
-    0.00045
+    0.00055,
+    0.00045000000000000004
    ],
    "colour": "dark",
    "parent": "knee0"
   },
   "knee1": {
    "at": [
-    0.009,
-    0.005399999999999999,
-    0.0045
+    0.008199999999999999,
+    0.0055,
+    0.0034
    ],
    "r": [
-    0.0006749999999999999,
-    0.0006749999999999999
+    0.0007,
+    0.0007
    ],
    "colour": "dark",
    "parent": "elytra0"
   },
   "foot1": {
    "at": [
-    0.0126,
-    0.005399999999999999,
+    0.0108,
+    0.005,
     0.0
    ],
    "r": [
-    0.00054,
-    0.00045
+    0.00055,
+    0.00045000000000000004
    ],
    "colour": "dark",
    "parent": "knee1"
   },
   "knee2": {
    "at": [
-    0.009,
-    0.0,
-    0.0045
+    0.008199999999999999,
+    -0.0025,
+    0.0034
    ],
    "r": [
-    0.0006749999999999999,
-    0.0006749999999999999
+    0.0007,
+    0.0007
    ],
    "colour": "dark",
-   "parent": "elytra0"
+   "parent": "elytra1"
   },
   "foot2": {
    "at": [
-    0.0126,
-    -0.009899999999999999,
+    0.0108,
+    -0.009000000000000001,
     0.0
    ],
    "r": [
-    0.00054,
-    0.00045
+    0.00055,
+    0.00045000000000000004
    ],
    "colour": "dark",
    "parent": "knee2"
@@ -191,24 +231,24 @@
  },
  "colours": {
   "head": [
-   0.1,
-   0.5,
-   0.25
+   0.08,
+   0.42,
+   0.14
   ],
   "pronotum": [
-   0.85,
-   0.35,
-   0.12
+   0.1,
+   0.58,
+   0.2
   ],
   "elytra": [
-   0.1,
-   0.55,
-   0.3
+   0.38,
+   0.16,
+   0.11
   ],
   "dark": [
-   0.08,
-   0.08,
-   0.1
+   0.05,
+   0.05,
+   0.07
   ]
  },
  "eyes": {
@@ -220,5 +260,6 @@
   "r": 0.0009
  },
  "res": 0.006,
- "mesh_ratio": 0.12
+ "mesh_ratio": 0.12,
+ "notes": "23 Dec 2026: rebuilt from the reference photo: small green pronotum narrower than the long parallel bronze wing cases, antennae swept back along the sides, legs tucked under."
 }

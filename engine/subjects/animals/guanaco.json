@@ -52,11 +52,11 @@
   },
   "neck": {
     "length": {
-      "base": 0.7,
+      "base": 0.6,
       "note": "[est] long, carried near upright"
     },
     "angle_deg": {
-      "base": 72
+      "base": 68
     },
     "radius": {
       "base": 0.075
@@ -86,11 +86,11 @@
   },
   "tail": {
     "length": {
-      "base": 0.18,
+      "base": 0.2,
       "source": "Smithsonian (15-22 cm)"
     },
     "puff": {
-      "base": 0.07
+      "base": 0.035
     }
   },
   "parts": {
