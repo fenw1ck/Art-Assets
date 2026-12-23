@@ -1,0 +1,224 @@
+{
+ "id": "longhorn_beetle",
+ "name": "Longhorn beetle (Chilean longhorn, Cheloderus childreni)",
+ "zone": "S Arctic",
+ "life_size": 0.045,
+ "sources": [
+  "One of the world's most colourful longhorns: about 3-5 cm, metallic green elytra edged in red-gold, long banded antennae; larvae bore in Nothofagus (southern beech) wood in Chile and Argentina (Natural History Museum, London; Chilean entomological records)"
+ ],
+ "points": {
+  "head": {
+   "at": [
+    0,
+    0.018,
+    0.0045
+   ],
+   "r": [
+    0.0036,
+    0.00315
+   ],
+   "colour": "head"
+  },
+  "pronotum": {
+   "at": [
+    0,
+    0.0126,
+    0.0049499999999999995
+   ],
+   "r": [
+    0.0049499999999999995,
+    0.0036
+   ],
+   "colour": "pronotum",
+   "parent": "head"
+  },
+  "elytra0": {
+   "at": [
+    0,
+    0.005399999999999999,
+    0.005399999999999999
+   ],
+   "r": [
+    0.0063,
+    0.00405
+   ],
+   "colour": "elytra",
+   "parent": "pronotum"
+  },
+  "elytra1": {
+   "at": [
+    0,
+    -0.00675,
+    0.0049499999999999995
+   ],
+   "r": [
+    0.0063,
+    0.0038250000000000003
+   ],
+   "colour": "elytra",
+   "parent": "elytra0"
+  },
+  "elytra2": {
+   "at": [
+    0,
+    -0.0171,
+    0.0036
+   ],
+   "r": [
+    0.00405,
+    0.0026999999999999997
+   ],
+   "colour": "elytra",
+   "parent": "elytra1"
+  },
+  "ant0": {
+   "at": [
+    0.00225,
+    0.021599999999999998,
+    0.00675
+   ],
+   "r": [
+    0.0006749999999999999,
+    0.0006749999999999999
+   ],
+   "colour": "dark",
+   "parent": "head"
+  },
+  "ant1": {
+   "at": [
+    0.01125,
+    0.03375,
+    0.009
+   ],
+   "r": [
+    0.00045,
+    0.00045
+   ],
+   "colour": "dark",
+   "parent": "ant0"
+  },
+  "ant2": {
+   "at": [
+    0.0225,
+    0.027,
+    0.00675
+   ],
+   "r": [
+    0.00035999999999999997,
+    0.00035999999999999997
+   ],
+   "colour": "dark",
+   "parent": "ant1"
+  },
+  "knee0": {
+   "at": [
+    0.009,
+    0.0135,
+    0.0045
+   ],
+   "r": [
+    0.0006749999999999999,
+    0.0006749999999999999
+   ],
+   "colour": "dark",
+   "parent": "pronotum"
+  },
+  "foot0": {
+   "at": [
+    0.0126,
+    0.02025,
+    0.0
+   ],
+   "r": [
+    0.00054,
+    0.00045
+   ],
+   "colour": "dark",
+   "parent": "knee0"
+  },
+  "knee1": {
+   "at": [
+    0.009,
+    0.005399999999999999,
+    0.0045
+   ],
+   "r": [
+    0.0006749999999999999,
+    0.0006749999999999999
+   ],
+   "colour": "dark",
+   "parent": "elytra0"
+  },
+  "foot1": {
+   "at": [
+    0.0126,
+    0.005399999999999999,
+    0.0
+   ],
+   "r": [
+    0.00054,
+    0.00045
+   ],
+   "colour": "dark",
+   "parent": "knee1"
+  },
+  "knee2": {
+   "at": [
+    0.009,
+    0.0,
+    0.0045
+   ],
+   "r": [
+    0.0006749999999999999,
+    0.0006749999999999999
+   ],
+   "colour": "dark",
+   "parent": "elytra0"
+  },
+  "foot2": {
+   "at": [
+    0.0126,
+    -0.009899999999999999,
+    0.0
+   ],
+   "r": [
+    0.00054,
+    0.00045
+   ],
+   "colour": "dark",
+   "parent": "knee2"
+  }
+ },
+ "colours": {
+  "head": [
+   0.1,
+   0.5,
+   0.25
+  ],
+  "pronotum": [
+   0.85,
+   0.35,
+   0.12
+  ],
+  "elytra": [
+   0.1,
+   0.55,
+   0.3
+  ],
+  "dark": [
+   0.08,
+   0.08,
+   0.1
+  ]
+ },
+ "eyes": {
+  "at": [
+   0.0026999999999999997,
+   0.01935,
+   0.005399999999999999
+  ],
+  "r": 0.0009
+ },
+ "res": 0.006,
+ "mesh_ratio": 0.12
+}

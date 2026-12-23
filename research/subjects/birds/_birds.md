@@ -5,8 +5,8 @@ kind: subject
 parent: none
 aliases: [bird, aves]
 depth: outline
-updated: 2026-11-24
-gaps: [orders and families (passerines, raptors, waterfowl…), leg and foot types, wing shapes in flight, posture by group, photos]
+updated: 2026-12-23
+gaps: [photos, juvenile and seasonal plumage per family]
 used_by: []
 ---
 
@@ -45,7 +45,33 @@ Bill shape, length and colour; head shape; body proportions (smaller birds tend 
 
 perched, flying (wings spread, so the primaries, secondaries and coverts all show), possibly juvenile vs adult plumage, and seasonal plumage.
 
+## Families by silhouette (23 Dec 2026)
+
+Field guides open with a page of family silhouettes, because the shape tells you the family before any colour
+does (owner, 23 Dec 2026: the inside covers of *All the Birds of North America*). The engine's bird maker
+(`engine/animals/bird.py`) builds by family for the same reason: a standing gull, a hummingbird and a
+woodpecker are different shapes, not one shape resized. Each family below gives posture, body, neck and head,
+bill, wings, tail and legs, in words (no silhouettes copied).
+
+| Family | Posture at rest | Body and head | Bill | Wings | Tail | Legs and feet | bird.py |
+|---|---|---|---|---|---|---|---|
+| Penguins | upright, standing on the whole foot | torpedo, head small and flush | short to medium, stout | flippers, held out a little | short, stiff, on the ground | very short, set far back, webbed | `penguin` (upright) |
+| Albatrosses and petrels (tubenoses) | level, standing or riding the sea | long, deep chest, heavy head | long, hooked, tube nostrils | very long and narrow; stiff-winged gliding | short, rounded | short, webbed | `seabird` |
+| Gulls, terns and skuas | level, alert | stocky (gulls, skuas) or slim (terns) | medium, hooked (skua) or straight | long, angled at the wrist in flight | square or forked (terns) | medium, webbed | `seabird` |
+| Auks and puffins | upright to leaning | compact, big head, no neck | short, deep (puffin) or dagger | short, fast whirring | very short | short, far back, webbed | `penguin` (leaning) |
+| Woodpeckers | clinging upright on a trunk | body against the bark, head out | straight chisel | broad, rounded; bounding flight | stiff, propped against the trunk | short, two toes forward and two back | `woodpecker` (clinging) |
+| Perching birds (songbirds, crows) | perched, body tilted about 30 degrees | rounded, head big for small birds | short cone (seed eaters) to thin (insect eaters) | rounded to pointed | medium, often cocked | thin, three toes forward one back | `perching` (to come) |
+| Hawks, eagles and falcons | upright on a perch | deep chest, broad head | short, strongly hooked | broad and fingered (eagles), pointed (falcons) | medium to long | strong, feathered thighs, talons | `raptor` (to come) |
+| Owls | upright | big round head, facial disc | short, hooked, half hidden | broad, rounded, silent | short | feathered, talons | `owl` (to come) |
+| Ducks, geese and swans | level on water, upright on land | boat-shaped; long neck (swans) | flat, broad | pointed, fast | short | short, set back, webbed | `waterfowl` (to come) |
+| Herons and cranes | tall, neck in an S | slim | long dagger | broad, slow beats; neck tucked in flight (herons) | short | very long | `wader` (to come) |
+| Sandpipers and plovers | level, often running | small, round | thin, long or short | pointed | short | medium to long, thin | `shorebird` (to come) |
+| Grouse and ptarmigan | ground, level | plump, small head | short, curved | short, rounded; explosive take-off | rounded fan | feathered (ptarmigan) | `gamebird` (to come) |
+| Hummingbirds | perched upright, or hovering | tiny, big head | very long, thin | blade-like, a blur in flight | short to forked | tiny | `hummingbird` (to come) |
+
 ## Log
+
+- 2026-12-23: families by silhouette, and the engine builds by family (bird.py).
 
 - 2026-11-24: outline from glossaries and drawing guides.
 

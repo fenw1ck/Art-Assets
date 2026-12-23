@@ -1,0 +1,135 @@
+{
+  "id": "huemul",
+  "class": "animal",
+  "name": "South Andean deer (huemul), buck",
+  "scientific_name": "Hippocamelus bisulcus",
+  "used_by": [
+    "Balance-RPG: S Arctic deer (ecology.json)"
+  ],
+  "units": "m, kg",
+  "sources": [
+    "https://en.wikipedia.org/wiki/South_Andean_deer",
+    "https://animaldiversity.org/accounts/Hippocamelus_bisulcus/"
+  ],
+  "notes": "On the ungulate skeleton: stocky, short-legged deer, no hump or bell, a simple forked antler, a dark Y on the face. Mock-up.",
+  "body": {
+    "withers_height": {
+      "range": [
+        0.8,
+        0.9
+      ],
+      "base": 0.85,
+      "source": "Wikipedia (80-90 cm)"
+    },
+    "weight_kg": {
+      "range": [
+        40,
+        100
+      ],
+      "base": 70
+    },
+    "body_length_to_height": {
+      "base": 1.25,
+      "note": "trunk, point of shoulder to buttock, about the withers height; head and body 2.4-3.1 m with the head and neck (Wikipedia) [est]"
+    },
+    "chest_depth_to_height": {
+      "base": 0.5,
+      "note": "the belly about halfway up: long legs [est]"
+    },
+    "girth": {
+      "base": 0.15,
+      "note": "half-width of the trunk [est]"
+    }
+  },
+  "neck": {
+    "length": {
+      "base": 0.38
+    },
+    "angle_deg": {
+      "base": 40
+    },
+    "radius": {
+      "base": 0.08
+    }
+  },
+  "head": {
+    "length": {
+      "base": 0.27
+    },
+    "droop_deg": {
+      "base": 35
+    },
+    "ear_length": {
+      "base": 0.15
+    }
+  },
+  "legs": {
+    "radius": {
+      "base": 0.035
+    },
+    "hoof": {
+      "base": 0.04
+    }
+  },
+  "tail": {
+    "length": {
+      "base": 0.12
+    },
+    "puff": {
+      "base": 0.04
+    }
+  },
+  "parts": {
+    "topknot": {
+      "base": 0.0
+    },
+    "hump": {
+      "base": 0.0
+    },
+    "bell": {
+      "base": 0.0
+    },
+    "antlers": {
+      "base": 0.32,
+      "note": "a single fork, about 30 cm"
+    },
+    "antler_style": "fork"
+  },
+  "colours": {
+    "body": [
+      0.45,
+      0.36,
+      0.25
+    ],
+    "fleece": [
+      0.85,
+      0.8,
+      0.7
+    ],
+    "lower_leg": [
+      0.4,
+      0.32,
+      0.22
+    ],
+    "muzzle": [
+      0.12,
+      0.1,
+      0.09
+    ],
+    "hoof": [
+      0.1,
+      0.08,
+      0.07
+    ],
+    "antler": [
+      0.75,
+      0.68,
+      0.55
+    ],
+    "belly": [
+      0.7,
+      0.62,
+      0.5
+    ]
+  }
+}

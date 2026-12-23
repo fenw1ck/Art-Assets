@@ -1,0 +1,279 @@
+{
+ "id": "krill",
+ "name": "Krill (Antarctic krill, Euphausia superba)",
+ "zone": "S Arctic",
+ "life_size": 0.06,
+ "sources": [
+  "Up to 6 cm; a shrimp-like body, mostly transparent with red-orange spots; big black eyes; green glowing light organs; feathery legs that filter phytoplankton; swarms can colour the sea (Australian Antarctic Division; British Antarctic Survey)"
+ ],
+ "points": {
+  "rostrum": {
+   "at": [
+    0,
+    0.03,
+    0.0048
+   ],
+   "r": [
+    0.0012,
+    0.0012
+   ],
+   "colour": "shell"
+  },
+  "carapace": {
+   "at": [
+    0,
+    0.016800000000000002,
+    0.006
+   ],
+   "r": [
+    0.005399999999999999,
+    0.006
+   ],
+   "colour": "shell",
+   "parent": "rostrum"
+  },
+  "thorax": {
+   "at": [
+    0,
+    0.0048,
+    0.006
+   ],
+   "r": [
+    0.0048,
+    0.005399999999999999
+   ],
+   "colour": "shell",
+   "parent": "carapace"
+  },
+  "abd1": {
+   "at": [
+    0,
+    -0.006,
+    0.0066
+   ],
+   "r": [
+    0.004200000000000001,
+    0.0048
+   ],
+   "colour": "shell",
+   "parent": "thorax"
+  },
+  "abd2": {
+   "at": [
+    0,
+    -0.0156,
+    0.005399999999999999
+   ],
+   "r": [
+    0.0036,
+    0.0039
+   ],
+   "colour": "shell",
+   "parent": "abd1"
+  },
+  "abd3": {
+   "at": [
+    0,
+    -0.024,
+    0.003
+   ],
+   "r": [
+    0.0026999999999999997,
+    0.003
+   ],
+   "colour": "shell",
+   "parent": "abd2"
+  },
+  "fan": {
+   "at": [
+    0,
+    -0.0312,
+    0.0006
+   ],
+   "r": [
+    0.004200000000000001,
+    0.0007199999999999999
+   ],
+   "colour": "red",
+   "parent": "abd3"
+  },
+  "ant0": {
+   "at": [
+    0.0018,
+    0.03,
+    0.0072
+   ],
+   "r": [
+    0.00048,
+    0.00048
+   ],
+   "colour": "red",
+   "parent": "carapace"
+  },
+  "ant1": {
+   "at": [
+    0.0072,
+    0.056999999999999995,
+    0.012
+   ],
+   "r": [
+    0.00024,
+    0.00024
+   ],
+   "colour": "red",
+   "parent": "ant0"
+  },
+  "leg0": {
+   "at": [
+    0.0036,
+    0.0132,
+    0.0018
+   ],
+   "r": [
+    0.00048,
+    0.0006
+   ],
+   "colour": "red",
+   "parent": "thorax"
+  },
+  "foot0": {
+   "at": [
+    0.006,
+    0.0156,
+    -0.0036
+   ],
+   "r": [
+    0.0003,
+    0.00035999999999999997
+   ],
+   "colour": "red",
+   "parent": "leg0"
+  },
+  "leg1": {
+   "at": [
+    0.0036,
+    0.0072,
+    0.0018
+   ],
+   "r": [
+    0.00048,
+    0.0006
+   ],
+   "colour": "red",
+   "parent": "thorax"
+  },
+  "foot1": {
+   "at": [
+    0.006,
+    0.0096,
+    -0.0036
+   ],
+   "r": [
+    0.0003,
+    0.00035999999999999997
+   ],
+   "colour": "red",
+   "parent": "leg1"
+  },
+  "leg2": {
+   "at": [
+    0.0036,
+    0.0012,
+    0.0018
+   ],
+   "r": [
+    0.00048,
+    0.0006
+   ],
+   "colour": "red",
+   "parent": "thorax"
+  },
+  "foot2": {
+   "at": [
+    0.006,
+    0.0036,
+    -0.0036
+   ],
+   "r": [
+    0.0003,
+    0.00035999999999999997
+   ],
+   "colour": "red",
+   "parent": "leg2"
+  },
+  "leg3": {
+   "at": [
+    0.0036,
+    -0.0048,
+    0.0018
+   ],
+   "r": [
+    0.00048,
+    0.0006
+   ],
+   "colour": "red",
+   "parent": "abd1"
+  },
+  "foot3": {
+   "at": [
+    0.006,
+    -0.0024,
+    -0.0036
+   ],
+   "r": [
+    0.0003,
+    0.00035999999999999997
+   ],
+   "colour": "red",
+   "parent": "leg3"
+  },
+  "leg4": {
+   "at": [
+    0.0036,
+    -0.010799999999999999,
+    0.0018
+   ],
+   "r": [
+    0.00048,
+    0.0006
+   ],
+   "colour": "red",
+   "parent": "abd1"
+  },
+  "foot4": {
+   "at": [
+    0.006,
+    -0.0084,
+    -0.0036
+   ],
+   "r": [
+    0.0003,
+    0.00035999999999999997
+   ],
+   "colour": "red",
+   "parent": "leg4"
+  }
+ },
+ "colours": {
+  "shell": [
+   0.95,
+   0.6,
+   0.5
+  ],
+  "red": [
+   0.88,
+   0.3,
+   0.22
+  ]
+ },
+ "eyes": {
+  "at": [
+   0.003,
+   0.021599999999999998,
+   0.009
+  ],
+  "r": 0.0021000000000000003
+ },
+ "res": 0.006,
+ "mesh_ratio": 0.12
+}

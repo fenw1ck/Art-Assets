@@ -83,5 +83,6 @@
    0.85
   ]
  },
- "mesh_ratio": 0.065
+ "mesh_ratio": 0.065,
+ "family": "seabird"
 }

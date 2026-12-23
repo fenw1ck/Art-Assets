@@ -1,0 +1,220 @@
+{
+ "id": "weddell_seal",
+ "name": "Weddell seal (Leptonychotes weddellii)",
+ "zone": "S Arctic",
+ "sources": [
+  "Adults 2.5-3.5 m and 400-600 kg; dark grey to black above with silvery-white blotches and spots, paler below; a small head for its body, a short muzzle with a cat-like face; lives on the fast ice round Antarctica, keeping breathing holes open with its teeth (NOAA Fisheries; British Antarctic Survey; Australian Antarctic Division)"
+ ],
+ "points": {
+  "hips": {
+   "at": [
+    0,
+    -0.95,
+    0.27
+   ],
+   "r": [
+    0.28,
+    0.25
+   ],
+   "colour": "back"
+  },
+  "belly": {
+   "at": [
+    0,
+    -0.3,
+    0.38
+   ],
+   "r": [
+    0.42,
+    0.37
+   ],
+   "colour": "back",
+   "parent": "hips"
+  },
+  "chest": {
+   "at": [
+    0,
+    0.35,
+    0.36
+   ],
+   "r": [
+    0.4,
+    0.34
+   ],
+   "colour": "back",
+   "parent": "belly"
+  },
+  "neck": {
+   "at": [
+    0,
+    0.85,
+    0.3
+   ],
+   "r": [
+    0.26,
+    0.23
+   ],
+   "colour": "back",
+   "parent": "chest"
+  },
+  "head": {
+   "at": [
+    0,
+    1.13,
+    0.3
+   ],
+   "r": [
+    0.17,
+    0.16
+   ],
+   "colour": "back",
+   "parent": "neck"
+  },
+  "snout": {
+   "at": [
+    0,
+    1.33,
+    0.27
+   ],
+   "r": [
+    0.09,
+    0.085
+   ],
+   "colour": "snout",
+   "parent": "head"
+  },
+  "under": {
+   "at": [
+    0,
+    -0.2,
+    0.1
+   ],
+   "r": [
+    0.36,
+    0.1
+   ],
+   "colour": "belly",
+   "parent": "belly"
+  },
+  "under2": {
+   "at": [
+    0,
+    0.4,
+    0.1
+   ],
+   "r": [
+    0.32,
+    0.1
+   ],
+   "colour": "belly",
+   "parent": "under"
+  },
+  "fshoulder": {
+   "at": [
+    0.3,
+    0.55,
+    0.18
+   ],
+   "r": [
+    0.08,
+    0.06
+   ],
+   "colour": "back",
+   "parent": "chest"
+  },
+  "fflipper": {
+   "at": [
+    0.42,
+    0.42,
+    0.03
+   ],
+   "r": [
+    0.09,
+    0.025
+   ],
+   "colour": "flipper",
+   "parent": "fshoulder"
+  },
+  "tail": {
+   "at": [
+    0,
+    -1.3,
+    0.22
+   ],
+   "r": [
+    0.16,
+    0.13
+   ],
+   "colour": "back",
+   "parent": "hips"
+  },
+  "hflip0": {
+   "at": [
+    0.08,
+    -1.45,
+    0.2
+   ],
+   "r": [
+    0.1,
+    0.05
+   ],
+   "colour": "flipper",
+   "parent": "tail"
+  },
+  "hflip1": {
+   "at": [
+    0.2,
+    -1.68,
+    0.17
+   ],
+   "r": [
+    0.13,
+    0.02
+   ],
+   "colour": "flipper",
+   "parent": "hflip0"
+  }
+ },
+ "colours": {
+  "back": [
+   0.12,
+   0.13,
+   0.15
+  ],
+  "belly": [
+   0.55,
+   0.57,
+   0.6
+  ],
+  "snout": [
+   0.16,
+   0.16,
+   0.18
+  ],
+  "flipper": [
+   0.1,
+   0.1,
+   0.11
+  ],
+  "spot": [
+   0.72,
+   0.74,
+   0.76
+  ]
+ },
+ "spots": {
+  "region": "back",
+  "every": 0.18,
+  "size": 0.05,
+  "colour": "spot"
+ },
+ "eyes": {
+  "at": [
+   0.1,
+   1.24,
+   0.36
+  ],
+  "r": 0.028
+ },
+ "mesh_ratio": 0.1
+}

@@ -1,0 +1,88 @@
+{
+ "id": "magellanic_woodpecker",
+ "name": "Magellanic woodpecker (Campephilus magellanicus)",
+ "zone": "S Arctic",
+ "family": "woodpecker",
+ "sources": [
+  "Length 36-45 cm, the largest woodpecker in South America; black, with white in the wings; the male's head and crest scarlet, the female's black with a curly crest and red at the bill; lives in Nothofagus (lenga beech) forest (Cornell Lab, Birds of the World)"
+ ],
+ "body": {
+  "height": 0.4,
+  "length": 0.4,
+  "girth": 0.07,
+  "depth": 0.08
+ },
+ "neck": {
+  "length": 0.05
+ },
+ "head": {
+  "radius": 0.04,
+  "bill_length": 0.055,
+  "bill_radius": 0.01,
+  "crest": 1
+ },
+ "legs": {
+  "length": 0.06,
+  "foot": 0.035
+ },
+ "wings": {
+  "span": 0.7,
+  "chord": 0.12
+ },
+ "tail": {
+  "length": 0.16
+ },
+ "mesh_ratio": 0.12,
+ "colours": {
+  "back": [
+   0.04,
+   0.04,
+   0.05
+  ],
+  "belly": [
+   0.06,
+   0.06,
+   0.07
+  ],
+  "head": [
+   0.75,
+   0.08,
+   0.06
+  ],
+  "crest": [
+   0.8,
+   0.1,
+   0.07
+  ],
+  "eye_patch": [
+   0.75,
+   0.08,
+   0.06
+  ],
+  "bill": [
+   0.25,
+   0.25,
+   0.27
+  ],
+  "feet": [
+   0.3,
+   0.3,
+   0.32
+  ],
+  "wing_top": [
+   0.05,
+   0.05,
+   0.06
+  ],
+  "wing_under": [
+   0.9,
+   0.9,
+   0.88
+  ],
+  "wing_tip": [
+   0.05,
+   0.05,
+   0.06
+  ]
+ }
+}
