@@ -1,0 +1,152 @@
+{
+  "id": "guanaco",
+  "class": "animal",
+  "name": "Guanaco",
+  "scientific_name": "Lama guanicoe",
+  "used_by": [
+    "Balance-RPG: S Arctic grazer (ecology.json)"
+  ],
+  "units": "m, kg",
+  "sources": [
+    "https://en.wikipedia.org/wiki/Guanaco",
+    "https://animaldiversity.org/accounts/Lama_guanicoe/"
+  ],
+  "notes": "The alpaca's wild relative on the ungulate skeleton: no fleece topknot, slimmer legs, cinnamon back, white belly, grey face. Mock-up.",
+  "body": {
+    "withers_height": {
+      "range": [
+        0.81,
+        0.99
+      ],
+      "base": 1.1,
+      "source": "Wikipedia (1.0-1.2 m)"
+    },
+    "overall_height": {
+      "range": [
+        0.99,
+        1.17
+      ],
+      "base": 1.5,
+      "note": "dimensions.com gives 99-117 cm overall; with the neck carried upright the head top stands about 1.5 m [est, from the photos]"
+    },
+    "weight_kg": {
+      "range": [
+        48,
+        84
+      ],
+      "base": 65,
+      "source": "a-z-animals, Merck (60-80)"
+    },
+    "body_length_to_height": {
+      "base": 1.0,
+      "note": "point of shoulder to buttock about the withers height [est]"
+    },
+    "chest_depth_to_height": {
+      "base": 0.4,
+      "note": "[est]"
+    },
+    "girth": {
+      "base": 0.14,
+      "note": "half-width of the trunk, shorn [est]"
+    }
+  },
+  "neck": {
+    "length": {
+      "base": 0.7,
+      "note": "[est] long, carried near upright"
+    },
+    "angle_deg": {
+      "base": 72
+    },
+    "radius": {
+      "base": 0.075
+    }
+  },
+  "head": {
+    "length": {
+      "base": 0.26,
+      "note": "short and blunt (a-z-animals: shorter, blunter than a llama's)"
+    },
+    "droop_deg": {
+      "base": 10
+    },
+    "ear_length": {
+      "base": 0.13,
+      "note": "short, spear-shaped"
+    }
+  },
+  "legs": {
+    "radius": {
+      "base": 0.045,
+      "note": "fleece left on: thick to the fetlock (owner's photos)"
+    },
+    "hoof": {
+      "base": 0.045
+    }
+  },
+  "tail": {
+    "length": {
+      "base": 0.18,
+      "source": "Smithsonian (15-22 cm)"
+    },
+    "puff": {
+      "base": 0.07
+    }
+  },
+  "parts": {
+    "topknot": {
+      "base": 0.0
+    },
+    "hump": {
+      "base": 0.0
+    },
+    "bell": {
+      "base": 0.0
+    },
+    "antlers": {
+      "base": 0.0
+    }
+  },
+  "colours": {
+    "body": [
+      0.62,
+      0.38,
+      0.2
+    ],
+    "fleece": [
+      0.62,
+      0.38,
+      0.2
+    ],
+    "lower_leg": [
+      0.62,
+      0.38,
+      0.2
+    ],
+    "muzzle": [
+      0.3,
+      0.28,
+      0.27
+    ],
+    "hoof": [
+      0.12,
+      0.1,
+      0.09
+    ],
+    "antler": [
+      0.7,
+      0.6,
+      0.5
+    ],
+    "belly": [
+      0.9,
+      0.87,
+      0.8
+    ],
+    "face": [
+      0.42,
+      0.4,
+      0.38
+    ]
+  }
+}

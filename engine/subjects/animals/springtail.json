@@ -1,0 +1,201 @@
+{
+ "id": "springtail",
+ "name": "Springtail (Cryptopygus antarcticus)",
+ "zone": "S Arctic",
+ "life_size": 0.002,
+ "sources": [
+  "About 1-2 mm; soft, long-bodied, blue-grey to dark; short antennae; a forked spring (furca) folded under the abdomen that flings it into the air; the commonest land animal of the maritime Antarctic, grazing algae and moss (British Antarctic Survey)"
+ ],
+ "points": {
+  "head": {
+   "at": [
+    0,
+    0.00076,
+    0.00024
+   ],
+   "r": [
+    0.0002,
+    0.00017999999999999998
+   ],
+   "colour": "body"
+  },
+  "thorax": {
+   "at": [
+    0,
+    0.0003,
+    0.00024
+   ],
+   "r": [
+    0.0002,
+    0.0002
+   ],
+   "colour": "body",
+   "parent": "head"
+  },
+  "abd": {
+   "at": [
+    0,
+    -0.0003,
+    0.00024
+   ],
+   "r": [
+    0.00022,
+    0.00022
+   ],
+   "colour": "body",
+   "parent": "thorax"
+  },
+  "abd2": {
+   "at": [
+    0,
+    -0.00076,
+    0.0002
+   ],
+   "r": [
+    0.00016,
+    0.00016
+   ],
+   "colour": "body",
+   "parent": "abd"
+  },
+  "furca": {
+   "at": [
+    4e-05,
+    -0.0002,
+    4e-05
+   ],
+   "r": [
+    2.4e-05,
+    1.6e-05
+   ],
+   "colour": "pale",
+   "parent": "abd2"
+  },
+  "ant0": {
+   "at": [
+    8e-05,
+    0.0009000000000000001,
+    0.00032
+   ],
+   "r": [
+    3e-05,
+    3e-05
+   ],
+   "colour": "pale",
+   "parent": "head"
+  },
+  "ant1": {
+   "at": [
+    0.0002,
+    0.00124,
+    0.0004
+   ],
+   "r": [
+    2e-05,
+    2e-05
+   ],
+   "colour": "pale",
+   "parent": "ant0"
+  },
+  "leg0": {
+   "at": [
+    0.00016,
+    0.00048,
+    0.00012
+   ],
+   "r": [
+    3e-05,
+    3e-05
+   ],
+   "colour": "pale",
+   "parent": "thorax"
+  },
+  "foot0": {
+   "at": [
+    0.00028000000000000003,
+    0.00048,
+    0.0
+   ],
+   "r": [
+    2e-05,
+    1.6e-05
+   ],
+   "colour": "pale",
+   "parent": "leg0"
+  },
+  "leg1": {
+   "at": [
+    0.00016,
+    0.0003,
+    0.00012
+   ],
+   "r": [
+    3e-05,
+    3e-05
+   ],
+   "colour": "pale",
+   "parent": "thorax"
+  },
+  "foot1": {
+   "at": [
+    0.00028000000000000003,
+    0.0003,
+    0.0
+   ],
+   "r": [
+    2e-05,
+    1.6e-05
+   ],
+   "colour": "pale",
+   "parent": "leg1"
+  },
+  "leg2": {
+   "at": [
+    0.00016,
+    0.00012,
+    0.00012
+   ],
+   "r": [
+    3e-05,
+    3e-05
+   ],
+   "colour": "pale",
+   "parent": "thorax"
+  },
+  "foot2": {
+   "at": [
+    0.00028000000000000003,
+    0.00012,
+    0.0
+   ],
+   "r": [
+    2e-05,
+    1.6e-05
+   ],
+   "colour": "pale",
+   "parent": "leg2"
+  }
+ },
+ "colours": {
+  "body": [
+   0.28,
+   0.3,
+   0.38
+  ],
+  "pale": [
+   0.45,
+   0.47,
+   0.55
+  ]
+ },
+ "eyes": {
+  "at": [
+   0.00012,
+   0.00088,
+   0.0003
+  ],
+  "r": 4e-05
+ },
+ "res": 0.006,
+ "mesh_ratio": 0.12
+}

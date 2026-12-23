@@ -115,6 +115,26 @@ def skeleton(S):
     return P, R, E
 
 
+def _tine(bm, a, b, r0, r1):
+    """A tapering cone from a to b."""
+    d = b - a
+    cone = bmesh.ops.create_cone(bm, cap_ends=True, segments=6, radius1=r0, radius2=r1, depth=d.length)
+    rot = d.normalized().to_track_quat("Z", "Y")
+    for vt in cone["verts"]:
+        vt.co = rot @ vt.co + (a + b) / 2
+
+
+def _fork_antlers(bm, sk, HL, base_z, spread):
+    """A deer's forked antlers (the huemul's: one beam up and back that splits once into two tines, a front
+    tine and a longer rear one; owner's field-guide rule, a simple fork)."""
+    for side in (1, -1):
+        root = Vector((side * HL * 0.14, sk.y - HL * 0.1, base_z))
+        fork = root + Vector((side * spread * 0.22, -HL * 0.12, spread * 0.32))
+        _tine(bm, root, fork, 0.022, 0.016)
+        _tine(bm, fork, fork + Vector((side * spread * 0.08, HL * 0.32, spread * 0.36)), 0.016, 0.004)
+        _tine(bm, fork, fork + Vector((side * spread * 0.16, -HL * 0.2, spread * 0.55)), 0.016, 0.004)
+
+
 def colour_of(S, P, co):
     """A vertex's colour by region: hooves, the pale lower legs, the dark muzzle, the fleece, the body."""
     C = S["colours"]
@@ -130,6 +150,10 @@ def colour_of(S, P, co):
         return C["fleece"]
     if (Vector(co) - Vector(P["tail1"])).length < v(S, "tail", "puff") * 1.6:
         return C["fleece"]
+    if "belly" in C and co.z < H * (1.0 - v(S, "body", "chest_depth_to_height") * 0.55):
+        return C["belly"]                  # a pale underside (the guanaco's white belly)
+    if "face" in C and (Vector(co) - Vector(P["skull"])).length < v(S, "head", "length") * 0.55:
+        return C["face"]
     return C["body"]
 
 
@@ -158,7 +182,9 @@ def antlers(S, P):
     sk = Vector(P["skull"])
     HL = v(S, "head", "length")
     base_z = sk.z + HL * 0.22
-    for side in (1, -1):
+    if S["parts"].get("antler_style") == "fork":
+        _fork_antlers(bm, sk, HL, base_z, spread)
+    for side in ((1, -1) if S["parts"].get("antler_style") != "fork" else ()):
         root = Vector((side * HL * 0.18, sk.y - HL * 0.08, base_z))
         tip_beam = Vector((side * spread * 0.18, sk.y - HL * 0.05, base_z + 0.05))
         ellipsoid(bm, (root + tip_beam) / 2, (abs(tip_beam.x - root.x) / 2 + 0.03, 0.05, 0.05), 0)

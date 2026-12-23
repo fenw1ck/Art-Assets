@@ -1,12 +1,82 @@
-{"id": "gentoo_penguin", "name": "Penguin (gentoo, Pygoscelis papua)", "zone": "S Arctic",
- "sources": ["Body length 51-90 cm, standing about 75 cm; the brightest orange-red bill of the penguins; a white band over the crown from eye to eye; orange-pink feet (Australian Antarctic Division; Cornell Lab, Birds of the World)"],
+{
+ "id": "gentoo_penguin",
+ "name": "Penguin (gentoo, Pygoscelis papua)",
+ "zone": "S Arctic",
+ "sources": [
+  "Body length 51-90 cm, standing about 75 cm; the brightest orange-red bill of the penguins; a white band over the crown from eye to eye; orange-pink feet (Australian Antarctic Division; Cornell Lab, Birds of the World)"
+ ],
  "posture": "upright",
- "body": {"height": 0.75, "girth": 0.17, "depth": 0.19},
- "neck": {"length": 0.05},
- "head": {"radius": 0.065, "bill_length": 0.055, "bill_radius": 0.013},
- "legs": {"length": 0.05, "foot": 0.07},
- "wings": {"span": 0.0, "flipper": 0.2, "chord": 0.055},
- "tail": {"length": 0.08},
- "colours": {"back": [0.06, 0.06, 0.08], "belly": [0.95, 0.95, 0.93], "head": [0.06, 0.06, 0.08],
-   "eye_patch": [0.97, 0.97, 0.97], "bill": [0.93, 0.32, 0.12], "feet": [0.95, 0.5, 0.35], "wing_top": [0.07, 0.07, 0.09],
-   "wing_under": [0.92, 0.92, 0.9], "wing_tip": [0.07, 0.07, 0.09]}}
+ "body": {
+  "height": 0.75,
+  "girth": 0.17,
+  "depth": 0.19
+ },
+ "neck": {
+  "length": 0.05
+ },
+ "head": {
+  "radius": 0.065,
+  "bill_length": 0.055,
+  "bill_radius": 0.013
+ },
+ "legs": {
+  "length": 0.05,
+  "foot": 0.07
+ },
+ "wings": {
+  "span": 0.0,
+  "flipper": 0.2,
+  "chord": 0.055
+ },
+ "tail": {
+  "length": 0.08
+ },
+ "colours": {
+  "back": [
+   0.06,
+   0.06,
+   0.08
+  ],
+  "belly": [
+   0.95,
+   0.95,
+   0.93
+  ],
+  "head": [
+   0.06,
+   0.06,
+   0.08
+  ],
+  "eye_patch": [
+   0.97,
+   0.97,
+   0.97
+  ],
+  "bill": [
+   0.93,
+   0.32,
+   0.12
+  ],
+  "feet": [
+   0.95,
+   0.5,
+   0.35
+  ],
+  "wing_top": [
+   0.07,
+   0.07,
+   0.09
+  ],
+  "wing_under": [
+   0.92,
+   0.92,
+   0.9
+  ],
+  "wing_tip": [
+   0.07,
+   0.07,
+   0.09
+  ]
+ },
+ "family": "penguin"
+}

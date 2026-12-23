@@ -1,0 +1,128 @@
+{
+ "id": "copepod",
+ "name": "Zooplankton (a copepod, Calanus propinquus)",
+ "zone": "S Arctic",
+ "life_size": 0.002,
+ "sources": [
+  "Copepods are the commonest animals in the plankton: 1-5 mm, a teardrop body, one red eye, long first antennae held out sideways like oars (NOAA; Marine Biological Association)"
+ ],
+ "points": {
+  "head": {
+   "at": [
+    0,
+    0.0006,
+    0.0003
+   ],
+   "r": [
+    0.00034,
+    0.00034
+   ],
+   "colour": "body"
+  },
+  "body": {
+   "at": [
+    0,
+    0.0001,
+    0.0003
+   ],
+   "r": [
+    0.0003,
+    0.0003
+   ],
+   "colour": "body",
+   "parent": "head"
+  },
+  "waist": {
+   "at": [
+    0,
+    -0.0004,
+    0.00026000000000000003
+   ],
+   "r": [
+    0.00012,
+    0.00012
+   ],
+   "colour": "body",
+   "parent": "body"
+  },
+  "tail": {
+   "at": [
+    0,
+    -0.0009000000000000001,
+    0.00024
+   ],
+   "r": [
+    8e-05,
+    8e-05
+   ],
+   "colour": "body",
+   "parent": "waist"
+  },
+  "fork": {
+   "at": [
+    0.00012,
+    -0.00116,
+    0.00024
+   ],
+   "r": [
+    4e-05,
+    2e-05
+   ],
+   "colour": "red",
+   "parent": "tail"
+  },
+  "ant0": {
+   "at": [
+    0.00016,
+    0.00076,
+    0.0004
+   ],
+   "r": [
+    4e-05,
+    4e-05
+   ],
+   "colour": "red",
+   "parent": "head"
+  },
+  "ant1": {
+   "at": [
+    0.0015,
+    0.0005,
+    0.00044
+   ],
+   "r": [
+    1.6e-05,
+    1.6e-05
+   ],
+   "colour": "red",
+   "parent": "ant0"
+  }
+ },
+ "colours": {
+  "body": [
+   0.85,
+   0.8,
+   0.62
+  ],
+  "red": [
+   0.85,
+   0.35,
+   0.2
+  ]
+ },
+ "eyes": {
+  "at": [
+   0.0,
+   0.00092,
+   0.0004
+  ],
+  "r": 8e-05,
+  "colour": [
+   0.8,
+   0.1,
+   0.05
+  ]
+ },
+ "res": 0.006,
+ "mesh_ratio": 0.12
+}

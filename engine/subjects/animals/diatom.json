@@ -1,0 +1,167 @@
+{
+ "id": "diatom",
+ "name": "Phytoplankton (a chain of diatoms, Thalassiosira)",
+ "zone": "S Arctic",
+ "life_size": 0.00022000000000000003,
+ "sources": [
+  "Diatoms are single cells in glass shells, often in chains; the chain-forming Thalassiosira of the Southern Ocean is about 0.02-0.2 mm across and golden-green with chlorophyll; their blooms feed the krill (NOAA; British Antarctic Survey)"
+ ],
+ "points": {
+  "cell0": {
+   "at": [
+    0,
+    0,
+    0.0
+   ],
+   "r": [
+    4.4000000000000006e-05,
+    1.4000000000000001e-05
+   ],
+   "colour": "green"
+  },
+  "cell1": {
+   "at": [
+    0,
+    0,
+    6.800000000000001e-05
+   ],
+   "r": [
+    4.4000000000000006e-05,
+    1.4000000000000001e-05
+   ],
+   "colour": "gold",
+   "parent": "link1"
+  },
+  "link1": {
+   "at": [
+    0,
+    0,
+    3.4000000000000007e-05
+   ],
+   "r": [
+    1e-05,
+    1e-05
+   ],
+   "colour": "gold",
+   "parent": "cell0"
+  },
+  "cell2": {
+   "at": [
+    0,
+    0,
+    0.00013600000000000003
+   ],
+   "r": [
+    4.4000000000000006e-05,
+    1.4000000000000001e-05
+   ],
+   "colour": "green",
+   "parent": "link2"
+  },
+  "link2": {
+   "at": [
+    0,
+    0,
+    0.00010200000000000001
+   ],
+   "r": [
+    1e-05,
+    1e-05
+   ],
+   "colour": "gold",
+   "parent": "cell1"
+  },
+  "cell3": {
+   "at": [
+    0,
+    0,
+    0.00020400000000000003
+   ],
+   "r": [
+    4.4000000000000006e-05,
+    1.4000000000000001e-05
+   ],
+   "colour": "gold",
+   "parent": "link3"
+  },
+  "link3": {
+   "at": [
+    0,
+    0,
+    0.00017000000000000004
+   ],
+   "r": [
+    1e-05,
+    1e-05
+   ],
+   "colour": "gold",
+   "parent": "cell2"
+  },
+  "cell4": {
+   "at": [
+    0,
+    0,
+    0.00027200000000000005
+   ],
+   "r": [
+    4.4000000000000006e-05,
+    1.4000000000000001e-05
+   ],
+   "colour": "green",
+   "parent": "link4"
+  },
+  "link4": {
+   "at": [
+    0,
+    0,
+    0.00023800000000000004
+   ],
+   "r": [
+    1e-05,
+    1e-05
+   ],
+   "colour": "gold",
+   "parent": "cell3"
+  },
+  "cell5": {
+   "at": [
+    0,
+    0,
+    0.0003400000000000001
+   ],
+   "r": [
+    4.4000000000000006e-05,
+    1.4000000000000001e-05
+   ],
+   "colour": "gold",
+   "parent": "link5"
+  },
+  "link5": {
+   "at": [
+    0,
+    0,
+    0.000306
+   ],
+   "r": [
+    1e-05,
+    1e-05
+   ],
+   "colour": "gold",
+   "parent": "cell4"
+  }
+ },
+ "colours": {
+  "green": [
+   0.55,
+   0.65,
+   0.25
+  ],
+  "gold": [
+   0.7,
+   0.62,
+   0.25
+  ]
+ },
+ "res": 0.006,
+ "mesh_ratio": 0.12
+}
