@@ -1,0 +1,82 @@
+{
+ "id": "wandering_albatross",
+ "name": "Albatross (wandering, Diomedea exulans)",
+ "zone": "S Arctic",
+ "sources": [
+  "Body length 107-135 cm, wingspan 2.5-3.5 m (the longest of any bird); adults mostly white with black-tipped, white-patched wings that whiten with age; pink bill with a hooked tip; pale pink feet (Cornell Lab, Birds of the World; British Antarctic Survey)"
+ ],
+ "posture": "level",
+ "body": {
+  "height": 0.55,
+  "length": 1.2,
+  "girth": 0.17,
+  "depth": 0.2
+ },
+ "neck": {
+  "length": 0.12
+ },
+ "head": {
+  "radius": 0.075,
+  "bill_length": 0.17,
+  "bill_radius": 0.022
+ },
+ "legs": {
+  "length": 0.16,
+  "foot": 0.13
+ },
+ "wings": {
+  "span": 3.1,
+  "chord": 0.2
+ },
+ "tail": {
+  "length": 0.2
+ },
+ "colours": {
+  "back": [
+   0.94,
+   0.94,
+   0.92
+  ],
+  "belly": [
+   0.97,
+   0.97,
+   0.95
+  ],
+  "head": [
+   0.97,
+   0.97,
+   0.95
+  ],
+  "eye_patch": [
+   0.97,
+   0.97,
+   0.95
+  ],
+  "bill": [
+   0.92,
+   0.66,
+   0.62
+  ],
+  "feet": [
+   0.9,
+   0.75,
+   0.75
+  ],
+  "wing_top": [
+   0.9,
+   0.9,
+   0.88
+  ],
+  "wing_under": [
+   0.96,
+   0.96,
+   0.94
+  ],
+  "wing_tip": [
+   0.08,
+   0.08,
+   0.09
+  ]
+ },
+ "mesh_ratio": 0.04
+}
