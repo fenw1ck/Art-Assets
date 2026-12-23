@@ -671,6 +671,9 @@ def main():
     sid = sys.argv[1]
     S = json.load(open(os.path.join(HERE, "..", "subjects", "animals", sid + ".json")))
     C = S["coat"]["colours"]
+    global COAT
+    if S.get("mock_coat"):                            # another canid's own coat (Darwin's fox, 23 Dec 2026)
+        COAT = dict(S["mock_coat"], id=sid)
     out = os.path.join(HERE, "..", "out", sid)
     rd = os.path.join(out, "run")
     os.makedirs(rd, exist_ok=True)

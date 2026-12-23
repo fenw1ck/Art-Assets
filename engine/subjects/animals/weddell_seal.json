@@ -217,5 +217,6 @@
   "r": 0.028
  },
  "mesh_ratio": 0.1,
- "life_size": 3.0
+ "life_size": 3.0,
+ "anim": "seal"
 }

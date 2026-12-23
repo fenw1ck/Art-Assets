@@ -273,30 +273,74 @@ def animate(arm, S):
         arm.animation_data.action = None
 
     ants = [b.name for b in arm.pose.bones if b.name.startswith("ant")]
+    style = S.get("anim", "insect")
 
     def feelers(a, amt):
         for n in ants:
             s = -1 if n.endswith("_L") else 1
             turn(n, (Z, s * amt * math.sin(a + (0.8 if s < 0 else 0))), (X, 0.5 * amt * math.sin(2 * a)))
 
-    def idle(t, a):
-        feelers(a, 12)
-        for n in [b.name for b in arm.pose.bones if b.name.startswith(("abd", "elytra"))]:
-            turn(n, (X, 1.5 * math.sin(2 * a)))
-
-    def walk(t, a):
-        feelers(2 * a, 6)
-        for i in range(3):
+    if style == "seal":
+        # a seal hauled out: idle (lifts its head to look about, breathes); walk (the galumph: the body humps
+        # forward in a wave from the chest to the hips, the fore flippers push)
+        def idle(t, a):
+            turn("neck", (X, 10 + 8 * math.sin(a)), (Z, 14 * math.sin(0.5 * a)))
+            turn("head", (X, 6 * math.sin(a + 0.6)))
+            turn("chest", (X, 1.5 * math.sin(2 * a)))
             for s, sx in (("_R", 1), ("_L", -1)):
+                turn("hflip0" + s, (Z, sx * 5 * math.sin(a)))
+
+        def walk(t, a):
+            turn("chest", (X, 9 * math.sin(a)))
+            turn("belly", (X, -7 * math.sin(a - 0.9)))
+            turn("tail", (X, 8 * math.sin(a - 1.8)))
+            turn("neck", (X, 12 - 6 * math.sin(a + 0.5)))
+            for s, sx in (("_R", 1), ("_L", -1)):
+                turn("fshoulder" + s, (X, 25 * math.sin(a)))
+                turn("hflip0" + s, (X, 10 * math.sin(a - 1.8)))
+        action("idle", 3.0, idle)
+        action("walk", 1.0, walk)
+    elif style == "swim":
+        # plankton and krill: idle (legs beating to hover, feelers searching); walk = swim (a stronger beat and a
+        # flick of the tail)
+        legs = sorted({b.name[:-2] for b in arm.pose.bones if b.name.startswith("leg") and b.name[-2:] in ("_R", "_L")})
+
+        def beat(a, amt):
+            for i, n in enumerate(legs):
+                for s, sx in (("_R", 1), ("_L", -1)):
+                    turn(n + s, (X, amt * math.sin(a - i * 0.7)))
+
+        def idle(t, a):
+            beat(2 * a, 18)
+            feelers(a, 6)
+
+        def walk(t, a):
+            beat(2 * a, 32)
+            feelers(a, 4)
+            for n in ("abd2", "abd3", "fan", "uro1", "uro2", "fork"):
+                turn(n, (X, 10 * math.sin(2 * a - 1.0)))
+        action("idle", 1.5, idle)
+        action("walk", 0.8, walk)
+    else:
+        legs = [b.name for b in arm.pose.bones if (b.name.startswith("knee") or b.name.startswith("leg")) and b.name[-2:] in ("_R", "_L")]
+
+        def idle(t, a):
+            feelers(a, 12)
+            for n in [b.name for b in arm.pose.bones if b.name.startswith(("abd", "elytra"))]:
+                turn(n, (X, 1.5 * math.sin(2 * a)))
+
+        def walk(t, a):
+            feelers(2 * a, 6)
+            for n in legs:
+                i = int("".join(ch for ch in n if ch.isdigit()) or 0)
+                s = n[-2:]
+                sx = 1 if s == "_R" else -1
                 group = (i % 2 == 0) == (s == "_R")       # tripod: 0R, 1L, 2R together
                 ph = a if group else a + math.pi
-                swing = 16 * math.sin(ph)                  # forward and back about the hip
-                lift = 8 * max(0.0, math.cos(ph))          # up while swinging forward
-                turn("knee%d%s" % (i, s), (Z, sx * swing), (Y, -sx * lift))
-        turn("Root", (Y, 2 * math.sin(2 * a)))
-
-    action("idle", 2.0, idle)
-    action("walk", 0.6, walk)
+                turn(n, (Z, sx * 16 * math.sin(ph)), (Y, -sx * 8 * max(0.0, math.cos(ph))))
+            turn("Root", (Y, 2 * math.sin(2 * a)))
+        action("idle", 2.0, idle)
+        action("walk", 0.6, walk)
     for tr in list(arm.animation_data.nla_tracks):
         tr.strips[0].action.use_fake_user = True
         tr.mute = True
