@@ -29,6 +29,8 @@ def skeleton(S):
     D = H * S["body"]["chest_depth_to_height"]["base"]      # chest depth at the withers
     HL = S["head"]["length"]["base"]
     k = H / 0.62                                            # everything below scales with height
+    SH = S.get("shape", {})                                 # other canids (23 Dec 2026): ears, snout, tail
+    ear = SH.get("ears", 1.0)
     sh_y, cr_y = L / 2, -L / 2                              # point of shoulder, rear of croup
     chest_z = H - D / 2                                     # centre of the rib cage
     P, R, E = {}, {}, []
@@ -57,14 +59,21 @@ def skeleton(S):
     pt("muzzle", (0, hy + sk * 1.5, H + 0.055 * k), (0.04 * k, 0.036 * k), "stop")
     pt("nose", (0, hy + sk * 2.0, H + 0.05 * k), (0.026 * k, 0.025 * k), "muzzle")
     # ears: high, close, erect
-    pt("ear_base", (0.056 * k, hy + sk * 0.35, H + 0.145 * k), (0.045 * k, 0.016 * k), "skull")
-    pt("ear_tip", (0.068 * k, hy + sk * 0.37, H + 0.245 * k), (0.009 * k, 0.006 * k), "ear_base")
+    pt("ear_base", (0.056 * k, hy + sk * 0.35, H + 0.145 * k), (0.045 * k * ear, 0.016 * k), "skull")
+    pt("ear_tip", (0.068 * k + 0.012 * k * (ear - 1), hy + sk * 0.37, H + (0.145 + 0.1 * ear) * k), (0.009 * k, 0.006 * k), "ear_base")
     # tail: round fox brush in a sickle over the back
-    pt("tail0", (0, cr_y - 0.03 * k, H + 0.0 * k), (0.045 * k, 0.045 * k), "croup")
-    pt("tail1", (0, cr_y - 0.10 * k, H + 0.08 * k), (0.065 * k, 0.065 * k), "tail0")
-    pt("tail2", (0, cr_y - 0.08 * k, H + 0.18 * k), (0.065 * k, 0.065 * k), "tail1")
-    pt("tail3", (0, cr_y + 0.01 * k, H + 0.22 * k), (0.05 * k, 0.05 * k), "tail2")
-    pt("tail4", (0, cr_y + 0.09 * k, H + 0.20 * k), (0.022 * k, 0.022 * k), "tail3")
+    if SH.get("tail") == "brush":            # a fox's brush, hanging back and down, thickest in the middle
+        pt("tail0", (0, cr_y - 0.03 * k, H - 0.06 * k), (0.045 * k, 0.045 * k), "croup")
+        pt("tail1", (0, cr_y - 0.11 * k, H - 0.12 * k), (0.07 * k, 0.07 * k), "tail0")
+        pt("tail2", (0, cr_y - 0.17 * k, H - 0.21 * k), (0.08 * k, 0.08 * k), "tail1")
+        pt("tail3", (0, cr_y - 0.21 * k, H - 0.30 * k), (0.065 * k, 0.065 * k), "tail2")
+        pt("tail4", (0, cr_y - 0.23 * k, H - 0.37 * k), (0.03 * k, 0.03 * k), "tail3")
+    else:
+        pt("tail0", (0, cr_y - 0.03 * k, H + 0.0 * k), (0.045 * k, 0.045 * k), "croup")
+        pt("tail1", (0, cr_y - 0.10 * k, H + 0.08 * k), (0.065 * k, 0.065 * k), "tail0")
+        pt("tail2", (0, cr_y - 0.08 * k, H + 0.18 * k), (0.065 * k, 0.065 * k), "tail1")
+        pt("tail3", (0, cr_y + 0.01 * k, H + 0.22 * k), (0.05 * k, 0.05 * k), "tail2")
+        pt("tail4", (0, cr_y + 0.09 * k, H + 0.20 * k), (0.022 * k, 0.022 * k), "tail3")
     # front leg: scapula and upper arm equal; elbow at the bottom of the chest
     fx = 0.068 * k
     pt("shoulder", (fx, sh_y - 0.02 * k, H - D * 0.45), (0.055 * k, 0.065 * k), "chest")
@@ -407,7 +416,8 @@ def build(S):
     sites = fur.card_sites([f for f in bm.faces if f.material_index == 0], P, k, H, D, random.Random(7))
     hb = bmesh.new()
     notail = fur.body_without_tail(bm, P, k, H)
-    straps = fur.harness(hb, BVHTree.FromBMesh(notail), P, k, H, D, 10)
+    # only sled dogs wear the harness (a fox does not; 23 Dec 2026)
+    straps = fur.harness(hb, BVHTree.FromBMesh(notail), P, k, H, D, 10) if S.get("sled_dog", True) else []
     notail.free()
     ub = bmesh.new()
     fb_ = bmesh.new()                        # the fur is its own part: the smooth models are the dog without it
@@ -418,7 +428,7 @@ def build(S):
     rnd = random.Random(11)
     clear = 0.024 * k                        # cards rooted this close to a strap lie under the harness
     for site in sites:
-        under = min((site[1] - q).length for q in straps) < clear
+        under = bool(straps) and min((site[1] - q).length for q in straps) < clear
         b_, uvl, rl, rnl = parts[1 if under else 0]
         fur.add_card(b_, uvl, rl, rnl, site, 9, rnd)
     ob = mirrored(S["id"] + "_blockout", me, bm)

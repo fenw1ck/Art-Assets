@@ -15,7 +15,7 @@ PX_PER_M = 600            # every orthographic view shares this scale
 CZ = 0.45                 # height of the orthographic cameras' centre (m)
 
 
-def setup(blend):
+def setup(blend, S=None):
     bpy.ops.wm.open_mainfile(filepath=blend)
     sc = bpy.context.scene
     sc.render.engine = "CYCLES"
@@ -35,6 +35,14 @@ def setup(blend):
         if m == "glint":
             b.inputs["Emission Color"].default_value = col
             b.inputs["Emission Strength"].default_value = 2.0
+    mock = (S or {}).get("mock_coat")      # a canid other than the husky: its own coat on the review views
+    if mock:
+        import coats
+        cm = coats.coat_material(dict(mock, id="mock"), (S["coat"]["colours"]), 1)
+        for o in bpy.data.objects:
+            for i, sl in enumerate(o.material_slots):
+                if sl.material and sl.material.name == "coat":
+                    sl.material = cm
     snow = bpy.data.materials.new("snow")
     snow.use_nodes = True
     snow.node_tree.nodes["Principled BSDF"].inputs["Base Color"].default_value = (0.85, 0.88, 0.92, 1)
@@ -77,7 +85,10 @@ def main():
     out = os.path.join(HERE, "..", "out", sid)
     vd = os.path.join(out, "views")
     os.makedirs(vd, exist_ok=True)
-    sc, cam = setup(os.path.abspath(os.path.join(out, "blockout.blend")))
+    sc, cam = setup(os.path.abspath(os.path.join(out, "blockout.blend")), S)
+    k = S["body"]["withers_height"]["base"] / 0.62      # every view scales with the animal (23 Dec 2026)
+    global CZ, PX_PER_M
+    CZ, PX_PER_M = 0.45 * k, 600 / k
     ortho = [("side", (6, 0.0, CZ), 840, 600), ("front", (0, 6, CZ), 360, 600), ("back", (0, -6, CZ), 360, 600)]
     for name, pos, w, h in ortho:
         cam.data.type = "ORTHO"
@@ -87,17 +98,17 @@ def main():
     # the sled camera: above and behind, looking down the course (proposed numbers)
     cam.data.type = "PERSP"
     cam.data.lens = 35
-    look(cam, (0.3, -1.9, 1.35), (0, 0.15, 0.4))
+    look(cam, Vector((0.3, -1.9, 1.35)) * k, Vector((0, 0.15, 0.4)) * k)
     render(sc, os.path.join(vd, "sled.png"), 600, 600)
     # the head close up: mouth closed and open (the jaw turns on its hinge, as the jaw bone will)
     jaw = [o for o in sc.objects if o.name.endswith("_jaw")][0]
-    head = Vector((0, 0.42, 0.68))
+    head = Vector((0, 0.42, 0.68)) * k
     cam.data.lens = 50
     for name, deg in (("head-closed", 0), ("head-open", -28)):
         jaw.rotation_euler = (math.radians(deg), 0, 0)
-        look(cam, head + Vector((0.55, 0.45, 0.08)), head)
+        look(cam, head + Vector((0.55, 0.45, 0.08)) * k, head)
         render(sc, os.path.join(vd, name + "-side.png"), 400, 400)
-        look(cam, head + Vector((0.12, 0.7, 0.0)), head)
+        look(cam, head + Vector((0.12, 0.7, 0.0)) * k, head)
         render(sc, os.path.join(vd, name + "-front.png"), 400, 400)
     jaw.rotation_euler = (0, 0, 0)
     heads = Image.new("RGB", (1630, 400), (255, 255, 255))
@@ -105,10 +116,14 @@ def main():
         heads.paste(Image.open(os.path.join(vd, n + ".png")).convert("RGB"), (i * 410, 0))
     heads.save(os.path.join(out, "head.png"))
     cam.data.lens = 35
+    if not S.get("sled_dog", True):        # only sled dogs get the team picture
+        teamless = True
+    else:
+        teamless = False
     # the team: 4 pairs on a gangline, wheel dogs nearest the sled (spacing proposed)
     dog = [o for o in sc.objects if o.name.endswith("_blockout")][0]
     team = []
-    for i in range(4):
+    for i in range(0 if teamless else 4):
         for side in (-1, 1):
             d = dog.copy()
             sc.collection.objects.link(d)
@@ -127,7 +142,8 @@ def main():
     sc.collection.objects.link(line)
     look(cam, (0.0, -4.6, 2.6), (0, 3.0, 0.2))
     cam.data.lens = 30
-    render(sc, os.path.join(vd, "team.png"), 900, 600)
+    if not teamless:
+        render(sc, os.path.join(vd, "team.png"), 900, 600)
 
     # sheet with the withers-height range from the schema drawn on the orthographic views
     lo, hi = S["body"]["withers_height"]["range"]
@@ -145,9 +161,10 @@ def main():
     sled = Image.open(os.path.join(vd, "sled.png")).convert("RGB")
     ImageDraw.Draw(sled).text((6, 6), "sled camera", fill=(20, 20, 20), font=font)
     panels.append(sled)
-    teamim = Image.open(os.path.join(vd, "team.png")).convert("RGB")
-    ImageDraw.Draw(teamim).text((6, 6), "sled camera, team of 8", fill=(20, 20, 20), font=font)
-    teamim.save(os.path.join(out, "team.png"))
+    if not teamless:
+        teamim = Image.open(os.path.join(vd, "team.png")).convert("RGB")
+        ImageDraw.Draw(teamim).text((6, 6), "sled camera, team of 8", fill=(20, 20, 20), font=font)
+        teamim.save(os.path.join(out, "team.png"))
     W = sum(p.width for p in panels) + 10 * (len(panels) - 1)
     sheet = Image.new("RGB", (W, 600), (255, 255, 255))
     x = 0

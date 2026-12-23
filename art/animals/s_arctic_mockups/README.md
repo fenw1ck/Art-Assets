@@ -17,5 +17,21 @@ Not rigged yet; nothing here is in the game.
 | Huemul | huemul | ungulate.py huemul --views (moose skeleton, no hump or bell, forked antlers) |
 | Magellanic woodpecker | ../birds/magellanic_woodpecker | engine/animals/bird.py (cling family) |
 
-Not mocked yet: Darwin's fox. The dog block-out (blockout.py) does not yet read a size from the subject file, so a
-fox made from it comes out husky-sized; it needs that change first. Fish, plants and the fungus have free assets.
+| Darwin's fox | darwins_fox | engine/animals/blockout.py darwins_fox (the dog block-out now reads "shape": ears, tail "brush"; "sled_dog": false drops the harness; views.py scales its cameras and shows "mock_coat") |
+
+Fish, plants and the fungus have free assets.
+
+## The owner's review (23 Dec 2026) and what changed
+
+- Mock-ups are shown beside a reference photo, two at a time, with labels large enough to read:
+  engine/animals/review_sheet.py (python3 engine/animals/review_sheet.py krill copepod --out engine/out/_review/1.png).
+  The photos come from Wikimedia Commons and stay out of the repo (engine/out/_refs, ignored); each sheet names its photo.
+- Krill: thin from above, so widened.
+- Copepod ("a bird with thin wings, a short red beak, a long tail, fewer legs"): rebuilt with a long front body,
+  a short tail, five pairs of swimming legs and antennae as long as the body.
+- Diatoms: drum-shaped cells on a central thread, not short diamonds (creature.py "solids").
+- Longhorn beetle: recoloured from its photo (green head and pronotum, bronze wing cases) and reshaped long and
+  parallel-sided. Rigged with the midge (creature.py --rig: idle, and walk in the tripod gait); see each rig/ folder.
+- Huemul: the front legs read short; the withers now stand a little above the rump (withers_rise). The owner
+  deferred to the data on its height.
+- Guanaco: neck shortened and more upright, smaller tail; rigged (idle, walk, graze) in guanaco/rig.
