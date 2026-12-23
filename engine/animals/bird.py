@@ -497,6 +497,8 @@ def rig_frames(S, arm, out, pose):
     camd.ortho_scale = max(0.9, span * 1.25)
     sc.render.resolution_x, sc.render.resolution_y = 360, 300
     zc = camd.ortho_scale * 300 / 360 / 2 - 0.02 if pose != "glide" else v(S, "body", "height")
+    if S.get("posture") == "cling":
+        zc += 0.35                                   # clinging 35 cm up its trunk
     files = []
     for tr in arm.animation_data.nla_tracks:
         act = tr.strips[0].action

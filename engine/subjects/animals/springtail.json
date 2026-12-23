@@ -197,5 +197,6 @@
   "r": 4e-05
  },
  "res": 0.006,
- "mesh_ratio": 0.12
+ "mesh_ratio": 0.12,
+ "anim": "insect"
 }

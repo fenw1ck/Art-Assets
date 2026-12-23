@@ -35,3 +35,17 @@ Fish, plants and the fungus have free assets.
 - Huemul: the front legs read short; the withers now stand a little above the rump (withers_rise). The owner
   deferred to the data on its height.
 - Guanaco: neck shortened and more upright, smaller tail; rigged (idle, walk, graze) in guanaco/rig.
+
+## Rigged and in the game (23 Dec 2026)
+
+The owner approved every mock-up and asked for them all rigged and put in the game. Each folder's rig/ has the
+rigged GLB and its animation check sheet:
+
+- huemul: ungulate.py --rig (idle, walk, graze).
+- darwins_fox: rig.py darwins_fox walk (the dog rig, now reading "mock_coat"; walk, trot, run, breathe and the
+  dog's other actions). Pass a gait name to render only that gait's sheets; the GLB has every action.
+- weddell_seal: creature.py --rig with "anim": "seal" (idle: lifts its head; walk: the galumph).
+- krill, copepod: "anim": "swim" (legs beating; the tail flicks).
+- springtail, longhorn_beetle, flightless_midge: the insect walk (tripod gait) and idle.
+- magellanic_woodpecker (../birds/magellanic_woodpecker/rig): bird.py --rig, cling family (idle, hop, peck).
+- diatom: no moving parts; the mock GLB is used as it is.
