@@ -329,6 +329,23 @@ def paint_skin(body, f, L, maps):
     samp[ok] = canvas[v[ok], u[ok]]
     a = samp[..., 3:4]
     col = col * (1 - a) + samp[..., :3] * a
+    # the lash line painted from the 3D eye itself, along the upper edge of the opening, corner to corner of the
+    # whole eye (owner, 26 Dec 2026: the drawn one, projected, only spanned the pupil); heavier in the middle and
+    # at the outer corner, a small flick out there if the design has lashes
+    lash = np.array([0.165, 0.10, 0.086], np.float32)
+    r_eye = L["eye_r"]
+    for sx_ in (-1.0, 1.0):
+        c_eye = np.array([sx_ * L["eye_x"], L["eye_y"], L["eye_z"]])
+        dd = np.linalg.norm(pos - c_eye, axis=-1) - r_eye      # the lid's margin is where the skin meets the ball
+        up = np.clip((pos[..., 2] - c_eye[2]) / r_eye, 0.0, 1.0)
+        outer = np.clip((pos[..., 0] - c_eye[0]) * sx_ / r_eye, 0.0, 1.0)
+        near = (nrm[..., 1] < 0.35) & (np.abs(pos[..., 0] - c_eye[0]) < r_eye * 1.4) & (np.abs(pos[..., 2] - c_eye[2]) < r_eye * 1.3)
+        band = near & (dd > -0.007) & (dd < 0.0016 + 0.0014 * up + 0.0008 * outer) & (pos[..., 2] > c_eye[2] - r_eye * 0.3)
+        if f.lashes:                                   # the flick past the outer corner, up and out
+            fx = (pos[..., 0] - c_eye[0]) * sx_ - r_eye * 0.95
+            fz = pos[..., 2] - (c_eye[2] - r_eye * 0.05)
+            band |= near & (fx > 0) & (fx < 0.006) & (np.abs(fz - fx * 0.7) < 0.0012)
+        col = np.where(band[..., None], lash, col)
     img = bpy.data.images.new(f.name + "_skin", TEX, TEX)
     img.pixels[:] = np.concatenate([col[::-1], np.ones((TEX, TEX, 1), np.float32)], -1).ravel()
     path = os.path.join(OUT, f.name.replace(" ", "_") + "_skin.png")
@@ -813,6 +830,38 @@ def sdf_object(name, fn, lo, hi, step, colour, rough=0.45, sheen=True):
     return ob
 
 
+def surface_samples(body, bv, keep, n=6):
+    """The body's surface sampled across its faces (its vertices are ~1 cm apart: a layer that follows them
+    closely came out in dots and streaks), for the faces whose middle passes keep(points)."""
+    tri = np.array([list(pl.vertices)[:3] for pl in body.data.polygons if len(pl.vertices) >= 3])
+    quads = [pl.vertices for pl in body.data.polygons if len(pl.vertices) == 4]
+    if quads:
+        tri = np.concatenate([tri, np.array([[q[0], q[2], q[3]] for q in quads])])
+    tri = tri[keep(bv[tri].mean(1))]
+    wts = np.array([(a, b, 1 - a - b) for a in np.linspace(0, 1, n) for b in np.linspace(0, 1, n) if a + b <= 1.0001])
+    return np.concatenate([bv, np.einsum("wk,tkd->twd", np.clip(wts, 0, 1), bv[tri]).reshape(-1, 3)])
+
+
+def scalp_zone(cc, rr):
+    """Where hair grows on the head (owner, 26 Dec 2026: "a map of where hair goes … zones that hair can go"),
+    as a distance outside the zone (negative inside), in head units scaled to metres:
+      - above the top of the ear, all round (the front hairline is cut separately);
+      - behind the ear, down to just under it, the line falling to the nape at the back;
+      - a sideburn in front of the ear that stops high, at the top of the ear (a beard brings its own on down).
+    Never in front of the ear below its top, never over the ear, never under the jaw."""
+    def out(p):
+        X = (p[..., 0] - cc[0]) / rr[0]
+        Y = (p[..., 1] - cc[1]) / rr[1]
+        Z = (p[..., 2] - cc[2]) / rr[2]
+        u = rr[2]
+        above = (0.03 - Z) * u
+        back_line = -0.5 - 0.45 * np.clip((Y - 0.4) / 0.6, 0.0, 1.0)       # just under the ear, to the nape
+        behind = np.maximum((0.4 - Y) * rr[1], (back_line - Z) * u)
+        burn = np.maximum.reduce([(0.75 - np.abs(X)) * rr[0], (np.abs(Y + 0.51) - 0.11) * rr[1], (-0.06 - Z) * u])
+        return np.minimum.reduce([above, behind, burn])
+    return out
+
+
 def hair(f, body, L, arm):
     """Hair as silhouette (owner, 17 Dec 2026): it meets or comes past the hairline unless bald, and is made
     of big locks that change the outline, the easiest way to tell people apart at a distance. Long bangs
@@ -821,6 +870,7 @@ def hair(f, body, L, arm):
     c, r = head_fit(body, L)
     cc = np.array(c)
     rr = np.array(r)
+    zone = scalp_zone(cc, rr)
     col = C.HAIR.get(f.hair_col, f.hair_col) if isinstance(f.hair_col, str) else f.hair_col
     style = f.hair
     if style == "bald":
@@ -875,16 +925,19 @@ def hair(f, body, L, arm):
         d = S.smax(d, -ear, 0.006) if short else d
         # the hairline: low enough to meet the forehead's top and come down at the temples
         front = (cc[1] - rr[1] * 0.30) - p[..., 1]
-        below = (cc[2] + rr[2] * (0.30 - 0.20 * (p[..., 0] / rr[0]) ** 2)) - p[..., 2]
+        # a rounded hairline, a little higher at the temples than the middle (it peaked up in the middle and left
+        # a bare notch on the forehead where no fringe covers it)
+        below = (cc[2] + rr[2] * (0.24 + 0.08 * (p[..., 0] / rr[0]) ** 2)) - p[..., 2]
         if style not in ("curly", "curly_short"):
             q = p - cc                    # big combed locks, fading out at the hairline (they made drips there)
             ang = np.arctan2(q[..., 0], q[..., 2] + rr[2] * 0.6)
             fade = np.clip((-below - 0.004) / 0.03, 0.0, 1.0)
             d = d + (0.002 if taper else 0.0035) * np.sin(ang * 14.0) * fade
-        if taper:                          # sideburns: a strip in front of the ear left down to the beard line
-            burn = np.maximum(rr[0] * 0.8 - np.abs(p[..., 0]), np.abs(p[..., 1] - (cc[1] - rr[1] * 0.52)) - rr[1] * 0.13)
-            front = np.where(burn < 0, -1.0, front)
-        return S.smax(d, np.minimum(front, below), 0.006)
+        # the sideburn strip in front of the ear is not cut by the forehead's hairline (the zone sets its length)
+        burn = np.maximum(rr[0] * 0.75 - np.abs(p[..., 0]), np.abs(p[..., 1] - (cc[1] - rr[1] * 0.51)) - rr[1] * 0.11)
+        front = np.where(burn < 0, -1.0, front)
+        d = S.smax(d, np.minimum(front, below), 0.006)
+        return S.smax(d, zone(p), 0.004)
     def fringe(p, side=1.0, reach=1.0, low=0.42):
         """Long bangs: from the part, across the forehead to the far ear (reach 1), or shorter."""
         d = np.full(p.shape[:-1], 1.0)
@@ -957,7 +1010,7 @@ def hair(f, body, L, arm):
                 q = cc + np.array([u[0] * (rr[0] + 0.014), u[1] * (rr[1] + 0.014), u[2] * (rr[2] + 0.014)])
                 q = q + np.array([0, 0, -0.06 if big and u[2] < 0 else 0.0])
                 d = S.smin(d, S.sphere(p, q, 0.027 if big else 0.018), 0.004)
-            return d
+            return S.smax(d, zone(p), 0.004)
         ext = np.array([0.09, 0.09, 0.14 if big else 0.07])
         parts.append(sdf_object("hair", fn, cc - rr - ext, cc + rr + 0.07, 0.0035, col, rough=0.6))
     elif style == "bun":
@@ -966,8 +1019,7 @@ def hair(f, body, L, arm):
         def fn(p):
             d = cap(p, 0.005)
             d = S.smin(d, S.sphere(p, cc + at, 0.05), 0.02)
-            for sd in (1, -1):                # loose locks framing the face, from the temples to the ear (not under the chin)
-                d = S.smin(d, lock(p, [P(sd * 0.7, -0.75, 0.45), P(sd * 0.98, -0.66, 0.08), P(sd * 1.0, -0.45, -0.12)], 0.016, 0.007), 0.01)
+            # (no loose locks down the face: they made a strip from mid-ear curling under the jaw, owner 26 Dec 2026)
             return d
         parts.append(sdf_object("hair", fn, cc - rr - np.array([0.07, 0.07, 0.12]), hi + np.array([0, 0.06, 0.1]), 0.004, col))
     elif style in ("pixie", "spiked"):
@@ -988,16 +1040,18 @@ def hair(f, body, L, arm):
             d = cap(p, 0.006)
             for t in tufts:
                 d = S.smin(d, lock(p, t, 0.03, 0.004 if style == "spiked" else 0.01), 0.01)
-            return d
+            return S.smax(d, zone(p), 0.004)
         parts.append(sdf_object("hair", fn, lo, hi + np.array([0, 0, 0.08]), 0.0035, col))
     elif style == "ponytail":
         def fn(p):
             d = cap(p, 0.009, taper=True)
-            tie = cc + np.array([0, rr[1] * 0.95, rr[2] * 0.45])     # high at the back of the crown
-            # the tail lies against the back of the head and neck, thinning to its tip (it stuck out like a hood)
-            pts = [tie, tie + np.array([0.0, 0.018, -0.05]), tie + np.array([0.004, 0.012, -0.13]), tie + np.array([0.006, -0.008, -0.21]),
-                   tie + np.array([0.004, -0.02, -0.28])]
-            d = S.smin(d, lock(p, pts, 0.026, 0.008), 0.015)
+            # a low ponytail: tied at the base of the skull, above the hairline and near it (owner, 26 Dec 2026:
+            # "the shape of a low ponytail and placement of a high ponytail"), hanging down the back of the neck
+            tie = cc + np.array([0, rr[1] * 0.93, -rr[2] * 0.32])
+            pts = [tie, tie + np.array([0.0, 0.022, -0.035]), tie + np.array([0.003, 0.02, -0.09]), tie + np.array([0.005, 0.012, -0.15]),
+                   tie + np.array([0.004, 0.006, -0.2])]
+            d = S.smin(d, lock(p, pts, 0.022, 0.008), 0.012)
+            d = S.smin(d, S.sphere(p, tie + np.array([0, 0.012, 0]), 0.02), 0.008)     # gathered at the tie
             return d
         parts.append(sdf_object("hair", fn, cc - np.array([rr[0] + 0.08, rr[1] + 0.09, 0.5]), hi + np.array([0, 0.14, 0.02]), 0.004, col))
     for o in parts:
@@ -1017,29 +1071,65 @@ def beard(f, body, L, arm):
     c, r = head_fit(body, L)
     cc, rr = np.array(c), np.array(r)
     bv = np.array([tuple(body.matrix_world @ v.co) for v in body.data.vertices])
-    face = bv[(bv[:, 2] > L["chin"] - 0.03) & (bv[:, 2] < L["nose"] - 0.005) & (bv[:, 1] < cc[1] + rr[1] * 0.2) & (np.abs(bv[:, 0]) < rr[0] * 1.02)]
+    def H(q):                          # head units: X across, Y back (+), Z up from the eyes
+        return (q[..., 0] - cc[0]) / rr[0], (q[..., 1] - cc[1]) / rr[1], (q[..., 2] - cc[2]) / rr[2]
+    top_z = L["nose"] - 0.016
+    bv = surface_samples(body, bv, lambda m: (m[:, 2] > L["chin"] - 0.08) & (m[:, 2] < L["eye_z"] + 0.02) & (np.abs(m[:, 0]) < rr[0] * 1.2))
+    X, Y, Z = H(bv)
+    # where a beard grows (owner, 26 Dec 2026: it went behind and below the ear and round the neck): the cheeks
+    # and jaw in front of the ear, under the jaw toward the front, and the sideburn joining the hair at the ear's top
+    cheeks = (bv[:, 2] < L["nose"] - 0.005) & (bv[:, 2] > L["chin"] - 0.012) & (Y < -0.38) & (np.abs(X) < 1.02)
+    under = (bv[:, 2] <= L["chin"] + 0.01) & (bv[:, 2] > L["chin"] - 0.055) & (Y < -0.2) & (np.abs(X) < 0.75)
+    burn = (np.abs(X) > 0.72) & (np.abs(Y + 0.51) < 0.12) & (Z < -0.04) & (bv[:, 2] >= top_z - 0.01)
+    face = bv[cheeks | under | burn]
     thick = 0.010 if style == "short" else 0.018
     near_nose = bv[(np.abs(bv[:, 2] - L["nose"]) < 0.01) & (np.abs(bv[:, 0]) < 0.01)]
     tip_y = near_nose[:, 1].min() if len(near_nose) else L["eye_y"] - 0.03
+    near_chin = bv[(np.abs(bv[:, 2] - L["chin"]) < 0.012) & (np.abs(bv[:, 0]) < 0.012)]
+    chin_y = near_chin[:, 1].min() if len(near_chin) else tip_y + 0.03
+    chin = np.array([0.0, chin_y, L["chin"]])
     from scipy.spatial import cKDTree
     tree = cKDTree(face)
-    top_z = L["nose"] - 0.016
+    def zone_out(p):
+        x, y, z = H(p)
+        u = rr[2]
+        c1 = np.maximum.reduce([(y + 0.36) * rr[1], (np.abs(x) - 1.05) * rr[0], p[..., 2] - top_z])
+        c2 = np.maximum.reduce([(y + 0.18) * rr[1], (np.abs(x) - 0.8) * rr[0], p[..., 2] - (L["chin"] + 0.02)])
+        c3 = np.maximum.reduce([(0.7 - np.abs(x)) * rr[0], (np.abs(y + 0.51) - 0.13) * rr[1], (z + 0.03) * u])
+        return np.minimum.reduce([c1, c2, c3])
     def fn(p):
         d, _ = tree.query(p.reshape(-1, 3))
+        x, y, z = H(p)
         # thin at its top edge (across the cheeks under the nose), thickening gradually to the jaw (owner,
-        # 26 Dec 2026: the line under the nose was bulky): a quarter of its depth at the top, all of it 4 cm down
+        # 26 Dec 2026), and thinner toward the ears than at the chin: a beard sits forward
         t = np.clip((top_z - p[..., 2]) / 0.04, 0.0, 1.0)
-        d = d.reshape(p.shape[:-1]) - thick * (0.3 + 0.7 * t ** 1.2)
+        fwd = np.clip((-0.4 - y) / 0.7, 0.0, 1.0)
+        d = d.reshape(p.shape[:-1]) - np.maximum(thick * (0.3 + 0.7 * t ** 1.2) * (0.4 + 0.6 * fwd), 0.006)
+        # gravity: the hair under the chin hangs down and forward, longer for a full beard
+        # (broad, filling the space under the jaw, not a point)
+        if style == "short":
+            hang = S.ellipsoid(p, chin + np.array([0, 0.012, -0.004]), np.array([0.04, 0.02, 0.02]))
+        else:
+            hang = S.smin(S.ellipsoid(p, chin + np.array([0, 0.016, -0.014]), np.array([0.05, 0.03, 0.03])),
+                          S.ellipsoid(p, chin + np.array([0, 0.008, -0.04]), np.array([0.038, 0.024, 0.03])), 0.012)
+        d = S.smin(d, hang, 0.012)
+        d = S.smax(d, zone_out(p), 0.004)
         # leave the lips and above the moustache clear
         mouth = S.ellipsoid(p, np.array([0.0, L["eye_y"] - 0.03, L["mouth"] - 0.002]), np.array([0.024, 0.05, 0.006]))
         d = S.smax(d, -mouth, 0.003)
-        d = S.smax(d, p[..., 2] - (L["nose"] - 0.016), 0.004)           # nothing above the moustache
+        burn_band = (np.abs(x) > 0.7) & (np.abs(y + 0.51) < 0.13)
+        d = np.where(burn_band, d, S.smax(d, p[..., 2] - top_z, 0.004))   # nothing above the moustache but the sideburns
         must = S.ellipsoid(p, np.array([0.0, tip_y + 0.024, L["nose"] - 0.022]), np.array([0.03, 0.010, 0.007]))
         return S.smin(d, must, 0.006)
+    def lock(p, pts, r0, r1, k=0.008):
+        d = np.full(p.shape[:-1], 1.0)
+        n = len(pts) - 1
+        for i in range(n):
+            d = S.smin(d, S.cone(p, pts[i], pts[i + 1], r0 + (r1 - r0) * i / n, r0 + (r1 - r0) * (i + 1) / n), k)
+        return d
     lo = face.min(0) - 0.05
     hi = face.max(0) + 0.05
-    if style != "short":
-        lo[2] -= 0.05
+    lo[2] -= 0.04 if style == "short" else 0.08
     o = sdf_object("beard", fn, lo, hi, 0.003, col, rough=0.7, sheen=False)
     to_bone(o, arm, "Head")
     return [o]

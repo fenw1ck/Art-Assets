@@ -619,8 +619,9 @@ def draw_head(ctx, P, f, x0, y0, H, paint=False, T=None):
             P.fill(lambda c, ix=ix, iy=iy: c.arc(*T((ix + 0.02, iy + 0.022)), 0.009 * H, 0, math.tau), "#ffffff", 0.85)
         # lash line: heavy on the upper lid, flicked out at the corner for lashes
         lw = 0.03 if not m else 0.024
-        P.stroke(lambda c, top=top: smooth(c, top, closed=False, t=0.22), "#2a1a16", lw)
-        if f.lashes:
+        if not paint:                    # (a 3D face paints its lash line from the eye itself: cast3d.paint_skin)
+            P.stroke(lambda c, top=top: smooth(c, top, closed=False, t=0.22), "#2a1a16", lw)
+        if f.lashes and not paint:
             tx, ty = top[3]
             P.stroke(lambda c, tx=tx, ty=ty: (c.move_to(tx, ty), c.line_to(tx + s * 0.045 * H, ty - 0.035 * H)), "#2a1a16", 0.02)
             P.stroke(lambda c, tx=tx, ty=ty: (c.move_to(tx - s * 0.02 * H, ty - 0.02 * H), c.line_to(tx + s * 0.02 * H, ty - 0.055 * H)), "#2a1a16", 0.016)

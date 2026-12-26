@@ -33,15 +33,18 @@ PX = 1024
 BODIES = ["f_thin", "f_medium", "f_large", "m_thin", "m_medium", "m_large"]
 
 
-def uv_mask(ob, px=PX):
-    """Where a mesh's faces lie in the body's texture (garment shells keep the body's UVs)."""
+def uv_mask(ob, px=PX, grow=True):
+    """Where a mesh's faces lie in the body's texture (garment shells keep the body's UVs). grow: a margin
+    round each piece for filtering (the caller keeps it out of other pieces of the body)."""
     im = Image.new("L", (px, px), 0)
     d = ImageDraw.Draw(im)
     uv = ob.data.uv_layers[0].data
     for poly in ob.data.polygons:
         pts = [(uv[li].uv[0] * px, (1.0 - uv[li].uv[1]) * px) for li in poly.loop_indices]
         d.polygon(pts, fill=255)
-    return np.asarray(im.filter(ImageFilter.MaxFilter(3)), np.float32) / 255.0
+    if grow:
+        im = im.filter(ImageFilter.MaxFilter(3))
+    return np.asarray(im, np.float32) / 255.0
 
 
 def image_of(ob, px=PX):
@@ -88,6 +91,28 @@ def vine_path(bv, side):
     for t in np.linspace(0, 1, 25)[1:]:
         x, z = sx + (hip_x - sx) * t, zc + (hip_z - zc) * t
         pts.append((x, surf(x, z, 1), z))
+    # round the side at the waist, back to where it started: a loop over the shoulder (owner, 26 Dec 2026:
+    # "the vines should join on the sides at the waist … two loops of vine, one crossing each shoulder")
+    wr = bv[np.abs(bv[:, 2] - hip_z) < 0.01]
+    wc = np.array([np.median(wr[:, 0]) * 0.0, (wr[:, 1].min() + wr[:, 1].max()) / 2])
+    def rim(a):
+        dv = np.array([math.cos(a), math.sin(a)])
+        return (wr[:, :2] - wc) @ dv
+    a_back = math.atan2(pts[-1][1] - wc[1], pts[-1][0] - wc[0])
+    a_front = math.atan2(pts[0][1] - wc[1], pts[0][0] - wc[0])
+    a_side = math.atan2(0.0, -side)
+    # go the way round that passes the outer side
+    def unwrap(a, ref):
+        while a - ref > math.pi:
+            a -= 2 * math.pi
+        while a - ref < -math.pi:
+            a += 2 * math.pi
+        return a
+    a_b, a_f = unwrap(a_back, a_side), unwrap(a_front, a_side)
+    for a in np.linspace(a_b, a_f, 22)[1:-1]:
+        r = rim(a).max()
+        pts.append((wc[0] + math.cos(a) * r, wc[1] + math.sin(a) * r, hip_z))
+    pts.append(pts[0])
     p = np.array(pts)
     for _ in range(3):                                              # smooth the corners
         p[1:-1] = p[:-2] * 0.25 + p[1:-1] * 0.5 + p[2:] * 0.25
@@ -162,13 +187,19 @@ def main():
         obs = {o.name: o for o in bpy.data.objects if o.type == "MESH"}
         body = obs["body"]
         valid = uv_mask(body) > 0.5
+        body_raw = uv_mask(body, grow=False)
         maps = K.bake_maps(body)
         pos = maps["Position"]
         for town in ("goodroad", "crystal"):
             top, trousers = obs["outfit_%s_top" % town], obs["outfit_%s_trousers" % town]
             shaft = obs["outfit_%s_boot_shaft_l" % town]
             boot_top = max((shaft.matrix_world @ v.co).z for v in shaft.data.vertices) - 0.01
-            m_top, m_tr = uv_mask(top), uv_mask(trousers)
+            # each garment exactly where its faces are; its filtering margin only into empty texture, never into
+            # a neighbouring piece of the body (the sweater bled into the hands and face, owner 26 Dec 2026)
+            def own(ob):
+                raw, grown = uv_mask(ob, grow=False), uv_mask(ob)
+                return np.maximum(raw, grown * (1.0 - body_raw))
+            m_top, m_tr = own(top), own(trousers)
             m_boot = ((pos[..., 2] < boot_top) & valid).astype(np.float32)
             m_tr = np.clip(m_tr - m_boot - m_top, 0, 1)
             m_boot = np.clip(m_boot - m_top, 0, 1)
