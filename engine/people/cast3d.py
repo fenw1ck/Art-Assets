@@ -942,6 +942,12 @@ def hair(f, body, L, arm):
             el = rng.uniform(-0.55 if big else 0.05, 1.45)
             if abs(az) < 0.95 and el < 0.42:                  # the face clear; the curls come down to the hairline
                 continue
+            # hair stops under and just behind the ear (owner, 26 Dec 2026: curls ran under the chin): in front
+            # of the ear no lower than the ear's top, at the ear no lower than just under it
+            if abs(az) < 1.45 and el < 0.05:
+                continue
+            if abs(az) < 1.9 and el < -0.22:
+                continue
             if not big and abs(az) > 1.2 and el < 0.3:
                 continue
             pts.append(np.array([math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el)]))
@@ -960,8 +966,8 @@ def hair(f, body, L, arm):
         def fn(p):
             d = cap(p, 0.005)
             d = S.smin(d, S.sphere(p, cc + at, 0.05), 0.02)
-            for sd in (1, -1):                # loose locks framing the face, from the temples to the jaw
-                d = S.smin(d, lock(p, [P(sd * 0.7, -0.75, 0.45), P(sd * 0.98, -0.72, 0.05), P(sd * 0.92, -0.62, -0.35)], 0.016, 0.007), 0.01)
+            for sd in (1, -1):                # loose locks framing the face, from the temples to the ear (not under the chin)
+                d = S.smin(d, lock(p, [P(sd * 0.7, -0.75, 0.45), P(sd * 0.98, -0.66, 0.08), P(sd * 1.0, -0.45, -0.12)], 0.016, 0.007), 0.01)
             return d
         parts.append(sdf_object("hair", fn, cc - rr - np.array([0.07, 0.07, 0.12]), hi + np.array([0, 0.06, 0.1]), 0.004, col))
     elif style in ("pixie", "spiked"):
@@ -1017,14 +1023,18 @@ def beard(f, body, L, arm):
     tip_y = near_nose[:, 1].min() if len(near_nose) else L["eye_y"] - 0.03
     from scipy.spatial import cKDTree
     tree = cKDTree(face)
+    top_z = L["nose"] - 0.016
     def fn(p):
         d, _ = tree.query(p.reshape(-1, 3))
-        d = d.reshape(p.shape[:-1]) - thick
+        # thin at its top edge (across the cheeks under the nose), thickening gradually to the jaw (owner,
+        # 26 Dec 2026: the line under the nose was bulky): a quarter of its depth at the top, all of it 4 cm down
+        t = np.clip((top_z - p[..., 2]) / 0.04, 0.0, 1.0)
+        d = d.reshape(p.shape[:-1]) - thick * (0.3 + 0.7 * t ** 1.2)
         # leave the lips and above the moustache clear
         mouth = S.ellipsoid(p, np.array([0.0, L["eye_y"] - 0.03, L["mouth"] - 0.002]), np.array([0.024, 0.05, 0.006]))
         d = S.smax(d, -mouth, 0.003)
         d = S.smax(d, p[..., 2] - (L["nose"] - 0.016), 0.004)           # nothing above the moustache
-        must = S.ellipsoid(p, np.array([0.0, tip_y + 0.022, L["nose"] - 0.022]), np.array([0.034, 0.014, 0.009]))
+        must = S.ellipsoid(p, np.array([0.0, tip_y + 0.024, L["nose"] - 0.022]), np.array([0.03, 0.010, 0.007]))
         return S.smin(d, must, 0.006)
     lo = face.min(0) - 0.05
     hi = face.max(0) + 0.05
