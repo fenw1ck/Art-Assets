@@ -124,6 +124,64 @@ def vine_path(bv, side):
     return dense, ss
 
 
+def seams(pos, on):
+    """The sweater's shoulder lines (owner, 26 Dec 2026: "have them cross and make a downward facing teardrop
+    off the shoulder"): from the neck in front, over the top of the shoulder where the two strands cross, round
+    a teardrop that hangs down the outside of the upper arm (along the arm in this T-pose), back to the
+    crossing and on to the neck at the back. Returns the texels on the lines."""
+    P = pos[on]
+    out = np.zeros(pos.shape[:2], bool)
+    if len(P) < 100:
+        return out
+    def front_back(x, z, d):
+        for w in (0.006, 0.012, 0.025):
+            m = (np.abs(P[:, 0] - x) < w) & (np.abs(P[:, 2] - z) < w)
+            if m.any():
+                return P[m, 1].min() if d < 0 else P[m, 1].max()
+        return 0.0
+    neck = P[(P[:, 2] > 1.46) & (np.abs(P[:, 1] - np.median(P[:, 1])) < 0.04)]
+    nx = np.abs(neck[:, 0]).max() if len(neck) else 0.06
+    nz = (neck[:, 2].min() if len(neck) else 1.46) + 0.004
+    for side in (1.0, -1.0):
+        x_tip = side * (min(nx, 0.08) + 0.085)
+        sec = P[np.abs(P[:, 0] - x_tip) < 0.006]
+        if len(sec) < 4:
+            continue
+        def ring_pt(x, th):
+            s_ = P[np.abs(P[:, 0] - x) < 0.006]
+            if len(s_) < 4:
+                return None
+            yc, zc = (s_[:, 1].min() + s_[:, 1].max()) / 2, np.median(s_[:, 2])
+            dv = np.array([math.sin(th), math.cos(th)])                  # th 0 = the top (+z), + toward the back (+y)
+            r_ = ((s_[:, 1:3] - [yc, zc]) @ dv).max()
+            return (x, yc + dv[0] * r_, zc + dv[1] * r_)
+        pts = []
+        tip = ring_pt(x_tip, 0.0)
+        if tip is None:
+            continue
+        for t in np.linspace(0, 1, 12, endpoint=False):              # the neck in front to the crossing
+            x = side * (nx + 0.012) + (x_tip - side * (nx + 0.012)) * t
+            z = nz + (tip[2] - nz) * t
+            pts.append((x, front_back(x, z, -1), z))
+        L, W = 0.12, 1.05
+        for ph in np.linspace(0, 2 * math.pi, 48):                    # the teardrop: back side out, front side in
+            q = ring_pt(x_tip + side * L * math.sin(ph / 2), W * math.sin(ph))
+            if q is not None:
+                pts.append(q)
+        for t in np.linspace(0, 1, 12)[1:]:                           # the crossing to the neck at the back
+            x = x_tip + (side * (nx + 0.012) - x_tip) * t
+            z = tip[2] + (nz - tip[2]) * t
+            pts.append((x, front_back(x, z, 1), z))
+        p = np.array(pts)
+        seg = np.linalg.norm(np.diff(p, axis=0), axis=1)
+        sl = np.concatenate([[0], np.cumsum(seg)])
+        ss = np.arange(0, sl[-1], 0.0015)
+        dense = np.stack([np.interp(ss, sl, p[:, k]) for k in range(3)], 1)
+        d, _ = cKDTree(dense).query(pos.reshape(-1, 3), distance_upper_bound=0.01)
+        out |= (d.reshape(pos.shape[:2]) < 0.0022)
+    return out
+
+
 def vines(body, pos, nrm, valid):
     """Acorn's vine straps painted on: a twisted green stem with leaves either side."""
     # the surface as the texture's own samples (dense; the mesh's vertices left gaps the path dipped into)
@@ -205,6 +263,19 @@ def main():
             m_boot = np.clip(m_boot - m_top, 0, 1)
             tex = image_of(top)
             detail = tex.mean(-1) if tex is not None else np.full((PX, PX), 0.64, np.float32)
+            tv = np.array([tuple(top.matrix_world @ v.co) for v in top.data.vertices])
+            if town == "goodroad":
+                # the design's shoulder lines stopped where its projection did: take them out, draw them in 3D
+                seam_old = (detail < 0.5) & (pos[..., 2] > 1.28) & (np.abs(pos[..., 0]) < 0.36)
+                detail = np.where(seam_old, 0.64, detail)
+                detail = np.where(seams(pos, m_top > 0.5) & (m_top > 0.5), 0.36, detail)
+            # a level collar (its edge was jagged): the shirt stops at one height round the neck, softly
+            neck = tv[(np.abs(tv[:, 0]) < 0.06)]
+            if len(neck):
+                collar = neck[:, 2].max() - 0.004
+                fade = np.clip((collar - pos[..., 2]) / 0.002, 0.0, 1.0)
+                near_neck = (np.abs(pos[..., 0]) < 0.12) & (pos[..., 2] > collar - 0.06)
+                m_top = np.where(near_neck, m_top * fade, m_top)
             # the boots' own detail in the same channel: a dark sole, a welt line and a cuff (laces read as fishnet)
             nrm = maps["Normal"]
             bd = np.full((PX, PX), 0.64, np.float32)
