@@ -1,0 +1,193 @@
+"""Clothes painted on the body (owner, 26 Dec 2026: "body wrap can have a base layer that is the main colours
+for pants or shirt, then the upper layer can be vines or sweater details … so that we never have the blocky
+from a side view issue … the boots would just be coloured onto the feet").
+
+For each kit body (engine/people/kit.py's body_<sex>_<build>.glb) and each town outfit, a mask in the body's
+own texture layout:
+
+    mask_<body>_<outfit>.png   R = shirt, G = trousers, B = boots, A = the detail on them (grey 0.64 = plain): the shirt's knit or trim, the boots' sole and cuff
+
+so the game paints the body itself in layers (skin, then each garment in its person's colour, then the
+detail) and hides the garment shells. Things that change the outline (hair, hats, coat hems, the kuspuk's
+skirt) stay as shapes. And the upper layers that some towns add:
+
+    vines_<body>.png           Acorn's vine straps, hip to opposite shoulder, front and back (RGBA)
+
+    python3.11 engine/people/paint_layers.py [f_thin ...]     # engine/out/kit/
+"""
+import math
+import os
+import sys
+
+import bpy
+import numpy as np
+from PIL import Image, ImageDraw, ImageFilter
+from scipy.spatial import cKDTree
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+sys.path.insert(0, HERE)
+import cast3d as K  # noqa: E402
+
+OUT = os.path.join(HERE, "..", "out", "kit")
+PX = 1024
+BODIES = ["f_thin", "f_medium", "f_large", "m_thin", "m_medium", "m_large"]
+
+
+def uv_mask(ob, px=PX):
+    """Where a mesh's faces lie in the body's texture (garment shells keep the body's UVs)."""
+    im = Image.new("L", (px, px), 0)
+    d = ImageDraw.Draw(im)
+    uv = ob.data.uv_layers[0].data
+    for poly in ob.data.polygons:
+        pts = [(uv[li].uv[0] * px, (1.0 - uv[li].uv[1]) * px) for li in poly.loop_indices]
+        d.polygon(pts, fill=255)
+    return np.asarray(im.filter(ImageFilter.MaxFilter(3)), np.float32) / 255.0
+
+
+def image_of(ob, px=PX):
+    for m in ob.data.materials:
+        for n in m.node_tree.nodes:
+            if n.type == "TEX_IMAGE" and n.image:
+                img = n.image
+                a = np.array(img.pixels[:], np.float32).reshape(img.size[1], img.size[0], 4)[::-1, :, :3]
+                return np.asarray(Image.fromarray((a * 255).astype(np.uint8)).resize((px, px), Image.BILINEAR), np.float32) / 255
+    return None
+
+
+def vine_path(bv, side):
+    """Hip (the other side), up the front, over the shoulder beside the neck, down the back to the same hip,
+    on the body's surface (Blender: x across, -y front, z up)."""
+    def surf(x, z, d):
+        for w in (0.006, 0.012, 0.025, 0.05):
+            m = (np.abs(bv[:, 0] - x) < w) & (np.abs(bv[:, 2] - z) < w)
+            if m.any():
+                return bv[m, 1].min() if d < 0 else bv[m, 1].max()
+        return -0.1 * d
+    neck = bv[(bv[:, 2] > 1.48) & (bv[:, 2] < 1.53) & (np.abs(bv[:, 1] - np.median(bv[(bv[:, 2] > 1.48) & (bv[:, 2] < 1.53), 1])) < 0.03)]
+    nx = np.abs(neck[:, 0]).max() if len(neck) else 0.06
+    sx = min(max(nx + 0.035, 0.09), 0.14) * side
+    col = bv[(np.abs(bv[:, 0] - sx) < 0.006) & (bv[:, 2] < 1.58)]      # the shoulder, below the head and ears
+    top = col[:, 2].max()
+    zc = top - 0.07
+    ring = col[np.abs(col[:, 2] - zc) < 0.03]
+    if len(ring) < 2:
+        ring = col[col[:, 2] > zc - 0.06]
+    yc = (ring[:, 1].min() + ring[:, 1].max()) / 2
+    hip_x, hip_z = -0.15 * side, 0.98
+    pts = []
+    for t in np.linspace(0, 1, 24, endpoint=False):
+        x, z = hip_x + (sx - hip_x) * t, hip_z + (zc - hip_z) * t
+        pts.append((x, surf(x, z, -1), z))
+    for a in np.linspace(0, math.pi, 25):
+        d = np.array([-math.cos(a), math.sin(a)])                   # (y, z) from the shoulder's centre
+        v = np.stack([col[:, 1] - yc, col[:, 2] - zc], 1)
+        ln = np.linalg.norm(v, axis=1)
+        ok = (ln > 1e-4) & ((v / np.maximum(ln[:, None], 1e-6)) @ d > 0.97)
+        r = ln[ok].max() if ok.any() else 0.07
+        pts.append((sx, yc + d[0] * r, zc + d[1] * r))
+    for t in np.linspace(0, 1, 25)[1:]:
+        x, z = sx + (hip_x - sx) * t, zc + (hip_z - zc) * t
+        pts.append((x, surf(x, z, 1), z))
+    p = np.array(pts)
+    for _ in range(3):                                              # smooth the corners
+        p[1:-1] = p[:-2] * 0.25 + p[1:-1] * 0.5 + p[2:] * 0.25
+    # densely: a point every 2 mm, with its distance along the strap
+    seg = np.linalg.norm(np.diff(p, axis=0), axis=1)
+    s = np.concatenate([[0], np.cumsum(seg)])
+    ss = np.arange(0, s[-1], 0.002)
+    dense = np.stack([np.interp(ss, s, p[:, k]) for k in range(3)], 1)
+    return dense, ss
+
+
+def vines(body, pos, nrm, valid):
+    """Acorn's vine straps painted on: a twisted green stem with leaves either side."""
+    # the surface as the texture's own samples (dense; the mesh's vertices left gaps the path dipped into)
+    bv = pos[valid & (np.abs(pos[..., 0]) < 0.3) & (pos[..., 2] > 0.85) & (pos[..., 2] < 1.7)]
+    rgba = np.zeros((PX, PX, 4), np.float32)
+    stem, light, leaf = np.array([0.20, 0.36, 0.13]), np.array([0.33, 0.52, 0.2]), np.array([0.36, 0.6, 0.24])
+    P = pos.reshape(-1, 3)
+    N = nrm.reshape(-1, 3)
+    out = rgba.reshape(-1, 4)
+    ok = valid.reshape(-1)
+    for side in (1.0, -1.0):
+        dense, ss = vine_path(bv, side)
+        tree = cKDTree(dense)
+        dist, idx = tree.query(P, distance_upper_bound=0.04)
+        hit = np.isfinite(dist) & ok
+        i = idx[hit]
+        along = ss[i]
+        off0 = P[hit] - dense[i]
+        # the path's points are the body's vertices, so it cuts chords under a curved chest: measure across the
+        # surface only, ignoring how far the path sits under or over it
+        h = (off0 * N[hit]).sum(1)
+        d = np.sqrt(np.maximum((off0 ** 2).sum(1) - h ** 2, 0.0))
+        d = np.where(np.abs(h) < 0.02, d, 1.0)
+        twist = 0.5 + 0.5 * np.sin(along * 260.0)                   # a twisted stem, light and dark in turn
+        r = 0.011
+        on = d < r
+        c = stem[None] * (1 - twist[:, None] * 0.5) + light[None] * twist[:, None] * 0.5
+        c = c * (1.0 - 0.35 * (d / r)[:, None] ** 2)                # rounder: darker at its edges
+        # leaves: every 4.5 cm, alternating sides, an almond shape off the stem
+        k = np.round(along / 0.045)
+        ctr = k * 0.045
+        sgn = np.where(k % 2 == 0, 1.0, -1.0)
+        tang = np.gradient(dense, axis=0)[i]
+        tang /= np.maximum(np.linalg.norm(tang, axis=1, keepdims=True), 1e-9)
+        off = off0 - N[hit] * h[:, None]
+        sidev = np.cross(tang, N[hit])                               # across the strap, on the surface
+        sidev /= np.maximum(np.linalg.norm(sidev, axis=1, keepdims=True), 1e-9)
+        lat = ((off * sidev).sum(1) * sgn - (r + 0.0045)) / 0.0055   # across the leaf, -1..1
+        lt = (along - ctr) / 0.013
+        flat = np.abs(h) < 0.02                                      # on the surface by the stem, not across a gap
+        inleaf = flat & (d < 0.026) & (np.abs(lt) < 1) & (np.abs(lat) < (1 - lt ** 2) * (0.6 + 0.4 * (1 - np.abs(lt))))
+        vein = inleaf & (np.abs(lat) < 0.16)
+        lc = np.where(vein[:, None], stem[None] * 1.2, leaf[None] * (0.8 + 0.2 * (1 - np.abs(lat[:, None]))))
+        paint = on | inleaf
+        col = np.where(on[:, None], c, lc)
+        rows = np.nonzero(hit)[0][paint]
+        out[rows, :3] = col[paint]
+        out[rows, 3] = 1.0
+    return rgba
+
+
+def main():
+    only = [a for a in sys.argv[sys.argv.index("--") + 1:]] if "--" in sys.argv else []
+    K.TEX = PX
+    K.OUT = OUT
+    for key in BODIES:
+        if only and key not in only:
+            continue
+        bpy.ops.wm.read_factory_settings(use_empty=True)
+        bpy.ops.import_scene.gltf(filepath=os.path.join(OUT, "body_%s.glb" % key))
+        obs = {o.name: o for o in bpy.data.objects if o.type == "MESH"}
+        body = obs["body"]
+        valid = uv_mask(body) > 0.5
+        maps = K.bake_maps(body)
+        pos = maps["Position"]
+        for town in ("goodroad", "crystal"):
+            top, trousers = obs["outfit_%s_top" % town], obs["outfit_%s_trousers" % town]
+            shaft = obs["outfit_%s_boot_shaft_l" % town]
+            boot_top = max((shaft.matrix_world @ v.co).z for v in shaft.data.vertices) - 0.01
+            m_top, m_tr = uv_mask(top), uv_mask(trousers)
+            m_boot = ((pos[..., 2] < boot_top) & valid).astype(np.float32)
+            m_tr = np.clip(m_tr - m_boot - m_top, 0, 1)
+            m_boot = np.clip(m_boot - m_top, 0, 1)
+            tex = image_of(top)
+            detail = tex.mean(-1) if tex is not None else np.full((PX, PX), 0.64, np.float32)
+            # the boots' own detail in the same channel: a dark sole, a welt line and a cuff (laces read as fishnet)
+            nrm = maps["Normal"]
+            bd = np.full((PX, PX), 0.64, np.float32)
+            z = pos[..., 2]
+            bd = np.where(np.abs(z - boot_top) < 0.008, 0.5, bd)
+            bd = np.where(z < 0.032, 0.45, bd)
+            bd = np.where(z < 0.024, 0.28, bd)
+            detail = np.where(m_boot > 0.5, bd, detail)
+            detail = np.where(m_tr > 0.5, 0.64, detail)
+            rgba = np.stack([m_top, m_tr, m_boot, detail], -1)
+            Image.fromarray((np.clip(rgba, 0, 1) * 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, "mask_%s_%s.png" % (key, town)))
+        Image.fromarray((np.clip(vines(body, pos, maps["Normal"], valid), 0, 1) * 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, "vines_%s.png" % key))
+        print("layers", key)
+
+
+if __name__ == "__main__":
+    main()

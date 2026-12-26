@@ -838,15 +838,40 @@ def hair(f, body, L, arm):
     short = style in ("pixie", "bun", "curly_short", "ponytail", "spiked")
     from scipy.spatial import cKDTree
     bv = np.array([tuple(body.matrix_world @ v.co) for v in body.data.vertices])
-    sk = bv[(bv[:, 2] > cc[2] + rr[2] * 0.15) & (bv[:, 1] > cc[1] - rr[1] * 0.95)]
+    # the skull's surface, sampled across its faces too (its vertices alone are ~1 cm apart: a layer that
+    # follows them closely came out in streaks)
+    tri = np.array([list(pl.vertices)[:3] for pl in body.data.polygons if len(pl.vertices) >= 3])
+    quads = [pl.vertices for pl in body.data.polygons if len(pl.vertices) == 4]
+    if quads:
+        tri = np.concatenate([tri, np.array([[q[0], q[2], q[3]] for q in quads])])
+    wts = np.array([(a, b, 1 - a - b) for a in np.linspace(0, 1, 6) for b in np.linspace(0, 1, 6) if a + b <= 1.0001])
+    near = bv[tri].mean(1)
+    tri = tri[(near[:, 2] > cc[2] - rr[2] * 0.6) & (np.abs(near[:, 0]) < rr[0] * 1.6)]
+    samp = np.einsum("wk,tkd->twd", np.clip(wts, 0, 1), bv[tri]).reshape(-1, 3)
+    bv_head = np.concatenate([bv, samp])
+    if style == "ponytail":                   # the tapered cap also covers the back of the head to the nape
+        sk = bv_head[((bv_head[:, 2] > cc[2] + rr[2] * 0.15) & (bv_head[:, 1] > cc[1] - rr[1] * 0.95))
+                     | ((bv_head[:, 2] > cc[2] - rr[2] * 0.75) & (bv_head[:, 1] > cc[1] + rr[1] * 0.1))
+                     | ((bv_head[:, 2] > cc[2] - rr[2] * 0.5) & (np.abs(bv_head[:, 0]) > rr[0] * 0.7)
+                        & (bv_head[:, 1] > cc[1] - rr[1] * 0.75))]
+    else:
+        sk = bv_head[(bv_head[:, 2] > cc[2] + rr[2] * 0.15) & (bv_head[:, 1] > cc[1] - rr[1] * 0.95)]
     skull = cKDTree(sk)
-    def cap(p, lift=0.008):
-        d = S.ellipsoid(p, cc + np.array([0, 0.004, 0.016]), rr + np.array([lift, lift + 0.006, lift + 0.012]))
-        # never thinner than a layer over the skull itself (the skull showed through at the forehead)
+    def cap(p, lift=0.008, taper=False):
         dist, _ = skull.query(p.reshape(-1, 3), distance_upper_bound=0.06)
         dist = np.minimum(dist, 0.06).reshape(p.shape[:-1])
-        d = S.smin(d, dist - (lift + 0.006), 0.008)
-        ear = np.maximum(np.abs(p[..., 0]) - rr[0] * 0.78, np.maximum(-(p[..., 2] - (cc[2] + 0.004)), np.abs(p[..., 1] - (cc[1] - 0.004)) - rr[1] * 0.40))
+        if taper:
+            # close to the head at the sides, thickening gradually to the crown (owner, 26 Dec 2026: "a more
+            # gradual slope to the highest point … from the beard line"): the skull's own shape, no fitted shell
+            t = np.clip((p[..., 2] - (cc[2] - rr[2] * 0.25)) / (rr[2] * 1.1), 0.0, 1.0)
+            d = dist - (0.0065 + (lift + 0.004) * t ** 1.5)      # never under 6.5 mm: thinner broke into streaks on the grid
+        else:
+            d = S.ellipsoid(p, cc + np.array([0, 0.004, 0.016]), rr + np.array([lift, lift + 0.006, lift + 0.012]))
+            # never thinner than a layer over the skull itself (the skull showed through at the forehead)
+            d = S.smin(d, dist - (lift + 0.006), 0.008)
+        # short hair clears the ears: the box out at the sides, below the eyes, around the ear (its signs were
+        # backwards and cut a column off the crown instead: Hinta's bald strip, owner 26 Dec 2026)
+        ear = np.maximum(rr[0] * 0.78 - np.abs(p[..., 0]), np.maximum(p[..., 2] - (cc[2] + 0.004), np.abs(p[..., 1] - (cc[1] - 0.004)) - rr[1] * 0.40))
         d = S.smax(d, -ear, 0.006) if short else d
         # the hairline: low enough to meet the forehead's top and come down at the temples
         front = (cc[1] - rr[1] * 0.30) - p[..., 1]
@@ -855,7 +880,10 @@ def hair(f, body, L, arm):
             q = p - cc                    # big combed locks, fading out at the hairline (they made drips there)
             ang = np.arctan2(q[..., 0], q[..., 2] + rr[2] * 0.6)
             fade = np.clip((-below - 0.004) / 0.03, 0.0, 1.0)
-            d = d + 0.0035 * np.sin(ang * 14.0) * fade
+            d = d + (0.002 if taper else 0.0035) * np.sin(ang * 14.0) * fade
+        if taper:                          # sideburns: a strip in front of the ear left down to the beard line
+            burn = np.maximum(rr[0] * 0.8 - np.abs(p[..., 0]), np.abs(p[..., 1] - (cc[1] - rr[1] * 0.52)) - rr[1] * 0.13)
+            front = np.where(burn < 0, -1.0, front)
         return S.smax(d, np.minimum(front, below), 0.006)
     def fringe(p, side=1.0, reach=1.0, low=0.42):
         """Long bangs: from the part, across the forehead to the far ear (reach 1), or shorter."""
@@ -958,12 +986,12 @@ def hair(f, body, L, arm):
         parts.append(sdf_object("hair", fn, lo, hi + np.array([0, 0, 0.08]), 0.0035, col))
     elif style == "ponytail":
         def fn(p):
-            d = cap(p)
-            tie = cc + np.array([0, rr[1] * 0.85, rr[2] * 0.55])     # high at the back of the crown
-            pts = [tie, tie + np.array([0.02, 0.07, 0.0]), tie + np.array([0.05, 0.10, -0.12]), tie + np.array([0.07, 0.08, -0.26]),
-                   tie + np.array([0.05, 0.05, -0.38])]
-            d = S.smin(d, lock(p, pts, 0.04, 0.01), 0.02)
-            d = S.smin(d, fringe(p, 1.0, reach=0.45, low=0.6), 0.01)
+            d = cap(p, 0.009, taper=True)
+            tie = cc + np.array([0, rr[1] * 0.95, rr[2] * 0.45])     # high at the back of the crown
+            # the tail lies against the back of the head and neck, thinning to its tip (it stuck out like a hood)
+            pts = [tie, tie + np.array([0.0, 0.018, -0.05]), tie + np.array([0.004, 0.012, -0.13]), tie + np.array([0.006, -0.008, -0.21]),
+                   tie + np.array([0.004, -0.02, -0.28])]
+            d = S.smin(d, lock(p, pts, 0.026, 0.008), 0.015)
             return d
         parts.append(sdf_object("hair", fn, cc - np.array([rr[0] + 0.08, rr[1] + 0.09, 0.5]), hi + np.array([0, 0.14, 0.02]), 0.004, col))
     for o in parts:
