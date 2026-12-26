@@ -334,5 +334,6 @@
  },
  "res": 0.006,
  "mesh_ratio": 0.12,
- "notes": "23 Dec 2026: rebuilt (owner: read as a bird with thin wings, short beak, long tail; fewer legs). Now 5 leg pairs, short tail, front body longer."
+ "notes": "23 Dec 2026: rebuilt (owner: read as a bird with thin wings, short beak, long tail; fewer legs). Now 5 leg pairs, short tail, front body longer.",
+ "anim": "swim"
 }

@@ -276,5 +276,6 @@
  },
  "res": 0.006,
  "mesh_ratio": 0.12,
- "notes": "23 Dec 2026: widened (owner: thin from the top)."
+ "notes": "23 Dec 2026: widened (owner: thin from the top).",
+ "anim": "swim"
 }
