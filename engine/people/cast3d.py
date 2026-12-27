@@ -906,6 +906,15 @@ def hair(f, body, L, arm):
             rb = r0 + (r1 - r0) * (i + 1) / n
             d = S.smin(d, S.cone(p, pts[i], pts[i + 1], ra, rb), k)
         return d
+    def lock_r(p, pts, radii, k=0.008):
+        """A lock whose radius is given at each of its points (thickest where the hair has spread)."""
+        d = np.full(p.shape[:-1], 1.0)
+        for i in range(len(pts) - 1):
+            d = S.smin(d, S.cone(p, pts[i], pts[i + 1], radii[i], radii[i + 1]), k)
+        return d
+    def on_skull(x, z, out=0.2):
+        """A point in head units lying just outside the back of the skull at (x, z)."""
+        return P(x, math.sqrt(max(0.05, 1.0 - z * z - x * x)) + out, z)
     # the body below the head, for hair that drapes onto it
     torso = surface_samples(body, np.array([tuple(body.matrix_world @ v.co) for v in body.data.vertices]),
                             lambda m: (m[:, 2] > cc[2] - 0.75) & (np.abs(m[:, 0]) < 0.3))
@@ -977,7 +986,7 @@ def hair(f, body, L, arm):
         front = (cc[1] - rr[1] * 0.30) - p[..., 1]
         # a rounded hairline, a little higher at the temples than the middle (it peaked up in the middle and left
         # a bare notch on the forehead where no fringe covers it)
-        below = (cc[2] + rr[2] * (0.24 + 0.08 * (p[..., 0] / rr[0]) ** 2)) - p[..., 2]
+        below = (cc[2] + rr[2] * (0.25 + 0.04 * (p[..., 0] / rr[0]) ** 2)) - p[..., 2]   # a soft M (owner, 26 Dec 2026)
         if style not in ("curly", "curly_short"):
             q = p - cc                    # big combed locks, fading out at the hairline (they made drips there)
             ang = np.arctan2(q[..., 0], q[..., 2] + rr[2] * 0.6)
@@ -1015,31 +1024,57 @@ def hair(f, body, L, arm):
             # and above it, back over the top of the ear, close to it, to behind the shoulders. One lock between the
             # ear and the bangs on each side; the hair comes round the side of the head so no inner hairline shows.
             for sd in (1, -1):
-                for k, (y0, z0) in enumerate(((-0.62, 0.36), (-0.5, 0.62), (-0.3, 0.86))):
-                    # close to the head and the ear (they bulged out like horns)
-                    head_path = [P(sd * (0.84 + 0.03 * k), y0, z0), P(sd * (0.98 + 0.01 * k), -0.1, ear_d["top"] + 0.08 + 0.12 * k),
-                                 P(sd * (1.02 + 0.01 * k), ear_d["back"] + 0.12, ear_d["top"] - 0.15 + 0.1 * k)]
+                # (above the ear and tucked behind it, so the ear is never caught under the hair; the first lock
+                # comes back round in front of the shoulder, the others fall behind; owner, 26 Dec 2026)
+                for k, (y0, z0) in enumerate(((-0.6, 0.5), (-0.48, 0.68), (-0.3, 0.88))):
+                    head_path = [P(sd * (0.84 + 0.03 * k), y0, z0), P(sd * (0.98 + 0.01 * k), -0.1, ear_d["top"] + 0.2 + 0.12 * k),
+                                 P(sd * (0.96 + 0.01 * k), ear_d["back"] + 0.14, ear_d["top"] - 0.12 + 0.1 * k)]
                     start = head_path[-1]
-                    down = drape(start[0] - cc[0], start[1] - cc[1] + 0.01, start[2] - cc[2], -0.36 - 0.04 * k, +1, 0.024, 0.01, steps=14)
-                    pts = head_path + down[1:]
-                    d = S.smin(d, lock(p, pts, 0.02, 0.009), 0.016)
+                    if k == 0:
+                        down = drape(start[0] - cc[0], start[1] - cc[1] + 0.005, start[2] - cc[2], -0.36, -1, 0.02, 0.009, steps=14)
+                    else:
+                        down = drape(start[0] - cc[0], start[1] - cc[1] + 0.01, start[2] - cc[2], -0.36 - 0.04 * k, +1, 0.02, 0.009, steps=14)
+                    d = S.smin(d, lock(p, head_path + down[1:], 0.02, 0.009), 0.016)
             return d
         parts.append(sdf_object("hair", fn, cc - np.array([rr[0] + 0.14, rr[1] + 0.14, 0.7]), hi, 0.004, col))
+    elif style == "straight_framed":
+        def fn(p):
+            d = cap(p)
+            # curtain bangs (owner, 26 Dec 2026): long enough to tuck behind the ears; from a centre part they cross
+            # just above the ear-side tip of each brow, tuck behind the top of the ear, and their ends flip out below
+            # and behind the ear lobe
+            for sd in (1, -1):
+                for k in range(3):
+                    o = k * 0.05
+                    pts = [P(sd * (0.08 + o), -0.62 + o, 0.98 - o * 0.3), P(sd * (0.45 + o), -1.05 + o * 0.5, 0.62 - o * 0.4),
+                           P(sd * (0.8 + o * 0.3), -0.86 + o, 0.36 + o * 0.2), P(sd * 1.0, ear_d["back"] + 0.02 + o, ear_d["top"] + 0.02),
+                           P(sd * 1.02, ear_d["back"] + 0.18 + o, ear_d["bottom"] - 0.12), P(sd * 1.18, ear_d["back"] + 0.38 + o, ear_d["bottom"] - 0.2)]
+                    d = S.smin(d, lock(p, pts, 0.022, 0.007), 0.012)
+            for i in range(-3, 4):            # the rest falls down the back, as straight hair does
+                x = i / 3.0
+                pts = drape(x * rr[0] * 0.75, rr[1] * 0.55, rr[2] * 0.6, -0.42 - 0.2 * (1 - abs(x)), +1, 0.034, 0.01)
+                d = S.smin(d, lock(p, pts, 0.034, 0.01), 0.018)
+            return d
+        parts.append(sdf_object("hair", fn, cc - np.array([rr[0] + 0.16, rr[1] + 0.14, 0.7]), hi + np.array([0.04, 0.06, 0]), 0.004, col))
     elif style == "braid":
         def fn(p):
             d = cap(p)
             d = S.smin(d, fringe(p, -1.0, reach=0.7, low=0.5), 0.01)
             return d
         parts.append(sdf_object("hair", fn, lo, hi, 0.004, col))
+        # the braid: from behind the left ear, over the shoulder and down the front, lying on the body (draped, as
+        # loose hair is), its plaits in turn and tapering
+        b0 = P(1.0, ear_d["back"] + 0.12, ear_d["bottom"] - 0.05)
+        bpath = drape(b0[0] - cc[0], b0[1] - cc[1], b0[2] - cc[2], -0.42, -1, 0.03, 0.018, steps=12)
         def bfn(p):                          # the braid over the left shoulder: plaits in turn
             d = np.full(p.shape[:-1], 1.0)
-            a = cc + np.array([rr[0] * 0.8, -rr[1] * 0.2, -0.06])
-            for i in range(11):
-                t = i / 10
-                q = a + np.array([0.03 + 0.02 * t, -0.03 - 0.03 * t, -0.03 - 0.36 * t]) + np.array([0.01 * (1 if i % 2 else -1), 0, 0])
-                d = S.smin(d, S.ellipsoid(p, q, np.array([0.03 - 0.008 * t, 0.025 - 0.006 * t, 0.032])), 0.006)
+            nb = len(bpath)
+            for i in range(nb):
+                t = i / (nb - 1)
+                q = bpath[i] + np.array([0.008 * (1 if i % 2 else -1), 0, 0])
+                d = S.smin(d, S.ellipsoid(p, q, np.array([0.026 - 0.008 * t, 0.022 - 0.006 * t, 0.03])), 0.006)
             return d
-        parts.append(sdf_object("braid", bfn, cc + np.array([-0.05, -0.2, -0.55]), cc + np.array([0.22, 0.05, 0.0]), 0.003, col))
+        parts.append(sdf_object("braid", bfn, cc + np.array([-0.05, -0.25, -0.6]), cc + np.array([0.24, 0.08, 0.0]), 0.003, col))
     elif style in ("curly", "curly_short"):
         rng = np.random.default_rng(4)
         big = style == "curly"
@@ -1085,20 +1120,29 @@ def hair(f, body, L, arm):
                 tufts.append([P(x * 0.6, 0.2, 1.0), P(x * 0.8 + 0.15, -0.6, 0.85), P(x + 0.35, -1.02, 0.45 + 0.05 * (k % 2))])
             for sd in (1, -1):
                 tufts.append([P(sd * 0.8, 0.0, 0.8), P(sd * 1.08, -0.3, 0.45), P(sd * 1.0, -0.45, 0.25)])
-            # as long at the back as the bangs are in front, with the same rippling edge (owner, 26 Dec 2026)
+            # the back: rooted all down the back of the scalp (lying along it from the crown, not springing from one
+            # line high on the head), its rippling edge ending just below the hairline at the nape (owner, 26 Dec 2026)
+            back = []
             for k in range(7):
-                x = -0.9 + k * 0.3
-                tufts.append([P(x * 0.5, 0.25, 1.0), P(x * 0.85, 0.9, 0.72), P(x * 0.95, 1.06, 0.12 + 0.07 * (k % 2))])
+                x = -0.8 + k * (1.6 / 6)
+                end = -0.62 - 0.06 * (k % 2) + 0.1 * abs(x)
+                back.append([on_skull(x * 0.4, 0.92, 0.12), on_skull(x * 0.75, 0.55, 0.16), on_skull(x * 0.85, 0.05, 0.17),
+                             on_skull(x * 0.8, -0.35, 0.16), on_skull(x * 0.72, end, 0.1)])
         else:                                 # spikes standing up and out from the crown
             for k in range(11):
                 az = -2.4 + k * 0.48
                 tufts.append([P(math.sin(az) * 0.5, -math.cos(az) * 0.5, 0.8),
                               P(math.sin(az) * 0.95, -math.cos(az) * 0.95, 1.15 + 0.1 * rng.uniform())])
+        if style != "pixie":
+            back = []
         def fn(p):
             d = cap(p, 0.006)
             for t in tufts:
                 d = S.smin(d, lock(p, t, 0.03, 0.004 if style == "spiked" else 0.01), 0.01)
-            return S.smax(d, zone(p), 0.008)
+            d = S.smax(d, zone(p), 0.008)
+            for t in back:                    # (hanging hair: past the zone's edge at the nape, as hair does)
+                d = S.smin(d, lock(p, t, 0.03, 0.012), 0.012)
+            return d
         parts.append(sdf_object("hair", fn, lo, hi + np.array([0, 0, 0.08]), 0.0035, col))
     elif style == "ponytail":
         def fn(p):
@@ -1112,13 +1156,24 @@ def hair(f, body, L, arm):
             # then gravity: it hangs down onto the neck and lies on the back (owner, 26 Dec 2026)
             start = tie + dn * 0.045
             pts = [tie] + drape(start[0] - cc[0], start[1] - cc[1], start[2] - cc[2], -0.42, +1, 0.046, 0.02, steps=16)
-            d = S.smin(d, lock(p, pts, 0.048, 0.02), 0.02)
+            # thickest partway down, where it has spread as it falls, not at the tie; tapering with flicks along
+            # the way (owner, 26 Dec 2026)
+            n = len(pts)
+            ts_ = [i / (n - 1) for i in range(n)]
+            radii = [0.024 + 0.026 * math.sin(t_ / 0.35 * math.pi / 2) if t_ < 0.35 else 0.05 - 0.038 * (t_ - 0.35) / 0.65
+                     for t_ in ts_]
+            d = S.smin(d, lock_r(p, pts, radii), 0.02)
+            for j, (fi, sx_) in enumerate(((0.45, 1.0), (0.62, -1.0), (0.8, 1.0))):
+                a = pts[int(fi * (n - 1))]
+                rad = radii[int(fi * (n - 1))]
+                flick = [a, a + np.array([sx_ * (rad + 0.004), 0.012, -0.03]), a + np.array([sx_ * (rad + 0.016), 0.024, -0.05])]
+                d = S.smin(d, lock(p, flick, 0.011, 0.003), 0.008)
             d = S.smin(d, S.sphere(p, tie + np.array([0, 0.01, 0]), 0.03), 0.012)      # gathered at the tie
             return d
         parts.append(sdf_object("hair", fn, cc - np.array([rr[0] + 0.08, rr[1] + 0.09, 0.5]), hi + np.array([0, 0.16, 0.02]), 0.004, col))
     for o in parts:
         zs = [(o.matrix_world @ v.co).z for v in o.data.vertices]
-        if zs and min(zs) < cc[2] - 0.14 and style in ("straight", "long", "braid"):   # (a ponytail hangs from the head)
+        if zs and min(zs) < cc[2] - 0.14 and style in ("straight", "straight_framed", "long", "braid"):   # (a ponytail hangs from the head)
             # hair that reaches the neck and back moves with them, not only with the head (the figure turns its
             # shoulders a little as it stands, and long hair went into the back, owner 26 Dec 2026): the head
             # carries it down to the neck, the upper spine below the shoulders, blended between
@@ -1171,8 +1226,11 @@ def beard(f, body, L, arm):
     Zt = (top_z - cc[2]) / rr[2]
     Zc = (L["chin"] - cc[2]) / rr[2]
     mid = (ef + eb) / 2
-    outline = np.array([(-1.7, Zt), (ef - 0.35, Zt + 0.05), (ef - 0.2, Zt + 0.24), (ef - 0.11, et - 0.06),
-                        (ef - 0.02, et - 0.06), (ef - 0.02, ebot + 0.02), (ef + 0.1, ebot - 0.1),
+    # (the sideburn narrows partway up, then flares wide again toward the crown where it meets the hair: owner,
+    # 26 Dec 2026, it was "very pointy")
+    zp = (Zt + 0.24 + et) / 2
+    outline = np.array([(-1.7, Zt), (ef - 0.35, Zt + 0.05), (ef - 0.2, Zt + 0.24), (ef - 0.1, zp),
+                        (ef - 0.28, et + 0.02), (ef - 0.02, et + 0.02), (ef - 0.02, ebot + 0.02), (ef + 0.1, ebot - 0.1),
                         (mid + 0.02, ebot - 0.26), (mid - 0.06, ebot - 0.52), (-0.45, Zc - 0.34), (-1.7, Zc - 0.3)])
     for _ in range(3):                 # rounded: no square corners anywhere on the outline
         nxt = np.roll(outline, -1, axis=0)
@@ -1204,6 +1262,12 @@ def beard(f, body, L, arm):
     chin = np.array([0.0, chin_y, L["chin"]])
     from scipy.spatial import cKDTree
     tree = cKDTree(face)
+    # the ear: the beard stays clear of it, the lobe always over the beard (owner, 26 Dec 2026)
+    bv0 = np.array([tuple(body.matrix_world @ v.co) for v in body.data.vertices])
+    eX = np.abs(bv0[:, 0] - cc[0]) / rr[0]
+    eY = (bv0[:, 1] - cc[1]) / rr[1]
+    eZ = (bv0[:, 2] - cc[2]) / rr[2]
+    ear_tree = cKDTree(bv0[(eX > 0.85) & (np.abs(eY) < 0.6) & (eZ > -0.6) & (eZ < 0.5)])
     def fn(p):
         d, _ = tree.query(p.reshape(-1, 3))
         x, y, z = H(p)
@@ -1225,6 +1289,8 @@ def beard(f, body, L, arm):
                           S.ellipsoid(p, chin + np.array([0, 0.012, -0.038]), np.array([0.05, 0.028, 0.032])), 0.02)
         d = S.smin(d, hang, 0.022)
         d = S.smax(d, sd, 0.01)                                    # inside the outline, its edges rounded
+        de, _ = ear_tree.query(p.reshape(-1, 3), distance_upper_bound=0.03)
+        d = S.smax(d, 0.006 - np.minimum(de, 0.03).reshape(p.shape[:-1]), 0.004)
         mouth = S.ellipsoid(p, np.array([0.0, L["eye_y"] - 0.03, L["mouth"] - 0.002]), np.array([0.024, 0.05, 0.006]))
         d = S.smax(d, -mouth, 0.003)
         must = S.ellipsoid(p, np.array([0.0, tip_y + 0.024, L["nose"] - 0.022]), np.array([0.03, 0.010, 0.007]))
