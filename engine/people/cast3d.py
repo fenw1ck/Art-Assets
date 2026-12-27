@@ -923,13 +923,16 @@ def hair(f, body, L, arm):
             near = torso[(np.abs(torso[:, 0] - (cc[0] + x)) < 0.02) & (np.abs(torso[:, 2] - z) < 0.02)]
             if len(near):
                 lo_, hi_ = near[:, 1].min(), near[:, 1].max()
+                # more room toward the tips: the figure stands with its arms down, its back further out than
+                # in this T-pose, and the hair was cut off by the back (owner, 26 Dec 2026)
+                gap = 0.003 + 0.05 * t
                 if way > 0:
-                    y = max(hi_ + r + 0.002, y - 0.5 * abs(z_tip - z0) / steps if j else y)
-                    y = min(y, max(hi_ + r + 0.002, y))
+                    y = max(hi_ + r + gap, y - 0.5 * abs(z_tip - z0) / steps if j else y)
+                    y = min(y, max(hi_ + r + gap, y))
                 else:
                     if lo_ - r < y < hi_ + r:               # landed on the shoulder: over it to the front
-                        y = lo_ - r - 0.002
-                    y = min(lo_ - r - 0.002, y + 0.5 * abs(z_tip - z0) / steps)
+                        y = lo_ - r - gap
+                    y = min(lo_ - r - gap, y + 0.5 * abs(z_tip - z0) / steps)
             pts.append(np.array([cc[0] + x, y, z]))
         return pts
     short = style in ("pixie", "bun", "curly_short", "ponytail", "spiked")
@@ -1104,10 +1107,33 @@ def hair(f, body, L, arm):
             return d
         parts.append(sdf_object("hair", fn, cc - np.array([rr[0] + 0.08, rr[1] + 0.09, 0.5]), hi + np.array([0, 0.16, 0.02]), 0.004, col))
     for o in parts:
+        zs = [(o.matrix_world @ v.co).z for v in o.data.vertices]
+        if zs and min(zs) < cc[2] - 0.14 and style in ("straight", "long", "braid"):   # (a ponytail hangs from the head)
+            # hair that reaches the neck and back moves with them, not only with the head (the figure turns its
+            # shoulders a little as it stands, and long hair went into the back, owner 26 Dec 2026): the head
+            # carries it down to the neck, the upper spine below the shoulders, blended between
+            mw = o.matrix_world.copy()
+            o.parent = arm
+            o.parent_type = "OBJECT"
+            o.matrix_world = mw
+            groups = {n: o.vertex_groups.new(name=n) for n in ("Head", "neck_01", "spine_03")}
+            top, low = cc[2] - 0.12, cc[2] - 0.26
+            for v in o.data.vertices:
+                z = (o.matrix_world @ v.co).z
+                t = min(max((top - z) / (top - low), 0.0), 1.0)
+                if t <= 0.5:
+                    groups["Head"].add([v.index], 1.0 - 2 * t, "REPLACE")
+                    groups["neck_01"].add([v.index], 2 * t, "REPLACE")
+                else:
+                    groups["neck_01"].add([v.index], 2 - 2 * t, "REPLACE")
+                    groups["spine_03"].add([v.index], 2 * t - 1, "REPLACE")
+            mod = o.modifiers.new("Armature", "ARMATURE")
+            mod.object = arm
+            continue
         o.parent = arm
         o.parent_type = "BONE"
         o.parent_bone = "Head"
-        o.matrix_parent_inverse = (arm.matrix_world @ Matrix.Translation(arm.pose.bones["Head"].tail)).inverted() if False else (arm.matrix_world @ arm.pose.bones["Head"].matrix @ Matrix.Translation((0, arm.pose.bones["Head"].length, 0))).inverted()
+        o.matrix_parent_inverse = (arm.matrix_world @ arm.pose.bones["Head"].matrix @ Matrix.Translation((0, arm.pose.bones["Head"].length, 0))).inverted()
     return parts
 
 
@@ -1138,7 +1164,10 @@ def beard(f, body, L, arm):
     reach = (style != "short") & (np.abs(X) > 0.55) & (Y > ef - 0.1) & (Y < eb + 0.3) & (Z < ebot + 0.04) & (Z > ebot - 0.45)
     # the beard and the scalp's hair are separate layers (owner, 26 Dec 2026): no sideburn strip or reach behind
     # the ear; the flare under the ear links the hair (which stops just under the ear) and the beard (on the jaw)
-    face = bv[cheeks | under]
+    # the beard's sideburn (in front of the ear, joining the hair) and the jawline back to its corner, below the
+    # ear lobe (owner, 26 Dec 2026: the lobe sits above the beard)
+    jaw = (np.abs(X) > 0.55) & (Y >= ef) & (Y < (ef + eb) / 2) & (Z < ebot - 0.1) & (Z > ebot - 0.5)
+    face = bv[cheeks | under | burn | jaw]
     thick = 0.010 if style == "short" else 0.018
     near_nose = bv[(np.abs(bv[:, 2] - L["nose"]) < 0.01) & (np.abs(bv[:, 0]) < 0.01)]
     tip_y = near_nose[:, 1].min() if len(near_nose) else L["eye_y"] - 0.03
@@ -1153,7 +1182,8 @@ def beard(f, body, L, arm):
         c1 = np.maximum.reduce([(y - ef) * rr[1], (np.abs(x) - 1.05) * rr[0], p[..., 2] - top_z])
         c2 = np.maximum.reduce([(y + 0.18) * rr[1], (np.abs(x) - 0.8) * rr[0], p[..., 2] - (L["chin"] + 0.02)])
         c3 = np.maximum.reduce([(0.68 - np.abs(x)) * rr[0], (np.abs(x) - 0.92) * rr[0], (np.abs(y - (ef - 0.11)) - 0.09) * rr[1], (z - et + 0.02) * u])
-        return np.minimum(c1, c2)
+        c5 = np.maximum.reduce([(0.55 - np.abs(x)) * rr[0], (ef - 0.02 - y) * rr[1], (y - (ef + eb) / 2) * rr[1], (z - (ebot - 0.1)) * u])
+        return np.minimum.reduce([c1, c2, c3, c5])
     def fn(p):
         d, _ = tree.query(p.reshape(-1, 3))
         x, y, z = H(p)
@@ -1161,7 +1191,11 @@ def beard(f, body, L, arm):
         # 26 Dec 2026), and thinner toward the ears than at the chin: a beard sits forward
         t = np.clip((top_z - p[..., 2]) / 0.04, 0.0, 1.0)
         fwd = np.clip((ef - y) / 0.7, 0.0, 1.0)
-        d = d.reshape(p.shape[:-1]) - np.maximum(thick * (0.3 + 0.7 * t ** 1.2) * (0.55 + 0.45 * fwd), 0.006)
+        # the same depth along the whole jawline, chin to corner; thinner only up the cheeks and the sideburn
+        jawline = np.maximum(np.clip((L["chin"] + 0.03 - p[..., 2]) / 0.03, 0.0, 1.0),
+                             np.clip(((ebot - 0.1) - z) / 0.1, 0.0, 1.0) * np.clip((np.abs(x) - 0.45) / 0.15, 0.0, 1.0))
+        depth = np.maximum(0.55 + 0.45 * fwd, jawline)
+        d = d.reshape(p.shape[:-1]) - np.maximum(thick * (0.3 + 0.7 * t ** 1.2) * depth, 0.006)
         # gravity: the hair under the chin hangs down and forward, longer for a full beard
         # (broad, filling the space under the jaw, not a point)
         # one smooth rounded shape across the jaw, no break at the chin line (owner, 26 Dec 2026)
@@ -1173,17 +1207,12 @@ def beard(f, body, L, arm):
         d = S.smin(d, hang, 0.022)
 
         d = S.smax(d, zone_out(p), 0.01)
-        # at the corner of the jaw under the ear the hair grows out every way from one point: a flare that hides
-        # the space under the ear, below the jaw and on the high neck, and links the beard to the hair, which
-        # stops just under the ear (owner, 26 Dec 2026)
-        for sx_ in (-1.0, 1.0):
-            corner = np.array([cc[0] + sx_ * rr[0] * 0.8, cc[1] + rr[1] * ((ef + eb) / 2 - 0.08), cc[2] + rr[2] * (ebot - 0.16)])
-            fl = S.ellipsoid(p, corner, np.array([0.02, 0.03, 0.032]) * (0.75 if style == "short" else 1.0))
-            d = S.smin(d, fl, 0.022)
+        # (the corner of the jaw is the beard itself carried round, same length and direction as the jawline
+        # from the chin: no separate round flare, which hid the ear lobe)
         # leave the lips and above the moustache clear
         mouth = S.ellipsoid(p, np.array([0.0, L["eye_y"] - 0.03, L["mouth"] - 0.002]), np.array([0.024, 0.05, 0.006]))
         d = S.smax(d, -mouth, 0.003)
-        flare_band = (np.abs(x) > 0.6) & (y > ef - 0.15)
+        flare_band = (np.abs(x) > 0.6) & (y > ef - 0.25)
         d = np.where(flare_band, d, S.smax(d, p[..., 2] - top_z, 0.004))   # nothing above the moustache line but the flare
         must = S.ellipsoid(p, np.array([0.0, tip_y + 0.024, L["nose"] - 0.022]), np.array([0.03, 0.010, 0.007]))
         return S.smin(d, must, 0.006)

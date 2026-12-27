@@ -37,15 +37,16 @@ The code is in `engine/people/cast3d.py` (hair, beards, face), `kit.py` (the gam
 11. **Long loose hair.** It falls from the head, mounds a little where it reaches the shoulders, then hugs the body below. It still has volume and drapes, but its inner surface lies on the back and chest, with no gap.
     - Strands worn in front start from behind the ear and hang a little back from the face, so the temples show.
     - Bangs end above the brow and never cover a temple.
+    - Hair lying on the back stays clear of it all the way to the tips, with no part cut off by the body. Long loose hair and braids move with the neck and upper back below the head, so the body's stance never cuts into them.
 12. **Hair is a shape.** Hair is always a real shape, never paint, because it changes the silhouette.
 
 ## Beards
 
-13. **Where a beard grows.** A beard grows only on the cheeks and jaw in front of the ear, and under the jaw toward the front. It never wraps around the back of the neck. The beard and the scalp hair are separate layers: the scalp hair stops just below and under the ear, the beard starts on the jaw, and the jaw flare (rule 17) links the two.
+13. **Where a beard grows.** A beard grows only on the cheeks and jaw in front of the ear, and under the jaw toward the front. It never wraps around the back of the neck. The beard and the scalp hair are separate layers: the scalp hair stops just below and under the ear, and the beard starts on the jaw. The beard has its own sideburn in front of the ear, joining the hair. The ear lobe always sits above the beard.
 14. **Thickness.** A beard is thin at its top edge, across the cheeks under the nose, and gets gradually thicker toward the jaw. It sits forward, so it's shorter near the ears than at the chin.
 15. **Gravity.** Gravity pulls a beard down and forward. It fills in under the jaw, and a long beard reaches onto the chest.
 16. **One rounded shape.** Every beard is one smooth, rounded shape across the jaw. It never reads as two parts, and there's no shadow line at the chin.
-17. **Jaw flare.** Where the jaw turns under the ear, the hair grows out every way from that one point. That makes a flare which hides the space under the ear, below the jaw and on the high neck, and links the beard to the hair.
+17. **Jaw corner.** Where the jaw turns under the ear, the beard carries on around the corner. It has the same length and direction as along the straight jawline from the chin, so it joins the rest of the beard seamlessly. It covers the space below the jaw and on the high neck, but stays below the ear lobe. It is never a separate round puff.
 
 ## Clothes
 
@@ -69,13 +70,17 @@ The code is in `engine/people/cast3d.py` (hair, beards, face), `kit.py` (the gam
     - A ribbon hangs from the garland's back.
 26. **Two states.** Items worn on the head have two states, up and down, and the card says which one is shown.
     - **Goggles up:** on the hair, just above the hairline.
-    - **Goggles down:** the goggles sit in front of the eyes, a layer above them. The cups cover from just below the brows to the cheekbones.
+    - **Goggles down:** the goggles sit in front of the eyes, a layer above them.
+      - The cups are bigger than the eyeballs and cover from just below the brows to the cheekbones.
+      - The lenses sit in the plane through the brows and cheekbones, following the face's tilt, never pitched back to face the ground.
+      - The bridge sits in front of the nose, which never cuts through it.
     - **The band:** it runs from each cup just above the ear and around the back of the head, on the head itself.
       - It sits over the base layer of hair.
       - It passes under a ponytail or bun, never around the hairstyle.
+      - It touches the head all the way round.
 27. **Hoods.**
     - **Up:** the hood goes over the head and hair, close to them. Its front edge sits above the forehead, with just enough hair showing to make the hair colour known. It's open around the face and comes down to the neck.
-    - **Down:** the hood drapes down the back, lying flat within the body's outline.
+    - **Down:** the hood isn't drawn for now; its fold on the back read as a block. It comes back as a proper fabric fold.
     - A hood never passes through hair. Over a ponytail, a bun or long hair it stays down.
 
 ## Colour
