@@ -258,6 +258,9 @@ def main():
                 raw, grown = uv_mask(ob, grow=False), uv_mask(ob)
                 return np.maximum(raw, grown * (1.0 - body_raw))
             m_top, m_tr = own(top), own(trousers)
+            # the sweater's hem a little higher, off the crotch (owner, 26 Dec 2026), with its ribbed band moved up
+            tv = np.array([tuple(top.matrix_world @ v.co) for v in top.data.vertices])
+            hem0 = tv[np.abs(tv[:, 0]) < 0.15, 2].min() if town == "goodroad" else None
             m_boot = ((pos[..., 2] < boot_top) & valid).astype(np.float32)
             m_tr = np.clip(m_tr - m_boot - m_top, 0, 1)
             m_boot = np.clip(m_boot - m_top, 0, 1)
@@ -268,11 +271,29 @@ def main():
                 # the design's shoulder lines stopped where its projection did: take them out, draw them in 3D
                 seam_old = (detail < 0.5) & (pos[..., 2] > 1.28) & (np.abs(pos[..., 0]) < 0.36)
                 detail = np.where(seam_old, 0.64, detail)
-                detail = np.where(seams(pos, m_top > 0.5) & (m_top > 0.5), 0.36, detail)
+                # the seams a little darker than the knit, not a hard line (owner, 26 Dec 2026: "more subtle")
+                detail = np.where(seams(pos, m_top > 0.5) & (m_top > 0.5), 0.53, detail)
+            if hem0 is not None:
+                hem = hem0 + 0.035
+                body_only = np.abs(pos[..., 0]) < 0.3                 # the torso, not the arms (out sideways here)
+                cut = body_only & (pos[..., 2] < hem)
+                trousers_under = cut & (m_top > 0.5)
+                m_top = np.where(cut, 0.0, m_top)
+                m_tr = np.where(trousers_under & (m_tr < 0.5), 1.0, m_tr)
+                rib = body_only & (pos[..., 2] >= hem) & (pos[..., 2] < hem + 0.032) & (m_top > 0.5)
+                stripe = (np.mod(np.arctan2(pos[..., 1], pos[..., 0]) * 60.0, 1.0) < 0.5)
+                detail = np.where(rib, np.where(stripe, 0.5, 0.58), detail)
+                detail = np.where(body_only & (pos[..., 2] >= hem + 0.032) & (pos[..., 2] < hem0 + 0.04) & (m_top > 0.5), 0.64, detail)
             # a level collar (its edge was jagged): the shirt stops at one height round the neck, softly
-            neck = tv[(np.abs(tv[:, 0]) < 0.06)]
+            # the collar a straight level line round the neck (owner, 26 Dec 2026): as high as the shirt reaches all
+            # the way round (the lowest of its top edge), so no notch shows
+            neck = tv[(np.abs(tv[:, 0]) < 0.07) & (tv[:, 2] > 1.4)]
             if len(neck):
-                collar = neck[:, 2].max() - 0.004
+                cy = (neck[:, 1].min() + neck[:, 1].max()) / 2
+                ang = np.arctan2(neck[:, 1] - cy, neck[:, 0])
+                tops = [neck[(ang >= a) & (ang < a + 0.5), 2].max() for a in np.arange(-math.pi, math.pi, 0.5)
+                        if ((ang >= a) & (ang < a + 0.5)).any()]
+                collar = min(tops) - 0.004
                 fade = np.clip((collar - pos[..., 2]) / 0.002, 0.0, 1.0)
                 near_neck = (np.abs(pos[..., 0]) < 0.12) & (pos[..., 2] > collar - 0.06)
                 m_top = np.where(near_neck, m_top * fade, m_top)

@@ -864,17 +864,21 @@ def scalp_zone(cc, rr, ear=None):
     Never in front of the ear below its top, never over the ear, never under the jaw. The hair's edge keeps
     close to the ear, within its shadow (owner, 26 Dec 2026)."""
     ear = ear or dict(front=-0.1, back=0.28, top=0.18, bottom=-0.32)
-    top, back, front, bottom = ear["top"] + 0.03, ear["back"] + 0.06, ear["front"] - 0.04, ear["bottom"]
+    top, back, front, bottom = ear["top"], ear["back"], ear["front"], ear["bottom"]
+    yc, zc = (front + back) / 2, (top + bottom) / 2
+    ey_, ez_ = (back - front) / 2 + 0.07, (top - bottom) / 2 + 0.035          # the ear and a little round it
+    import head_sdf as S
     def out(p):
         X = (p[..., 0] - cc[0]) / rr[0]
         Y = (p[..., 1] - cc[1]) / rr[1]
         Z = (p[..., 2] - cc[2]) / rr[2]
-        u = rr[2]
-        above = (top - Z) * u
-        back_line = (bottom - 0.05) - (0.95 + bottom) * np.clip((Y - back) / max(1.0 - back, 0.1), 0.0, 1.0)
-        behind = np.maximum((back - Y) * rr[1], (back_line - Z) * u)       # just under the ear, falling to the nape
-        burn = np.maximum.reduce([(0.72 - np.abs(X)) * rr[0], (np.abs(Y - (front - 0.1)) - 0.1) * rr[1], (ear["top"] - 0.05 - Z) * u])
-        return np.minimum.reduce([above, behind, burn])
+        # where hair may not grow, each as a distance (negative inside); smooth, round edges (box cuts left a
+        # frame of hair round the ear)
+        e_ear = (np.sqrt(((Y - yc) / ey_) ** 2 + ((Z - zc) / ez_) ** 2) - 1.0) * min(ey_ * rr[1], ez_ * rr[2])
+        e_front = np.maximum.reduce([(Y - (front - 0.02)) * rr[1], (Z - (top - 0.05)) * rr[2], (0.6 - np.abs(X)) * rr[0]])
+        back_line = (bottom - 0.05) - (0.95 + bottom) * np.clip((Y - back - 0.06) / max(1.0 - back, 0.1), 0.0, 1.0)
+        e_low = (Z - back_line) * rr[2]
+        return -S.smin(S.smin(e_ear, e_front, 0.01), e_low, 0.01)
     return out
 
 
@@ -980,7 +984,7 @@ def hair(f, body, L, arm):
         burn = np.maximum(rr[0] * 0.72 - np.abs(p[..., 0]), np.abs(p[..., 1] - (cc[1] + rr[1] * (ear_d["front"] - 0.14))) - rr[1] * 0.1)
         front = np.where(burn < 0, -1.0, front)
         d = S.smax(d, np.minimum(front, below), 0.006)
-        return S.smax(d, zone(p), 0.004)
+        return S.smax(d, zone(p), 0.008)
     def fringe(p, side=1.0, reach=1.0, low=0.42):
         """Long bangs: from the part, across the forehead to the far ear (reach 1), or shorter."""
         d = np.full(p.shape[:-1], 1.0)
@@ -995,7 +999,8 @@ def hair(f, body, L, arm):
     if style in ("straight", "long"):
         def fn(p):
             d = cap(p)
-            d = S.smin(d, fringe(p, 1.0), 0.01)
+            # the bangs end above the brow on the far side, leaving the temples clear (owner, 26 Dec 2026)
+            d = S.smin(d, fringe(p, 1.0, reach=0.55, low=0.5), 0.01)
             # loose hair drapes (owner, 26 Dec 2026): it falls from the head, mounds a little where it reaches the
             # shoulders and back, then hugs the body below, with volume but no gap (its inside stood far off her)
             for i in range(-3, 4):
@@ -1003,10 +1008,11 @@ def hair(f, body, L, arm):
                 tip = -0.42 - 0.20 * (1 - abs(x))
                 pts = drape(x * rr[0] * 0.75, rr[1] * 0.55, rr[2] * 0.6, tip, +1, 0.034, 0.01)
                 d = S.smin(d, lock(p, pts, 0.034, 0.01), 0.018)
-            for sd in (1, -1):               # a sheet of locks, side by side, over the shoulder to the chest
-                for k in range(3):
-                    o = k * 0.022
-                    pts = drape(sd * (rr[0] * 0.92 + o * 0.6), rr[1] * (0.25 - k * 0.15), rr[2] * 0.15, -0.40 + k * 0.03, -1, 0.026, 0.01)
+            for sd in (1, -1):               # a sheet of locks, side by side, over the shoulder to the chest: from behind
+                for k in range(3):           # the ear, so the temples show and the locks hang a little back from the face
+                    o = k * 0.012
+                    yk = rr[1] * (ear_d["back"] + 0.08 + k * 0.1)
+                    pts = drape(sd * (rr[0] * 0.95 + o), yk, rr[2] * (ear_d["top"] + 0.12), -0.40 + k * 0.03, -1, 0.026, 0.01)
                     d = S.smin(d, lock(p, pts, 0.026, 0.01), 0.016)
             return d
         parts.append(sdf_object("hair", fn, cc - np.array([rr[0] + 0.14, rr[1] + 0.14, 0.7]), hi, 0.004, col))
@@ -1049,7 +1055,7 @@ def hair(f, body, L, arm):
                 q = cc + np.array([u[0] * (rr[0] + 0.014), u[1] * (rr[1] + 0.014), u[2] * (rr[2] + 0.014)])
                 q = q + np.array([0, 0, -0.06 if big and u[2] < 0 else 0.0])
                 d = S.smin(d, S.sphere(p, q, 0.027 if big else 0.018), 0.004)
-            return S.smax(d, zone(p), 0.004)
+            return S.smax(d, zone(p), 0.008)
         ext = np.array([0.09, 0.09, 0.14 if big else 0.07])
         parts.append(sdf_object("hair", fn, cc - rr - ext, cc + rr + 0.07, 0.0035, col, rough=0.6))
     elif style == "bun":
@@ -1079,7 +1085,7 @@ def hair(f, body, L, arm):
             d = cap(p, 0.006)
             for t in tufts:
                 d = S.smin(d, lock(p, t, 0.03, 0.004 if style == "spiked" else 0.01), 0.01)
-            return S.smax(d, zone(p), 0.004)
+            return S.smax(d, zone(p), 0.008)
         parts.append(sdf_object("hair", fn, lo, hi + np.array([0, 0, 0.08]), 0.0035, col))
     elif style == "ponytail":
         def fn(p):
@@ -1090,8 +1096,9 @@ def hair(f, body, L, arm):
             # at 30 degrees, not square to it, so it falls close to the neck
             tie = cc + np.array([0, rr[1] * 0.93, -rr[2] * 0.32])
             dn = np.array([0, math.sin(math.radians(30)), -math.cos(math.radians(30))])
-            pts = [tie, tie + dn * 0.05, tie + dn * 0.05 + np.array([0, 0.008, -0.07]), tie + dn * 0.05 + np.array([0, 0.004, -0.14]),
-                   tie + dn * 0.05 + np.array([0, -0.004, -0.2])]
+            # then gravity: it hangs down onto the neck and lies on the back (owner, 26 Dec 2026)
+            start = tie + dn * 0.045
+            pts = [tie] + drape(start[0] - cc[0], start[1] - cc[1], start[2] - cc[2], -0.42, +1, 0.046, 0.02, steps=16)
             d = S.smin(d, lock(p, pts, 0.048, 0.02), 0.02)
             d = S.smin(d, S.sphere(p, tie + np.array([0, 0.01, 0]), 0.03), 0.012)      # gathered at the tie
             return d
@@ -1124,11 +1131,14 @@ def beard(f, body, L, arm):
     ef, eb, et, ebot = ear["front"] - 0.04, ear["back"] + 0.06, ear["top"], ear["bottom"]
     cheeks = (bv[:, 2] < L["nose"] - 0.005) & (bv[:, 2] > L["chin"] - 0.012) & (Y < ef) & (np.abs(X) < 1.02)
     under = (bv[:, 2] <= L["chin"] + 0.01) & (bv[:, 2] > L["chin"] - 0.055) & (Y < -0.2) & (np.abs(X) < 0.75)
-    burn = (np.abs(X) > 0.7) & (np.abs(Y - (ef - 0.1)) < 0.11) & (Z < et - 0.03) & (bv[:, 2] >= top_z - 0.01)
+    # (never the ear itself: its front edge grew a sideburn round it like an ear muff)
+    burn = (np.abs(X) > 0.7) & (np.abs(X) < 0.86) & (Y > ef - 0.2) & (Y < ef - 0.02) & (Z < et - 0.03) & (bv[:, 2] >= top_z - 0.01)
     # a full beard grows from the jawline, so longer it spreads under and behind the ear to meet the hair there
     # (owner, 26 Dec 2026, rule 12); never round the back of the neck
     reach = (style != "short") & (np.abs(X) > 0.55) & (Y > ef - 0.1) & (Y < eb + 0.3) & (Z < ebot + 0.04) & (Z > ebot - 0.45)
-    face = bv[cheeks | under | burn | reach]
+    # the beard and the scalp's hair are separate layers (owner, 26 Dec 2026): no sideburn strip or reach behind
+    # the ear; the flare under the ear links the hair (which stops just under the ear) and the beard (on the jaw)
+    face = bv[cheeks | under]
     thick = 0.010 if style == "short" else 0.018
     near_nose = bv[(np.abs(bv[:, 2] - L["nose"]) < 0.01) & (np.abs(bv[:, 0]) < 0.01)]
     tip_y = near_nose[:, 1].min() if len(near_nose) else L["eye_y"] - 0.03
@@ -1142,11 +1152,8 @@ def beard(f, body, L, arm):
         u = rr[2]
         c1 = np.maximum.reduce([(y - ef) * rr[1], (np.abs(x) - 1.05) * rr[0], p[..., 2] - top_z])
         c2 = np.maximum.reduce([(y + 0.18) * rr[1], (np.abs(x) - 0.8) * rr[0], p[..., 2] - (L["chin"] + 0.02)])
-        c3 = np.maximum.reduce([(0.68 - np.abs(x)) * rr[0], (np.abs(y - (ef - 0.1)) - 0.12) * rr[1], (z - et + 0.02) * u])
-        if style == "short":
-            return np.minimum.reduce([c1, c2, c3])
-        c4 = np.maximum.reduce([(0.55 - np.abs(x)) * rr[0], (ef - 0.1 - y) * rr[1], (y - eb - 0.3) * rr[1], (z - ebot - 0.05) * u])
-        return np.minimum.reduce([c1, c2, c3, c4])
+        c3 = np.maximum.reduce([(0.68 - np.abs(x)) * rr[0], (np.abs(x) - 0.92) * rr[0], (np.abs(y - (ef - 0.11)) - 0.09) * rr[1], (z - et + 0.02) * u])
+        return np.minimum(c1, c2)
     def fn(p):
         d, _ = tree.query(p.reshape(-1, 3))
         x, y, z = H(p)
@@ -1164,12 +1171,20 @@ def beard(f, body, L, arm):
             hang = S.smin(S.ellipsoid(p, chin + np.array([0, 0.02, -0.012]), np.array([0.068, 0.034, 0.034])),
                           S.ellipsoid(p, chin + np.array([0, 0.012, -0.038]), np.array([0.05, 0.028, 0.032])), 0.02)
         d = S.smin(d, hang, 0.022)
-        d = S.smax(d, zone_out(p), 0.004)
+
+        d = S.smax(d, zone_out(p), 0.01)
+        # at the corner of the jaw under the ear the hair grows out every way from one point: a flare that hides
+        # the space under the ear, below the jaw and on the high neck, and links the beard to the hair, which
+        # stops just under the ear (owner, 26 Dec 2026)
+        for sx_ in (-1.0, 1.0):
+            corner = np.array([cc[0] + sx_ * rr[0] * 0.8, cc[1] + rr[1] * ((ef + eb) / 2 - 0.08), cc[2] + rr[2] * (ebot - 0.16)])
+            fl = S.ellipsoid(p, corner, np.array([0.02, 0.03, 0.032]) * (0.75 if style == "short" else 1.0))
+            d = S.smin(d, fl, 0.022)
         # leave the lips and above the moustache clear
         mouth = S.ellipsoid(p, np.array([0.0, L["eye_y"] - 0.03, L["mouth"] - 0.002]), np.array([0.024, 0.05, 0.006]))
         d = S.smax(d, -mouth, 0.003)
-        burn_band = (np.abs(x) > 0.68) & (np.abs(y - (ef - 0.1)) < 0.13) | ((np.abs(x) > 0.55) & (y > ef))
-        d = np.where(burn_band, d, S.smax(d, p[..., 2] - top_z, 0.004))   # nothing above the moustache but the sideburns
+        flare_band = (np.abs(x) > 0.6) & (y > ef - 0.15)
+        d = np.where(flare_band, d, S.smax(d, p[..., 2] - top_z, 0.004))   # nothing above the moustache line but the flare
         must = S.ellipsoid(p, np.array([0.0, tip_y + 0.024, L["nose"] - 0.022]), np.array([0.03, 0.010, 0.007]))
         return S.smin(d, must, 0.006)
     def lock(p, pts, r0, r1, k=0.008):
