@@ -321,6 +321,42 @@ def main():
             m_top = np.where(neck_cyl, 1.0, m_top)
             m_tr = np.where(neck_cyl, 0.0, m_tr)
             print("collar", key, town, "front %.3f back %.3f face toward %+d y" % (z_front, z_back, fwd))
+            if town == "goodroad":
+                # a second map for shirts and coats (owner, 27 Dec 2026): R the sleeves (0.5 at the cuffs), G a
+                # coat's body (all but its open front), B the open neck of a shirt with its top buttons undone,
+                # A a shirt's own detail (placket, collar, yoke, pockets, cuff seams) in place of the knit
+                X, Y, Z = pos[..., 0], pos[..., 1] * -fwd, pos[..., 2]      # (Y: the face toward -Y)
+                on_top = valid & (m_top > 0.5)
+                tor = bvv[(bvv[:, 2] > 1.2) & (bvv[:, 2] < 1.3)]
+                xs = float(np.percentile(np.abs(tor[:, 0]), 97)) + 0.015      # where the arm begins
+                arm = on_top & (np.abs(X) > xs)
+                x_wr = float(np.abs(X[arm]).max()) if arm.any() else 0.6
+                cuff = arm & (np.abs(X) > x_wr - 0.07)
+                R = np.where(arm, 1.0, 0.0)
+                R = np.where(cuff, 0.5, R)
+                front = (nm_[..., 1] * fwd) > 0.25
+                # the coat's opening: narrow at the chest, its lapels folded back wider at the top
+                zt = np.clip((Z - 1.0) / 0.42, 0.0, 1.0)
+                w_open = 0.05 + 0.03 * (1.0 - zt) + 0.05 * np.clip((Z - 1.33) / 0.1, 0.0, 1.0)
+                opening = front & (np.abs(X - ncx) < w_open)
+                G = np.where(on_top & ~arm & ~opening, 1.0, 0.0)
+                # the shirt's open neck: a V from the collar down about 9 cm
+                depth = np.clip((Z - (z_front - 0.09)) / 0.09, 0.0, 1.0)
+                Bv = np.where(valid & front & (np.abs(X - ncx) < 0.04 * depth) & (Z < collar + 0.01) & (Z > z_front - 0.09), 1.0, 0.0)
+                A = np.full(Z.shape, 0.64, np.float32)
+                A = np.where(front & (np.abs(np.abs(X - ncx) - 0.012) < 0.0025) & (Z < z_front - 0.09), 0.5, A)   # placket
+                A = np.where(np.abs(Z - collar) < 0.004, 0.5, A)                                                  # collar edge
+                A = np.where(front & (np.abs(np.abs(X - ncx) - 0.04 * depth) < 0.003) & (depth > 0) & (depth < 1), 0.5, A)  # its V
+                A = np.where(~front & (np.abs(Z - (z_front - 0.12)) < 0.003) & ~arm, 0.54, A)                    # back yoke
+                for sx in (-1.0, 1.0):                                                                          # pockets
+                    px = ncx + sx * 0.065
+                    box = (np.abs(X - px) < 0.03) & (Z > z_front - 0.26) & (Z < z_front - 0.19) & front
+                    rim = box & ((np.abs(np.abs(X - px) - 0.03) < 0.003) | (np.abs(Z - (z_front - 0.19)) < 0.003)
+                                 | (np.abs(Z - (z_front - 0.26)) < 0.003))
+                    A = np.where(rim, 0.52, A)
+                A = np.where(arm & (np.abs(np.abs(X) - (x_wr - 0.07)) < 0.003), 0.5, A)                         # cuff seam
+                ex = np.stack([R, G, Bv, A], -1)
+                Image.fromarray((np.clip(ex, 0, 1) * 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, "extra_%s.png" % key))
             # the boots' own detail in the same channel: a dark sole, a welt line and a cuff (laces read as fishnet)
             nrm = maps["Normal"]
             bd = np.full((PX, PX), 0.64, np.float32)

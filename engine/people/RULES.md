@@ -8,6 +8,8 @@ The code is in `engine/people/cast3d.py` (hair, beards, face), `kit.py` (the gam
 
 1. **Source of each look.** Each look comes from the person's row on Balance's Characters tab: body, hair style and colour, skin tone, eyes and clothes colour. Their Starting City sets the town clothes.
 2. **Review sheets.** Proposals go to the owner four at a time, one card per person (`tools/portraits.gd`, `tools/portrait_sheets.py`).
+   - Each new person in a batch has exactly one thing not yet approved (a hairstyle, a garment, a state), named on their card. Everything else on them is already approved, so approvals get faster as the cast grows. States are chosen per person to make that true (Balance `data/character_focus.json`).
+   - The new thing is never hidden under something else, such as hair under a hat.
    - Each card shows every check view: front, true side profile, face, back, three-quarter and feet. The camera lines up with the way the body faces.
    - Each card also lists the look, what the person wears (every garment and accessory, and the state it's in) and the colours shown.
    - Labels are large enough to read.
@@ -40,10 +42,11 @@ The code is in `engine/people/cast3d.py` (hair, beards, face), `kit.py` (the gam
    - Gravity pulls it down onto the neck, and it lies on the back.
 11. **High ponytail.** It's tied high and looks like a bun from the front. At the back it makes an S: it curls down where it's tied, as gravity drags it, then the tips flip back out.
 12. **Long loose hair.** Gravity lays it: it falls straight down from the head until it meets the body, then lies on it. It still has volume and drapes, but its inner surface lies on the back and chest, with no gap. The hair starts where the back of the head leaves off.
-   - Any lock that comes in front tucks behind the ear, falls straight down until it meets the shoulder, then goes over it and down the chest. It never kinks out toward the face.
+   - Any lock that comes in front tucks behind the ear, comes forward beside the neck, and lands on the collarbone in front of the shoulder, never on the shoulder's crest. From there it lies on the clothes down the chest, touching them. It never kinks out toward the face.
+   - The back has volume and tapers to a set of rounded locks of uneven length, together making a rough V.
    - It moves with the neck and spine, each part with the bone beside it.
-   - Curls do the same: no flat shelf underneath. They hang lower toward the middle of the back, with an uneven edge, resting on the neck.
-   - **Side braid:** the hair gathers from the back of the head to below one ear, unbroken from the scalp. The braid hangs against the neck to the shoulder, then goes over it and down the front. It never juts out to the side.
+   - Curls do the same: no flat shelf underneath. They hang lower toward the middle of the back, with an uneven edge, resting on the neck. They join into one mass, with no gaps between them.
+   - **Side braid:** the hair gathers from the back of the head to below one ear, unbroken from the scalp. The braid hangs against the neck to the shoulder, then goes over it and lies on the shirt down the front. It never juts out to the side or arcs away from the body.
     - Long loose hair is swept back, as if a hand had been run through it: from the hairline at the temple and above, back over the top of the ear (close to it), to behind the shoulders.
     - There's a single lock between the ear and the bangs on each side.
     - The ear is never caught under the hair: the hair passes above the ear and tucks behind it.
@@ -86,7 +89,10 @@ The code is in `engine/people/cast3d.py` (hair, beards, face), `kit.py` (the gam
 25. **Layers.** Every garment hangs on the body's own outline at each height. Each piece worn over another sits one layer deeper out, so it touches the piece beneath. A ruffle or ribbon lies on its skirt, never hovering off it or sinking into it.
 26. **Skirts.** Skirts and coats sit close on the waist, within the body's own size there, then hang from the hips. They never get narrower as they go down, and only widen where the design flares.
    - The body's outline at each height is its real outline, measured from its middle along each direction. Never use the furthest reach in each direction as a radius: that bulged 3 cm out in front of the belly.
-   - A coat's skirts are their own colour, apart from the top above them and the trousers below.
+   - Below the hips a skirt is a straight line out to the hem that just holds the legs, widening only where the design flares. It never follows the legs out at the knee (bell-bottoms).
+   - A band at the waist (an obi, a sash) sits close on it, as a skirt's top does.
+   - **Long coat (Basket, after the browncoat in *Firefly*):** open down the front over a button-down shirt. It has a collar, long sleeves with darker leather cuffs, and skirts to below the knee, all one colour of its own, apart from the shirt, trousers, skin and hair.
+   - **Button-down shirt:** a placket down the front, a collar, a yoke across the back, two chest pockets and cuff seams, with its top buttons open in a V. Not the knit.
 27. **Boots.** Boots are painted onto the feet.
 28. **Straps and vines.** Straps and vines run where real ones would. Acorn's vines make two loops, each from the side of the waist up over the opposite shoulder and back down to the same side.
 
@@ -95,7 +101,10 @@ The code is in `engine/people/cast3d.py` (hair, beards, face), `kit.py` (the gam
 29. **Following the body.** Everything worn is attached to the bone it sits on: the head for goggles, hats, hoods and garlands; the upper spine for things on the chest; the pelvis for skirts and sashes. It moves with the body as it stands, and is never left behind by the idle.
 30. **On, never through.** Accessories sit on the body or hair, never through it.
     - A hat sits on the head, its band at the hairline, sized to that head; never at a fixed height.
-    - Its crown holds the whole head and all the hair above the band. Nothing shows through the crown, and the crown is tall enough for the hair under it.
+    - Its band runs round the head from an inch below the hairline at the forehead, above the ears, to the back of the head at the hairline's height, so the hat tilts down a little in front.
+    - The crown is the head's own size round that band, and as wide at the top as at the band. The brim is thin, about 4 mm (never a coin's thickness).
+    - The hair under a hat is pressed to the inside of the crown. The hat never grows for the hair.
+    - A sash is joined at the hip. Beads sit on the neck, never in it.
     - A garland is attached to the hairstyle: its flowers nestle into the hair around the head, higher at the front than the back, the front just above the hairline (never on bare forehead).
     - A ribbon hangs from the garland's back.
 31. **Two states.** Items worn on the head have two states, up and down, and the card says which one is shown.
@@ -141,8 +150,10 @@ The code is in `engine/people/cast3d.py` (hair, beards, face), `kit.py` (the gam
   - Amber Aubergine: curls; Cora Memory: grey curls (elder); Hinta DeWilde: bun; Ash Phoenix: full beard, low ponytail, kimono; Hope Springs: long straight hair; Laura DeWilde: goggles, hood; Molly Tauve: turtleneck, garland; Sue Shi: pixie, flamenco skirt layers; Terry Awhile: white curls; Tuck Enroll: straight hair on a man; Walter Log: short beard.
   - Buck Tradition: ponytail with a full beard; Dustin Mai-i: Basket's coat and hat; Flora Fauna: Ruby's festive collar and sash; Mark King: side braid; Martha Merrier: Basket's wide-brimmed hat over spiked hair; Rusty Razor: a man's bun, sloped collar.
   - Approved so far: Amber, Ash, Cora, Hinta, Hope (hair still being refined), Laura, Molly, Terry, Walter.
+  - Next: Cliff Hanger: straight hair with framing (curtain bangs); Sharp Tern: spiked hair, no hat; Angus Prime: a man's bun; Dawn Knight: Bird's hood up. Rusty Razor: Basket's button-down shirt.
 - **The character suite.** While building characters, run Balance's `tools/run_character_tests.sh` (people and fit: body, clothes, rigging, placement), not the whole game's suite. The whole suite runs before a merge.
 
 ## Process
 
 36. **Same-day records.** The owner's decisions go into these rules and Balance's docs the same day.
+37. **Test suites.** While first drafts are being approved, run only the character suite. The whole game suite waits until every character's second draft is done.

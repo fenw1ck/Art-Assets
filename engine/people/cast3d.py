@@ -964,6 +964,10 @@ def hair(f, body, L, arm):
             up = min(max((d_ - 0.10) / 0.06, 0.0), 1.0)
             down = min(max((0.46 - d_) / 0.12, 0.0), 1.0)
             trap = math.sin(math.pi * min(max((d_ - 0.14) / 0.2, 0.0), 1.0))     # the tops of the shoulders rise most
+            if way < 0:
+                # in front it lies on the collarbone and chest, which don't stand out in the idle: no extra room
+                # (it hung off the shoulder with a gap, owner 27 Dec 2026)
+                return r + gap
             return r + gap + 0.015 * up * down + 0.012 * trap
         cl = clear(z0)
         def slab(z_):
@@ -1025,11 +1029,20 @@ def hair(f, body, L, arm):
             q = np.stack([np.clip(X, xs[0], xs[-1]), np.clip(Z, zs[0], zs[-1])], -1)
             yin = inner(q.reshape(-1, 2)).reshape(X.shape)
             t = np.clip((z_start - Z) / (z_start - (cc[2] + tip_mid)), 0.0, 1.0)
-            th = np.where(t < 0.2, th_top + (th_mid - th_top) * t / 0.2, th_mid - (th_mid - 0.005) * (t - 0.2) / 0.8)
-            th = th * (0.8 + 0.2 * np.abs(np.sin(X / 0.016 * math.pi)))           # strands
+            # more volume (owner, 27 Dec 2026), tapering to the ends, which are a set of rounded locks of uneven
+            # length, together making a rough V down the back
+            th = np.where(t < 0.25, th_top + (th_mid - th_top) * t / 0.25, th_mid - (th_mid - 0.012) * (t - 0.25) / 0.75)
+            lw = 0.026                                                        # a lock's width at the ends
+            li = np.floor(X / lw + 0.5)
+            u = (X - li * lw) / (lw * 0.5)                                    # -1..1 across the lock
+            jit = 0.03 * np.sin(li * 2.7) + 0.02 * np.sin(li * 5.3)            # uneven lengths
+            a = np.clip(np.abs(li * lw) / xh, 0.0, 1.0)
+            tip0 = cc[2] + tip_side + (tip_mid - tip_side) * (1.0 - a) + jit
+            round_ = lw * 0.5 * (1.0 - np.sqrt(np.clip(1.0 - u * u, 0.0, 1.0)))   # each end a round arc
+            tip = tip0 + round_
+            near_end = np.clip(1.0 - (Z - tip0) / 0.08, 0.0, 1.0)              # the locks part only near their ends
+            th = th * (1.0 - 0.45 * near_end * u * u) * (0.85 + 0.15 * np.abs(np.sin(X / 0.016 * math.pi)))
             d = np.maximum(yin - p[..., 1], p[..., 1] - (yin + th))
-            a = np.clip(np.abs(X) / xh, 0.0, 1.0)
-            tip = cc[2] + tip_side + (tip_mid - tip_side) * (1.0 - a) + 0.012 * np.sin(X * 47.0) + 0.008 * np.sin(X * 113.0)
             d = np.maximum(d, tip - Z)
             d = np.maximum(d, np.abs(X) - xh)
             return np.maximum(d, Z - (z_start + 0.03))
@@ -1108,8 +1121,13 @@ def hair(f, body, L, arm):
         r = (r0 + r1) / 2
         behind = fall(s0[0], s0[1], s0[2], cc[2] + rr[2] * (ear_d["bottom"] - 0.15), +1, r)    # clear of the ear
         e = behind[-1]
-        down = fall(e[0], e[1], e[2], cc[2] - 0.36, -1, r)
-        return head_path + behind[1:] + down[1:]
+        # forward beside the neck before it drops, so it lands on the collarbone in front of the shoulder, not on
+        # the shoulder's crest (owner, 27 Dec 2026), and lies on the chest from there
+        z_n = cc[2] - 0.16
+        col = _hb[(np.abs(_hb[:, 0] - e[0]) < 0.012) & (np.abs(_hb[:, 2] - z_n) < 0.012)]
+        y_f = (col[:, 1].min() - r - 0.004) if len(col) else e[1] - 0.05
+        down = fall(e[0], y_f, z_n + 0.02, cc[2] - 0.36, -1, r)
+        return head_path + behind[1:] + down
     def swept(sd, k, z_end):
         """Hair from the hairline swept back over the top of the ear, as if a hand had been run through it
         (owner, 26 Dec 2026), then down the back as gravity lays it."""
@@ -1121,7 +1139,7 @@ def hair(f, body, L, arm):
     if style in ("straight", "long", "straight_framed"):
         # the back: one sheet draped from the head onto the neck, shoulders and back (owner, 26 Dec 2026: "the
         # hair would start where the back left off"), its inside on the body with no gap
-        curt = curtain(rr[0] * 0.8, cc[2] + rr[2] * 0.35, -0.62, -0.42)
+        curt = curtain(rr[0] * 0.8, cc[2] + rr[2] * 0.35, -0.62, -0.42, th_top=0.012, th_mid=0.03)
         locks = [(front_lock(sd), 0.02, 0.011) for sd in (1, -1)]
         if style != "straight_framed":
             locks += [(swept(sd, k, cc[2] - 0.09), 0.02, 0.014) for sd in (1, -1) for k in (0, 1)]   # into the sheet
@@ -1209,22 +1227,23 @@ def hair(f, body, L, arm):
             # the underside: no flat shelf round the back (owner, 26 Dec 2026: "a hard flat plane on the underside")
             # but curls hanging lower toward the middle of the back, in an uneven edge, drawn down and in by
             # gravity onto the neck and the top of the back, resting on them (fall)
-            for i in range(26):
+            for i in range(40):
                 az = math.pi + rng.uniform(-0.85, 0.85)
                 drop = 0.05 + 0.07 * (1 - abs(az - math.pi) / 0.85) + rng.uniform(0, 0.03)
                 x = math.sin(az) * rr[0] * 0.85
                 y = cc[1] - math.cos(az) * rr[1] * 0.75
                 z = cc[2] - rr[2] * 0.6
                 path = fall(cc[0] + x, y, z, z - drop, +1, 0.022, gap=0.002)
-                hang.append(path[-1])
+                hang.append((path[0], path[-1]))
         def fn(p):
             d = cap(p, 0.004)
             for u in pts:
                 q = cc + np.array([u[0] * (rr[0] + 0.014), u[1] * (rr[1] + 0.014), u[2] * (rr[2] + 0.014)])
                 q = q + np.array([0, 0, -0.06 if big and u[2] < 0 else 0.0])
                 d = S.smin(d, S.sphere(p, q, 0.027 if big else 0.018), 0.004)
-            for q in hang:
-                d = S.smin(d, S.sphere(p, q, 0.024), 0.006)
+            for top_, q in hang:              # each one joined up to the head, the curls merging (no gaps)
+                d = S.smin(d, lock(p, [top_, q], 0.026, 0.028), 0.016)
+                d = S.smin(d, S.sphere(p, q, 0.03), 0.016)
             return S.smax(d, zone(p) - (0.12 if big else 0.0) * (p[..., 1] > cc[1] + rr[1] * 0.3), 0.008)
         ext = np.array([0.09, 0.12, 0.26 if big else 0.07])
         parts.append(sdf_object("hair", fn, cc - rr - ext, cc + rr + 0.07, 0.0035, col, rough=0.6))
@@ -1283,12 +1302,10 @@ def hair(f, body, L, arm):
             db, _ = back_tree.query(p.reshape(-1, 3), distance_upper_bound=0.05)
             db = np.minimum(db, 0.05).reshape(p.shape[:-1])
             edge = cc[2] + rr[2] * (-0.72 + 0.06 * np.sin(X * 9.0) + 0.04 * np.sin(X * 23.0) + 0.12 * np.abs(X))
-            behind = (cc[1] + rr[1] * 0.25) - p[..., 1]               # behind the ears only
-            layer = np.maximum.reduce([db - 0.009, edge - p[..., 2], behind])
-            d = S.smin(d, layer, 0.01)
-            ear = np.maximum(rr[0] * 0.78 - np.abs(p[..., 0]), np.maximum(p[..., 2] - (cc[2] + rr[2] * (ear_d["top"] + 0.05)),
-                             np.abs(p[..., 1] - (cc[1] + rr[1] * (ear_d["front"] + ear_d["back"]) / 2)) - rr[1] * 0.4))
-            return S.smax(d, -ear, 0.005)
+            layer = np.maximum(db - 0.009, edge - p[..., 2])
+            d = S.smin(d, S.smax(layer, zone(p), 0.012), 0.01)
+            # (the ear: kept clear by the zone's smooth ellipse; a box cut left a notch above and behind it)
+            return d
         parts.append(sdf_object("hair", fn, lo, hi + np.array([0, 0, 0.06]), 0.0035, col))
     elif style == "spiked":
         rng = np.random.default_rng(7 if style == "pixie" else 9)
