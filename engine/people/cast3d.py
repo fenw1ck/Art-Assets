@@ -964,11 +964,8 @@ def hair(f, body, L, arm):
             up = min(max((d_ - 0.10) / 0.06, 0.0), 1.0)
             down = min(max((0.46 - d_) / 0.12, 0.0), 1.0)
             trap = math.sin(math.pi * min(max((d_ - 0.14) / 0.2, 0.0), 1.0))     # the tops of the shoulders rise most
-            if way < 0:
-                # in front it lies on the collarbone and chest, which don't stand out in the idle: no extra room
-                # (it hung off the shoulder with a gap, owner 27 Dec 2026)
-                return r + gap
-            return r + gap + 0.015 * up * down + 0.012 * trap
+            # (no extra room: the hair moves with the skin under it now, sharing its weights)
+            return r + gap
         cl = clear(z0)
         def slab(z_):
             q = sl[np.abs(sl[:, 2] - z_) < max(dz, 0.004)]
@@ -985,6 +982,10 @@ def hair(f, body, L, arm):
             sb = slab(z)
             if sb:
                 surf = sb[1] + cl if way > 0 else sb[0] - cl
+                # below the neck long hair rests on the back and chest even where it would hang clear of them
+                # (owner, 27 Dec 2026: on the body, moving with it)
+                if way > 0 and z < cc[2] - 0.2:
+                    touching = True
                 if touching or sb[0] - cl < y < sb[1] + cl:
                     # the head only pushes it out: it falls straight from the back of the skull, never hugging the
                     # nape under it; it lies on the body from the shoulders down
@@ -1015,7 +1016,7 @@ def hair(f, body, L, arm):
             hd = _hb[(np.abs(_hb[:, 0] - (cc[0] + x)) < 0.004) & (np.abs(_hb[:, 2] - z_start) < 0.008)]
             if not len(hd):
                 continue
-            path = fall(cc[0] + x, hd[:, 1].max() + 0.001, z_start + 0.02, zs[0], +1, 0.002, gap=0.007, dz=0.004)
+            path = fall(cc[0] + x, hd[:, 1].max() + 0.001, z_start + 0.02, zs[0], +1, 0.002, gap=0.004, dz=0.004)
             pz = np.array([q[2] for q in path])[::-1]
             py = np.array([q[1] for q in path])[::-1]
             ys[i] = np.interp(zs, pz, py)
@@ -1035,7 +1036,7 @@ def hair(f, body, L, arm):
             lw = 0.026                                                        # a lock's width at the ends
             li = np.floor(X / lw + 0.5)
             u = (X - li * lw) / (lw * 0.5)                                    # -1..1 across the lock
-            jit = 0.03 * np.sin(li * 2.7) + 0.02 * np.sin(li * 5.3)            # uneven lengths
+            jit = 0.012 * np.sin(li * 2.7) + 0.008 * np.sin(li * 5.3)          # uneven lengths, the V still smooth
             a = np.clip(np.abs(li * lw) / xh, 0.0, 1.0)
             tip0 = cc[2] + tip_side + (tip_mid - tip_side) * (1.0 - a) + jit
             round_ = lw * 0.5 * (1.0 - np.sqrt(np.clip(1.0 - u * u, 0.0, 1.0)))   # each end a round arc
@@ -1094,7 +1095,7 @@ def hair(f, body, L, arm):
             q = p - cc                    # big combed locks, fading out at the hairline (they made drips there)
             ang = np.arctan2(q[..., 0], q[..., 2] + rr[2] * 0.6)
             fade = np.clip((-below - 0.004) / 0.03, 0.0, 1.0)
-            d = d + (0.002 if taper else 0.0035) * np.sin(ang * 14.0) * fade
+            d = d - (0.002 if taper else 0.0035) * np.cos(ang * 14.0) * fade   # (a crest in the middle: a groove there read as a dimple, owner 27 Dec 2026)
         # the sideburn strip in front of the ear is not cut by the forehead's hairline (the zone sets its length)
         burn = np.maximum(rr[0] * 0.72 - np.abs(p[..., 0]), np.abs(p[..., 1] - (cc[1] + rr[1] * (ear_d["front"] - 0.14))) - rr[1] * 0.1)
         front = np.where(burn < 0, -1.0, front)
@@ -1128,6 +1129,11 @@ def hair(f, body, L, arm):
         y_f = (col[:, 1].min() - r - 0.004) if len(col) else e[1] - 0.05
         down = fall(e[0], y_f, z_n + 0.02, cc[2] - 0.36, -1, r)
         return head_path + behind[1:] + down
+    def tendril(sd):
+        """A small, light strand in front of the ear (behind any tucked bangs), down to the jawline (owner,
+        27 Dec 2026)."""
+        return [P(sd * 0.9, ear_d["front"] - 0.2, ear_d["top"] + 0.22), P(sd * 1.0, ear_d["front"] - 0.12, ear_d["top"] - 0.1),
+                P(sd * 1.02, ear_d["front"] - 0.1, ear_d["bottom"] + 0.05), P(sd * 0.98, ear_d["front"] - 0.16, ear_d["bottom"] - 0.32)]
     def swept(sd, k, z_end):
         """Hair from the hairline swept back over the top of the ear, as if a hand had been run through it
         (owner, 26 Dec 2026), then down the back as gravity lays it."""
@@ -1139,8 +1145,12 @@ def hair(f, body, L, arm):
     if style in ("straight", "long", "straight_framed"):
         # the back: one sheet draped from the head onto the neck, shoulders and back (owner, 26 Dec 2026: "the
         # hair would start where the back left off"), its inside on the body with no gap
-        curt = curtain(rr[0] * 0.8, cc[2] + rr[2] * 0.35, -0.62, -0.42, th_top=0.012, th_mid=0.03)
+        # (the framed style much fuller at the back, owner 27 Dec 2026: "10x the volume", growing from the crown)
+        framed_ = style == "straight_framed"
+        curt = curtain(rr[0] * (0.92 if framed_ else 0.85), cc[2] + rr[2] * 0.35, -0.62, -0.42,
+                       th_top=0.012, th_mid=0.065 if framed_ else 0.035)
         locks = [(front_lock(sd), 0.02, 0.011) for sd in (1, -1)]
+        locks += [(tendril(sd), 0.007, 0.003) for sd in (1, -1)]
         if style != "straight_framed":
             locks += [(swept(sd, k, cc[2] - 0.09), 0.02, 0.014) for sd in (1, -1) for k in (0, 1)]   # into the sheet
     if style in ("straight", "long"):
@@ -1152,7 +1162,7 @@ def hair(f, body, L, arm):
             for pts, r0, r1 in locks:
                 d = S.smin(d, lock(p, pts, r0, r1), 0.012)
             return d
-        parts.append(sdf_object("hair", fn, cc - np.array([rr[0] + 0.14, rr[1] + 0.14, 0.7]), hi + np.array([0.04, 0.08, 0]), 0.004, col))
+        parts.append(sdf_object("hair", fn, cc - np.array([rr[0] + 0.14, rr[1] + 0.14, 0.7]), hi + np.array([0.04, 0.12, 0]), 0.004, col))
     elif style == "straight_framed":
         def fn(p):
             d = cap(p)
@@ -1167,8 +1177,10 @@ def hair(f, body, L, arm):
                            P(sd * 1.02, ear_d["back"] + 0.18 + o, ear_d["bottom"] - 0.12), P(sd * 1.18, ear_d["back"] + 0.38 + o, ear_d["bottom"] - 0.2)]
                     d = S.smin(d, lock(p, pts, 0.022, 0.007), 0.012)
             d = S.smin(d, curt(p), 0.012)
+            for pts, r0, r1 in locks:         # the lock to the collarbone and the tendril to the jaw
+                d = S.smin(d, lock(p, pts, r0, r1), 0.01)
             return d
-        parts.append(sdf_object("hair", fn, cc - np.array([rr[0] + 0.16, rr[1] + 0.14, 0.7]), hi + np.array([0.04, 0.08, 0]), 0.004, col))
+        parts.append(sdf_object("hair", fn, cc - np.array([rr[0] + 0.16, rr[1] + 0.14, 0.7]), hi + np.array([0.04, 0.12, 0]), 0.004, col))
     elif style == "braid":
         def fn(p):
             d = cap(p)
@@ -1252,7 +1264,17 @@ def hair(f, body, L, arm):
         at = np.array([0, rr[1] * 0.15, rr[2] + 0.045]) if scarf else np.array([0, rr[1] * 0.6, rr[2] * 0.95])
         def fn(p):
             d = cap(p, 0.005)
-            d = S.smin(d, S.sphere(p, cc + at, 0.05), 0.02)
+            # a defined knot (owner, 27 Dec 2026): it tightens again at the band where it meets the head, and its
+            # twists show, instead of melting into the hair
+            c_ = cc + at
+            out_ = (c_ - cc) / np.linalg.norm(c_ - cc)
+            band_ = c_ - out_ * 0.045
+            q = p - c_
+            tw = 0.004 * np.sin(np.arctan2(q[..., 0], q[..., 1]) * 5.0 + q[..., 2] * 60.0)
+            knot = S.sphere(p, c_, 0.048) + tw
+            stalk = S.cone(p, band_ - out_ * 0.02, band_ + out_ * 0.012, 0.03, 0.017)
+            d = S.smin(d, stalk, 0.008)
+            d = S.smin(d, knot, 0.005)
             # (no loose locks down the face: they made a strip from mid-ear curling under the jaw, owner 26 Dec 2026)
             return d
         parts.append(sdf_object("hair", fn, cc - rr - np.array([0.07, 0.07, 0.12]), hi + np.array([0, 0.06, 0.1]), 0.004, col))
@@ -1329,6 +1351,18 @@ def hair(f, body, L, arm):
                 az = -2.4 + k * 0.48
                 tufts.append([P(math.sin(az) * 0.5, -math.cos(az) * 0.5, 0.8),
                               P(math.sin(az) * 0.95, -math.cos(az) * 0.95, 1.15 + 0.1 * rng.uniform())])
+            # more in the middle, standing up (owner, 27 Dec 2026)
+            for k in range(6):
+                az = k * math.tau / 6 + 0.3
+                tufts.append([P(math.sin(az) * 0.12, -math.cos(az) * 0.12, 0.95),
+                              P(math.sin(az) * 0.3, -math.cos(az) * 0.3, 1.3 + 0.08 * rng.uniform())])
+            tufts.append([P(0, 0, 0.95), P(0, -0.05, 1.36)])
+            # and lower down the sides, between and below the ring, standing out from the head, not up
+            for k in range(12):
+                az = -2.6 + k * 0.475
+                el = 0.45 + 0.12 * (k % 2)
+                base = np.array([math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el)])
+                tufts.append([P(*(base * 0.98)), P(*(base * 1.32 + np.array([0, 0, 0.06])))])
         if style != "pixie":
             back = []
         def fn(p):
@@ -1359,11 +1393,7 @@ def hair(f, body, L, arm):
             radii = [0.024 + 0.026 * math.sin(t_ / 0.35 * math.pi / 2) if t_ < 0.35 else 0.05 - 0.038 * (t_ - 0.35) / 0.65
                      for t_ in ts_]
             d = S.smin(d, lock_r(p, pts, radii), 0.02)
-            for j, (fi, sx_) in enumerate(((0.45, 1.0), (0.62, -1.0), (0.8, 1.0))):
-                a = pts[int(fi * (n - 1))]
-                rad = radii[int(fi * (n - 1))]
-                flick = [a, a + np.array([sx_ * (rad + 0.004), 0.012, -0.03]), a + np.array([sx_ * (rad + 0.016), 0.024, -0.05])]
-                d = S.smin(d, lock(p, flick, 0.011, 0.003), 0.008)
+            # (no flicks: too small and pointed, owner 27 Dec 2026)
             d = S.smin(d, S.sphere(p, tie + np.array([0, 0.01, 0]), 0.03), 0.012)      # gathered at the tie
             return d
         parts.append(sdf_object("hair", fn, cc - np.array([rr[0] + 0.08, rr[1] + 0.09, 0.5]), hi + np.array([0, 0.16, 0.02]), 0.004, col))
@@ -1377,23 +1407,38 @@ def hair(f, body, L, arm):
             o.parent = arm
             o.parent_type = "OBJECT"
             o.matrix_world = mw
-            # each part of it carried by the bone beside it, blended between them down the spine (all of it on
-            # spine_03 swung its lower half out behind as the figure leant forward: the tips are below that joint)
-            chain = [b for b in ("Head", "neck_01", "spine_03", "spine_02", "spine_01") if b in arm.pose.bones]
-            hz = [(arm.matrix_world @ arm.pose.bones[b].head).z for b in chain]
-            hz[0] = cc[2] - 0.06                       # the head carries all that is level with it
-            groups = {n: o.vertex_groups.new(name=n) for n in chain}
-            for v in o.data.vertices:
-                z = (o.matrix_world @ v.co).z
-                if z >= hz[0]:
-                    groups[chain[0]].add([v.index], 1.0, "REPLACE")
-                    continue
-                for i in range(len(chain) - 1):
-                    if z >= hz[i + 1] or i == len(chain) - 2:
-                        t = min(max((hz[i] - z) / max(hz[i] - hz[i + 1], 1e-4), 0.0), 1.0)
-                        groups[chain[i]].add([v.index], 1.0 - t, "REPLACE")
-                        groups[chain[i + 1]].add([v.index], t, "REPLACE")
-                        break
+            # it moves with the body by sharing its skin's weights (owner, 27 Dec 2026: "the answer is not space
+            # from the body but moving with the body"): each point takes the bone weights of the body's surface
+            # nearest it, blended over the few nearest, so hair lying on the back or chest moves exactly with them
+            from scipy.spatial import cKDTree as _KD2
+            bw = body.matrix_world
+            bpos = np.array([tuple(bw @ v.co) for v in body.data.vertices])
+            gnames = [g.name for g in body.vertex_groups]
+            W = np.zeros((len(bpos), len(gnames)), np.float32)
+            for v in body.data.vertices:
+                for g in v.groups:
+                    W[v.index, g.group] = g.weight
+            tree2 = _KD2(bpos)
+            hp = np.array([tuple(o.matrix_world @ v.co) for v in o.data.vertices])
+            dd, ii = tree2.query(hp, k=6)
+            wts = 1.0 / np.maximum(dd, 0.003)
+            hw = (W[ii] * wts[..., None]).sum(1) / wts.sum(1)[:, None]
+            # the head carries all that is level with it (hair over the ears is not carried by the jaw or neck)
+            head_i = gnames.index("Head") if "Head" in gnames else -1
+            hz = hp[:, 2]
+            if head_i >= 0:
+                up = np.clip((hz - (cc[2] - 0.09)) / 0.04, 0.0, 1.0)[:, None]
+                onehot = np.zeros_like(hw)
+                onehot[:, head_i] = 1.0
+                hw = hw * (1 - up) + onehot * up
+            hw = hw / np.maximum(hw.sum(1, keepdims=True), 1e-6)
+            groups = {}
+            for gi in np.where(hw.max(0) > 0.01)[0]:
+                groups[gi] = o.vertex_groups.new(name=gnames[gi])
+            for vi in range(len(hp)):
+                for gi, vg in groups.items():
+                    if hw[vi, gi] > 0.01:
+                        vg.add([vi], float(hw[vi, gi]), "REPLACE")
             mod = o.modifiers.new("Armature", "ARMATURE")
             mod.object = arm
             continue
