@@ -944,6 +944,96 @@ def hair(f, body, L, arm):
                     y = min(lo_ - r - gap, y + 0.5 * abs(z_tip - z0) / steps)
             pts.append(np.array([cc[0] + x, y, z]))
         return pts
+    # the head and body together, for hair falling past one onto the other
+    from scipy.spatial import cKDTree as _KD
+    _hb = np.array([tuple(body.matrix_world @ v.co) for v in body.data.vertices])
+    _hb = surface_samples(body, _hb, lambda m: (m[:, 2] > cc[2] - 0.75) & (np.abs(m[:, 0]) < 0.17))
+    _hb = _hb[(_hb[:, 2] > cc[2] - 0.75) & (np.abs(_hb[:, 0]) < 0.17)]
+    def fall(x, y0, z0, z_tip, way, r, gap=0.004, dz=0.004):
+        """A lock's path as gravity lays it (owner, 26 Dec 2026: "fall straight until hitting the body, then
+        conform to the body"): from (x, y0, z0) in metres it drops straight down until the head or body is in its
+        way, then lies on that surface at the back (way +1) or front (-1), r + gap off it, following it in and out
+        as it goes down. Returns points in metres."""
+        sl = _hb[np.abs(_hb[:, 0] - x) < r * 0.5 + 0.006]
+        def clear(z_):
+            # more room over the base of the neck and the shoulders: a turtleneck's collar lies there, and the
+            # shoulders rise and roll back as the arms come down from this pose to the idle (the hair went in)
+            # (measured in the idle: the upper back stands up to 2 cm further out than in this pose, down to the
+            # shoulder blades' lower edge)
+            d_ = cc[2] - z_
+            up = min(max((d_ - 0.10) / 0.06, 0.0), 1.0)
+            down = min(max((0.46 - d_) / 0.12, 0.0), 1.0)
+            trap = math.sin(math.pi * min(max((d_ - 0.14) / 0.2, 0.0), 1.0))     # the tops of the shoulders rise most
+            return r + gap + 0.015 * up * down + 0.012 * trap
+        cl = clear(z0)
+        def slab(z_):
+            q = sl[np.abs(sl[:, 2] - z_) < max(dz, 0.004)]
+            return (q[:, 1].min(), q[:, 1].max()) if len(q) else None
+        y, z = y0, z0
+        sb = slab(z)
+        if sb and sb[0] - cl < y < sb[1] + cl:
+            y = sb[1] + cl if way > 0 else sb[0] - cl
+        pts = [np.array([x, y, z])]
+        touching = False
+        while z > z_tip:
+            z -= dz
+            cl = clear(z)
+            sb = slab(z)
+            if sb:
+                surf = sb[1] + cl if way > 0 else sb[0] - cl
+                if touching or sb[0] - cl < y < sb[1] + cl:
+                    # the head only pushes it out: it falls straight from the back of the skull, never hugging the
+                    # nape under it; it lies on the body from the shoulders down
+                    if z < cc[2] - 0.15 or not (sb[0] - cl < y < sb[1] + cl):
+                        touching = touching or z < cc[2] - 0.15
+                    y = surf if (touching or (way > 0 and surf > y) or (way < 0 and surf < y)) else y
+            pts.append(np.array([x, y, z]))
+        # fewer points along it, where it bends (straight runs need two)
+        keep = [pts[0]]
+        for i in range(1, len(pts) - 1):
+            a, b, c_ = keep[-1], pts[i], pts[i + 1]
+            u = c_ - a
+            off = np.linalg.norm(np.cross(b - a, u)) / max(np.linalg.norm(u), 1e-9)
+            if off > 0.0012 or np.linalg.norm(b - a) > 0.05:
+                keep.append(b)
+        keep.append(pts[-1])
+        return keep
+    def curtain(x_half, z_start, tip_mid, tip_side, th_top=0.010, th_mid=0.016):
+        """Long loose hair down the back as one draped sheet: each column across it falls from the back of the
+        head as gravity lays it (fall), so its inside lies on the neck, shoulders and back with no gap; it is
+        thickest a little below the head and thins to its tips, in strands, its ends in a V down the back with
+        an uneven edge. Returns the sheet's distance function."""
+        from scipy.interpolate import RegularGridInterpolator as RGI
+        xs = np.linspace(-x_half, x_half, int(2 * x_half / 0.005) + 1)
+        zs = np.arange(cc[2] + tip_mid - 0.03, z_start + 0.0201, 0.004)
+        ys = np.full((len(xs), len(zs)), np.nan)
+        for i, x in enumerate(xs):
+            hd = _hb[(np.abs(_hb[:, 0] - (cc[0] + x)) < 0.004) & (np.abs(_hb[:, 2] - z_start) < 0.008)]
+            if not len(hd):
+                continue
+            path = fall(cc[0] + x, hd[:, 1].max() + 0.001, z_start + 0.02, zs[0], +1, 0.002, gap=0.007, dz=0.004)
+            pz = np.array([q[2] for q in path])[::-1]
+            py = np.array([q[1] for q in path])[::-1]
+            ys[i] = np.interp(zs, pz, py)
+        good = ~np.isnan(ys).any(1)
+        xs, ys = xs[good], ys[good]
+        inner = RGI((xs, zs), ys, bounds_error=False, fill_value=None)
+        xh = float(np.abs(xs).max())
+        def fn(p):
+            X = p[..., 0] - cc[0]
+            Z = p[..., 2]
+            q = np.stack([np.clip(X, xs[0], xs[-1]), np.clip(Z, zs[0], zs[-1])], -1)
+            yin = inner(q.reshape(-1, 2)).reshape(X.shape)
+            t = np.clip((z_start - Z) / (z_start - (cc[2] + tip_mid)), 0.0, 1.0)
+            th = np.where(t < 0.2, th_top + (th_mid - th_top) * t / 0.2, th_mid - (th_mid - 0.005) * (t - 0.2) / 0.8)
+            th = th * (0.8 + 0.2 * np.abs(np.sin(X / 0.016 * math.pi)))           # strands
+            d = np.maximum(yin - p[..., 1], p[..., 1] - (yin + th))
+            a = np.clip(np.abs(X) / xh, 0.0, 1.0)
+            tip = cc[2] + tip_side + (tip_mid - tip_side) * (1.0 - a) + 0.012 * np.sin(X * 47.0) + 0.008 * np.sin(X * 113.0)
+            d = np.maximum(d, tip - Z)
+            d = np.maximum(d, np.abs(X) - xh)
+            return np.maximum(d, Z - (z_start + 0.03))
+        return fn
     short = style in ("pixie", "bun", "curly_short", "ponytail", "spiked")
     from scipy.spatial import cKDTree
     bv = np.array([tuple(body.matrix_world @ v.co) for v in body.data.vertices])
@@ -1008,35 +1098,43 @@ def hair(f, body, L, arm):
     lo = cc - rr - 0.07
     hi = cc + rr + 0.07
     parts = []
+    def front_lock(sd, r0=0.02, r1=0.011):
+        """One lock each side tucked behind the ear and lying in front of the shoulder (owner, 26 Dec 2026): from
+        the hairline back over the top of the ear, close to the head, behind it, then straight down past the
+        lobe until it meets the shoulder, over it and down the chest, lying on it (fall)."""
+        head_path = [P(sd * 0.80, -0.55, 0.85), P(sd * 1.0, -0.05, ear_d["top"] + 0.25),
+                     P(sd * 0.99, ear_d["back"] + 0.12, ear_d["top"] - 0.02)]
+        s0 = head_path[-1]
+        r = (r0 + r1) / 2
+        behind = fall(s0[0], s0[1], s0[2], cc[2] + rr[2] * (ear_d["bottom"] - 0.15), +1, r)    # clear of the ear
+        e = behind[-1]
+        down = fall(e[0], e[1], e[2], cc[2] - 0.36, -1, r)
+        return head_path + behind[1:] + down[1:]
+    def swept(sd, k, z_end):
+        """Hair from the hairline swept back over the top of the ear, as if a hand had been run through it
+        (owner, 26 Dec 2026), then down the back as gravity lays it."""
+        y0, z0 = ((-0.48, 0.68), (-0.3, 0.88))[k]
+        head_path = [P(sd * (0.87 + 0.03 * k), y0, z0), P(sd * (0.99 + 0.01 * k), -0.1, ear_d["top"] + 0.32 + 0.12 * k),
+                     P(sd * (0.95 + 0.01 * k), ear_d["back"] + 0.2, ear_d["top"] + 0.02 + 0.1 * k)]
+        s0 = head_path[-1]
+        return head_path + fall(s0[0], s0[1], s0[2], z_end, +1, 0.014)[1:]
+    if style in ("straight", "long", "straight_framed"):
+        # the back: one sheet draped from the head onto the neck, shoulders and back (owner, 26 Dec 2026: "the
+        # hair would start where the back left off"), its inside on the body with no gap
+        curt = curtain(rr[0] * 0.8, cc[2] + rr[2] * 0.35, -0.62, -0.42)
+        locks = [(front_lock(sd), 0.02, 0.011) for sd in (1, -1)]
+        if style != "straight_framed":
+            locks += [(swept(sd, k, cc[2] - 0.09), 0.02, 0.014) for sd in (1, -1) for k in (0, 1)]   # into the sheet
     if style in ("straight", "long"):
         def fn(p):
             d = cap(p)
             # the bangs end above the brow on the far side, leaving the temples clear (owner, 26 Dec 2026)
             d = S.smin(d, fringe(p, 1.0, reach=0.55, low=0.5), 0.01)
-            # loose hair drapes (owner, 26 Dec 2026): it falls from the head, mounds a little where it reaches the
-            # shoulders and back, then hugs the body below, with volume but no gap (its inside stood far off her)
-            for i in range(-3, 4):
-                x = i / 3.0
-                tip = -0.42 - 0.20 * (1 - abs(x))
-                pts = drape(x * rr[0] * 0.75, rr[1] * 0.55, rr[2] * 0.6, tip, +1, 0.034, 0.01)
-                d = S.smin(d, lock(p, pts, 0.034, 0.01), 0.018)
-            # swept back, as if a hand had been run through it (owner, 26 Dec 2026): from the hairline at the temple
-            # and above it, back over the top of the ear, close to it, to behind the shoulders. One lock between the
-            # ear and the bangs on each side; the hair comes round the side of the head so no inner hairline shows.
-            for sd in (1, -1):
-                # (above the ear and tucked behind it, so the ear is never caught under the hair; the first lock
-                # comes back round in front of the shoulder, the others fall behind; owner, 26 Dec 2026)
-                for k, (y0, z0) in enumerate(((-0.6, 0.5), (-0.48, 0.68), (-0.3, 0.88))):
-                    head_path = [P(sd * (0.84 + 0.03 * k), y0, z0), P(sd * (0.98 + 0.01 * k), -0.1, ear_d["top"] + 0.2 + 0.12 * k),
-                                 P(sd * (0.96 + 0.01 * k), ear_d["back"] + 0.14, ear_d["top"] - 0.12 + 0.1 * k)]
-                    start = head_path[-1]
-                    if k == 0:
-                        down = drape(start[0] - cc[0], start[1] - cc[1] + 0.005, start[2] - cc[2], -0.36, -1, 0.02, 0.009, steps=14)
-                    else:
-                        down = drape(start[0] - cc[0], start[1] - cc[1] + 0.01, start[2] - cc[2], -0.36 - 0.04 * k, +1, 0.02, 0.009, steps=14)
-                    d = S.smin(d, lock(p, head_path + down[1:], 0.02, 0.009), 0.016)
+            d = S.smin(d, curt(p), 0.012)
+            for pts, r0, r1 in locks:
+                d = S.smin(d, lock(p, pts, r0, r1), 0.012)
             return d
-        parts.append(sdf_object("hair", fn, cc - np.array([rr[0] + 0.14, rr[1] + 0.14, 0.7]), hi, 0.004, col))
+        parts.append(sdf_object("hair", fn, cc - np.array([rr[0] + 0.14, rr[1] + 0.14, 0.7]), hi + np.array([0.04, 0.08, 0]), 0.004, col))
     elif style == "straight_framed":
         def fn(p):
             d = cap(p)
@@ -1050,31 +1148,44 @@ def hair(f, body, L, arm):
                            P(sd * (0.8 + o * 0.3), -0.86 + o, 0.36 + o * 0.2), P(sd * 1.0, ear_d["back"] + 0.02 + o, ear_d["top"] + 0.02),
                            P(sd * 1.02, ear_d["back"] + 0.18 + o, ear_d["bottom"] - 0.12), P(sd * 1.18, ear_d["back"] + 0.38 + o, ear_d["bottom"] - 0.2)]
                     d = S.smin(d, lock(p, pts, 0.022, 0.007), 0.012)
-            for i in range(-3, 4):            # the rest falls down the back, as straight hair does
-                x = i / 3.0
-                pts = drape(x * rr[0] * 0.75, rr[1] * 0.55, rr[2] * 0.6, -0.42 - 0.2 * (1 - abs(x)), +1, 0.034, 0.01)
-                d = S.smin(d, lock(p, pts, 0.034, 0.01), 0.018)
+            d = S.smin(d, curt(p), 0.012)
             return d
-        parts.append(sdf_object("hair", fn, cc - np.array([rr[0] + 0.16, rr[1] + 0.14, 0.7]), hi + np.array([0.04, 0.06, 0]), 0.004, col))
+        parts.append(sdf_object("hair", fn, cc - np.array([rr[0] + 0.16, rr[1] + 0.14, 0.7]), hi + np.array([0.04, 0.08, 0]), 0.004, col))
     elif style == "braid":
         def fn(p):
             d = cap(p)
             d = S.smin(d, fringe(p, -1.0, reach=0.7, low=0.5), 0.01)
             return d
         parts.append(sdf_object("hair", fn, lo, hi, 0.004, col))
-        # the braid: from behind the left ear, over the shoulder and down the front, lying on the body (draped, as
-        # loose hair is), its plaits in turn and tapering
-        b0 = P(1.0, ear_d["back"] + 0.12, ear_d["bottom"] - 0.05)
-        bpath = drape(b0[0] - cc[0], b0[1] - cc[1], b0[2] - cc[2], -0.42, -1, 0.03, 0.018, steps=12)
-        def bfn(p):                          # the braid over the left shoulder: plaits in turn
+        # a side braid (owner, 26 Dec 2026): the hair gathered from the back of the head round to below the left
+        # ear, unbroken from the scalp, then plaited and hanging as gravity lays it: straight down against the
+        # neck to the shoulder, over it and down the front, lying on the body
+        root = P(0.86, ear_d["back"] + 0.3, ear_d["bottom"] - 0.12)
+        gather = []
+        for k in range(5):
+            x = -0.7 + k * 0.35
+            gather.append([on_skull(x, 0.45, 0.06), on_skull((x + 0.86) * 0.5, 0.05, 0.08), root])
+        behind = fall(root[0], root[1], root[2], cc[2] + rr[2] * (ear_d["bottom"] - 0.6), +1, 0.022)
+        e = behind[-1]
+        path = behind + fall(e[0], e[1], e[2], cc[2] - 0.44, -1, 0.022)[1:]
+        # even plaits along it: the path resampled every 2.2 cm
+        seg = np.array(path)
+        L_ = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(seg, axis=0), axis=1))])
+        sp = np.arange(0, L_[-1], 0.022)
+        bpath = [np.array([np.interp(v, L_, seg[:, j]) for j in range(3)]) for v in sp]
+        def bfn(p):
             d = np.full(p.shape[:-1], 1.0)
+            for g in gather:
+                d = S.smin(d, lock(p, g, 0.02, 0.022), 0.012)
             nb = len(bpath)
             for i in range(nb):
-                t = i / (nb - 1)
-                q = bpath[i] + np.array([0.008 * (1 if i % 2 else -1), 0, 0])
-                d = S.smin(d, S.ellipsoid(p, q, np.array([0.026 - 0.008 * t, 0.022 - 0.006 * t, 0.03])), 0.006)
+                t = i / max(nb - 1, 1)
+                q = bpath[i] + np.array([0.007 * (1 if i % 2 else -1), 0, 0])
+                d = S.smin(d, S.ellipsoid(p, q, np.array([0.024 - 0.008 * t, 0.02 - 0.006 * t, 0.017])), 0.005)
+            tail = bpath[-1]
+            d = S.smin(d, S.cone(p, tail, tail + np.array([0, -0.004, -0.045]), 0.012, 0.004), 0.006)   # the end below the tie
             return d
-        parts.append(sdf_object("braid", bfn, cc + np.array([-0.05, -0.25, -0.6]), cc + np.array([0.24, 0.08, 0.0]), 0.003, col))
+        parts.append(sdf_object("braid", bfn, cc + np.array([-0.1, -0.3, -0.62]), cc + np.array([0.2, 0.2, 0.12]), 0.003, col))
     elif style in ("curly", "curly_short"):
         rng = np.random.default_rng(4)
         big = style == "curly"
@@ -1093,14 +1204,29 @@ def hair(f, body, L, arm):
             if not big and abs(az) > 1.2 and el < 0.3:
                 continue
             pts.append(np.array([math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el)]))
+        hang = []
+        if big:
+            # the underside: no flat shelf round the back (owner, 26 Dec 2026: "a hard flat plane on the underside")
+            # but curls hanging lower toward the middle of the back, in an uneven edge, drawn down and in by
+            # gravity onto the neck and the top of the back, resting on them (fall)
+            for i in range(26):
+                az = math.pi + rng.uniform(-0.85, 0.85)
+                drop = 0.05 + 0.07 * (1 - abs(az - math.pi) / 0.85) + rng.uniform(0, 0.03)
+                x = math.sin(az) * rr[0] * 0.85
+                y = cc[1] - math.cos(az) * rr[1] * 0.75
+                z = cc[2] - rr[2] * 0.6
+                path = fall(cc[0] + x, y, z, z - drop, +1, 0.022, gap=0.002)
+                hang.append(path[-1])
         def fn(p):
             d = cap(p, 0.004)
             for u in pts:
                 q = cc + np.array([u[0] * (rr[0] + 0.014), u[1] * (rr[1] + 0.014), u[2] * (rr[2] + 0.014)])
                 q = q + np.array([0, 0, -0.06 if big and u[2] < 0 else 0.0])
                 d = S.smin(d, S.sphere(p, q, 0.027 if big else 0.018), 0.004)
-            return S.smax(d, zone(p), 0.008)
-        ext = np.array([0.09, 0.09, 0.14 if big else 0.07])
+            for q in hang:
+                d = S.smin(d, S.sphere(p, q, 0.024), 0.006)
+            return S.smax(d, zone(p) - (0.12 if big else 0.0) * (p[..., 1] > cc[1] + rr[1] * 0.3), 0.008)
+        ext = np.array([0.09, 0.12, 0.26 if big else 0.07])
         parts.append(sdf_object("hair", fn, cc - rr - ext, cc + rr + 0.07, 0.0035, col, rough=0.6))
     elif style == "bun":
         scarf = (f.outfit.get("hat") or {}).get("kind") == "headscarf"
@@ -1111,7 +1237,60 @@ def hair(f, body, L, arm):
             # (no loose locks down the face: they made a strip from mid-ear curling under the jaw, owner 26 Dec 2026)
             return d
         parts.append(sdf_object("hair", fn, cc - rr - np.array([0.07, 0.07, 0.12]), hi + np.array([0, 0.06, 0.1]), 0.004, col))
-    elif style in ("pixie", "spiked"):
+    elif style == "pixie":
+        # a pixie (owner, 26 Dec 2026): from the crown, with a side part; locks lying on the head in every
+        # direction from it (no cap with a ledge round it); the top full and flat back to the crown, then a sharp
+        # turn down the back, which lies close to the skull to just below the nape hairline; an uneven hairline
+        # of rippling locks at the forehead and sides
+        def on_head(az, el, out=0.12):
+            return cc + np.array([math.sin(az) * math.cos(el) * rr[0], -math.cos(az) * math.cos(el) * rr[1],
+                                  math.sin(el) * rr[2]]) * (1.0 + out)
+        crown = (math.pi, 1.15)
+        part = 0.42                           # the part: a little to the figure's left of the middle
+        locks_ = []
+        for k in range(7):                    # the long side, swept from the part across the forehead
+            e0 = 1.25 - k * 0.06
+            end = (part - 0.35 - k * 0.2, 0.36 + 0.07 * (k % 2) + 0.02 * (k % 3))
+            locks_.append(([on_head(part - 0.05, e0, 0.16), on_head((part + end[0]) / 2, (e0 + end[1]) / 2 + 0.1, 0.2),
+                            on_head(end[0], end[1], 0.1)], 0.017, 0.004))
+        for k in range(3):                    # the short side, from the part down to above the ear
+            locks_.append(([on_head(part + 0.08, 1.2 - k * 0.12, 0.14), on_head(part + 0.5 + k * 0.25, 0.75 - k * 0.1, 0.16),
+                            on_head(part + 0.75 + k * 0.3, 0.42 + 0.05 * (k % 2), 0.08)], 0.015, 0.004))
+        for k in range(3):                    # the far side, down to above the other ear
+            locks_.append(([on_head(-0.9 - k * 0.3, 1.1 - k * 0.08, 0.14), on_head(-1.2 - k * 0.3, 0.7, 0.14),
+                            on_head(-1.45 - k * 0.25, 0.38 + 0.06 * (k % 2), 0.08)], 0.015, 0.004))
+        # the back itself: one layer lying close on the whole back of the skull from the crown down, its edge
+        # rippling just below the nape hairline (separate locks there read as cords)
+        back_pts = bv_head[(bv_head[:, 1] > cc[1] - rr[1] * 0.2) & (bv_head[:, 2] > cc[2] - rr[2] * 1.1)
+                           & (bv_head[:, 2] < cc[2] + rr[2] * 0.9)]
+        back_tree = cKDTree(back_pts)
+        def fn(p):
+            dist, _ = skull.query(p.reshape(-1, 3), distance_upper_bound=0.06)
+            dist = np.minimum(dist, 0.06).reshape(p.shape[:-1])
+            Y = (p[..., 1] - cc[1]) / rr[1]
+            Z = (p[..., 2] - cc[2]) / rr[2]
+            X = (p[..., 0] - cc[0]) / rr[0]
+            # full on top, back to the crown, then dropping quickly down the back (the profile was too round)
+            top = np.clip((Z - 0.4) / 0.35, 0.0, 1.0) * np.clip((0.42 - Y) / 0.22, 0.0, 1.0)
+            d = dist - (0.006 + 0.012 * top)
+            d = d + 0.003 * np.exp(-((X - math.sin(part) * 1.1) / 0.08) ** 2) * (Y < 0.3) * (Z > 0.6)     # the part
+            below = (cc[2] + rr[2] * (0.3 + 0.04 * X ** 2)) - p[..., 2]
+            front = (cc[1] - rr[1] * 0.30) - p[..., 1]
+            d = S.smax(d, np.minimum(front, below), 0.006)
+            d = S.smax(d, zone(p), 0.008)
+            for pts, r0, r1 in locks_:          # blended well together: one head of hair, not separate cords
+                d = S.smin(d, lock(p, pts, r0, r1), 0.014)
+            db, _ = back_tree.query(p.reshape(-1, 3), distance_upper_bound=0.05)
+            db = np.minimum(db, 0.05).reshape(p.shape[:-1])
+            edge = cc[2] + rr[2] * (-0.72 + 0.06 * np.sin(X * 9.0) + 0.04 * np.sin(X * 23.0) + 0.12 * np.abs(X))
+            behind = (cc[1] + rr[1] * 0.25) - p[..., 1]               # behind the ears only
+            layer = np.maximum.reduce([db - 0.009, edge - p[..., 2], behind])
+            d = S.smin(d, layer, 0.01)
+            ear = np.maximum(rr[0] * 0.78 - np.abs(p[..., 0]), np.maximum(p[..., 2] - (cc[2] + rr[2] * (ear_d["top"] + 0.05)),
+                             np.abs(p[..., 1] - (cc[1] + rr[1] * (ear_d["front"] + ear_d["back"]) / 2)) - rr[1] * 0.4))
+            return S.smax(d, -ear, 0.005)
+        parts.append(sdf_object("hair", fn, lo, hi + np.array([0, 0, 0.06]), 0.0035, col))
+    elif style == "spiked":
         rng = np.random.default_rng(7 if style == "pixie" else 9)
         tufts = []
         if style == "pixie":                  # chunky locks swept forward and to one side
@@ -1181,17 +1360,23 @@ def hair(f, body, L, arm):
             o.parent = arm
             o.parent_type = "OBJECT"
             o.matrix_world = mw
-            groups = {n: o.vertex_groups.new(name=n) for n in ("Head", "neck_01", "spine_03")}
-            top, low = cc[2] - 0.12, cc[2] - 0.26
+            # each part of it carried by the bone beside it, blended between them down the spine (all of it on
+            # spine_03 swung its lower half out behind as the figure leant forward: the tips are below that joint)
+            chain = [b for b in ("Head", "neck_01", "spine_03", "spine_02", "spine_01") if b in arm.pose.bones]
+            hz = [(arm.matrix_world @ arm.pose.bones[b].head).z for b in chain]
+            hz[0] = cc[2] - 0.06                       # the head carries all that is level with it
+            groups = {n: o.vertex_groups.new(name=n) for n in chain}
             for v in o.data.vertices:
                 z = (o.matrix_world @ v.co).z
-                t = min(max((top - z) / (top - low), 0.0), 1.0)
-                if t <= 0.5:
-                    groups["Head"].add([v.index], 1.0 - 2 * t, "REPLACE")
-                    groups["neck_01"].add([v.index], 2 * t, "REPLACE")
-                else:
-                    groups["neck_01"].add([v.index], 2 - 2 * t, "REPLACE")
-                    groups["spine_03"].add([v.index], 2 * t - 1, "REPLACE")
+                if z >= hz[0]:
+                    groups[chain[0]].add([v.index], 1.0, "REPLACE")
+                    continue
+                for i in range(len(chain) - 1):
+                    if z >= hz[i + 1] or i == len(chain) - 2:
+                        t = min(max((hz[i] - z) / max(hz[i] - hz[i + 1], 1e-4), 0.0), 1.0)
+                        groups[chain[i]].add([v.index], 1.0 - t, "REPLACE")
+                        groups[chain[i + 1]].add([v.index], t, "REPLACE")
+                        break
             mod = o.modifiers.new("Armature", "ARMATURE")
             mod.object = arm
             continue

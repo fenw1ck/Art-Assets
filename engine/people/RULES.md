@@ -27,7 +27,10 @@ The code is in `engine/people/cast3d.py` (hair, beards, face), `kit.py` (the gam
 
    Hair never grows over the ear, in front of the ear below its top, or under the jaw. Long hair may hang below the zones, but its roots are always inside them. Hair long enough to reach the ear lies close to it, within its shadow, never standing away from it or passing through it. The zone's edges are smooth and round the ear in a curve, never cut in boxes that frame it.
 7. **Short hair.** It hugs the head at the sides and gets gradually thicker up to the crown, with no hard steps. It's never thin enough to break into dots or streaks.
-8. **Pixie.** Everything on top as it is. The back is rooted all down the back of the scalp, lying along it from the crown at a gradual angle; only the hair at the crown attaches there. Its rippling, uneven edge ends just below the hairline at the nape.
+8. **Pixie.** The hair starts at the crown, with a side part. Its locks lie on the head and run out from the crown in every direction: across the forehead, down the sides to above the ears, and down the back. There's no small cap with a ledge round it.
+   - The top is full and fairly flat back to the crown, then turns sharply down the back. A pixie's profile is not round.
+   - The back lies close to the skull, rooted all the way down it, and its rippling edge ends just below the hairline at the nape.
+   - The hairline is uneven, made of rippling locks at the forehead and sides.
 9. **Hairline.** It's rounded and slightly higher at the temples than in the middle.
 10. **Low ponytail.**
    - Its thickest point is not at the tie: it flares out and is thickest partway down its fall, then tapers, with flicks along the way.
@@ -36,7 +39,11 @@ The code is in `engine/people/cast3d.py` (hair, beards, face), `kit.py` (the gam
    - It leaves the skull at about 30 degrees, not square to it, so it falls close to the neck.
    - Gravity pulls it down onto the neck, and it lies on the back.
 11. **High ponytail.** It's tied high and looks like a bun from the front. At the back it makes an S: it curls down where it's tied, as gravity drags it, then the tips flip back out.
-12. **Long loose hair.** It falls from the head, mounds a little where it reaches the shoulders, then hugs the body below. It still has volume and drapes, but its inner surface lies on the back and chest, with no gap.
+12. **Long loose hair.** Gravity lays it: it falls straight down from the head until it meets the body, then lies on it. It still has volume and drapes, but its inner surface lies on the back and chest, with no gap. The hair starts where the back of the head leaves off.
+   - Any lock that comes in front tucks behind the ear, falls straight down until it meets the shoulder, then goes over it and down the chest. It never kinks out toward the face.
+   - It moves with the neck and spine, each part with the bone beside it.
+   - Curls do the same: no flat shelf underneath. They hang lower toward the middle of the back, with an uneven edge, resting on the neck.
+   - **Side braid:** the hair gathers from the back of the head to below one ear, unbroken from the scalp. The braid hangs against the neck to the shoulder, then goes over it and down the front. It never juts out to the side.
     - Long loose hair is swept back, as if a hand had been run through it: from the hairline at the temple and above, back over the top of the ear (close to it), to behind the shoulders.
     - There's a single lock between the ear and the bangs on each side.
     - The ear is never caught under the hair: the hair passes above the ear and tucks behind it.
@@ -72,11 +79,14 @@ The code is in `engine/people/cast3d.py` (hair, beards, face), `kit.py` (the gam
 21. **Edges.** Painted clothes stay within their own areas and never spread into the hands, neck or face. Edges are clean and smooth.
     - The collar is one straight, level line around the neck, never jagged.
     - A sweater's hem sits a little above the crotch, above the hip joints so the line stays straight (lower, the thighs bend it into a V), with its ribbed band.
-22. **Turtlenecks.** A turtleneck is thicker than most clothing: a real fitted roll around the neck, taller at the nape than in the front, with a rolled top edge.
+22. **Turtlenecks and collars.** A turtleneck is thicker than most clothing: a real fitted roll around the neck, taller at the nape than in the front, with a rolled top edge.
+   - A painted collar slopes: at the back it touches the hairline at the nape; in front it sits just above the Adam's apple, or goes under the beard. It's never level, which sits high on the throat.
 23. **Sweater shoulder seams.** The seams run from the neck over the top of the shoulder, where the two strands cross. They then make a teardrop that points down off the shoulder onto the upper arm. The seams are only a little darker than the knit, subtle rather than hard lines.
 24. **Shapes for the outline.** Anything that changes the outline is a real shape fitted close to the body, never a plain cylinder or box: coat tails, a kimono, skirts, aprons, sashes, the obi, hats, hoods.
 25. **Layers.** Every garment hangs on the body's own outline at each height. Each piece worn over another sits one layer deeper out, so it touches the piece beneath. A ruffle or ribbon lies on its skirt, never hovering off it or sinking into it.
-26. **Skirts.** Skirts and coats hang from the hips. They never get narrower as they go down, and only widen where the design flares.
+26. **Skirts.** Skirts and coats sit close on the waist, within the body's own size there, then hang from the hips. They never get narrower as they go down, and only widen where the design flares.
+   - The body's outline at each height is its real outline, measured from its middle along each direction. Never use the furthest reach in each direction as a radius: that bulged 3 cm out in front of the belly.
+   - A coat's skirts are their own colour, apart from the top above them and the trousers below.
 27. **Boots.** Boots are painted onto the feet.
 28. **Straps and vines.** Straps and vines run where real ones would. Acorn's vines make two loops, each from the side of the waist up over the opposite shoulder and back down to the same side.
 
@@ -84,7 +94,8 @@ The code is in `engine/people/cast3d.py` (hair, beards, face), `kit.py` (the gam
 
 29. **Following the body.** Everything worn is attached to the bone it sits on: the head for goggles, hats, hoods and garlands; the upper spine for things on the chest; the pelvis for skirts and sashes. It moves with the body as it stands, and is never left behind by the idle.
 30. **On, never through.** Accessories sit on the body or hair, never through it.
-    - A hat sits on the head over the hair, its band just above the hairline, sized to that head; never at a fixed height.
+    - A hat sits on the head, its band at the hairline, sized to that head; never at a fixed height.
+    - Its crown holds the whole head and all the hair above the band. Nothing shows through the crown, and the crown is tall enough for the hair under it.
     - A garland is attached to the hairstyle: its flowers nestle into the hair around the head, higher at the front than the back, the front just above the hairline (never on bare forehead).
     - A ribbon hangs from the garland's back.
 31. **Two states.** Items worn on the head have two states, up and down, and the card says which one is shown.
@@ -109,10 +120,13 @@ The code is in `engine/people/cast3d.py` (hair, beards, face), `kit.py` (the gam
     - A sheet colour that already stands apart from the person's skin and hair is kept.
     - One that's too close moves to the nearest shade that does stand apart: lighter or darker first, then more saturated, then a different hue.
     - A replacement colour is never one that reads as anyone's skin, and never near-black.
+    - **Touching edges:** where two parts touch and are meant to be different colours, they're substantially different: the top and trousers, the trousers and boots, a coat's skirts and the top. The same test as against skin applies.
+    - Beads, buttons and other repeated items are evenly spaced along the body, so they look the same from every side.
 
 ## Checks before the owner sees anything
 
-34. **Look first.** Before sending a sheet, I render every view and look at it myself. Balance's `tests/character_fit_test.gd` must pass too: it measures, with the idle playing, that goggle cups sit in front of the eyes and centred on them, that garland flowers are on the hair, that layered pieces touch the piece beneath, that long hair is clear of the body, and that everything worn is attached to a bone.
+34. **Look first.** Before sending a sheet, I render every view and look at it myself. Balance's `tests/character_fit_test.gd` must pass too: it measures, with the idle playing, that goggle cups sit in front of the eyes and centred on them, that garland flowers are on the hair, that layered pieces touch the piece beneath, that long hair is clear of the body and lies on the back, that skirts sit on the waist, that hats hold the head and hair, that collar beads are evenly spaced, that boots stand apart from trousers, and that everything worn is attached to a bone.
+    - Each card says what's new on that person this round (Balance `data/character_focus.json`).
 35. **Problems to catch.**
     - hair, clothes or accessories passing through the body;
     - hair outside its zones;
@@ -125,7 +139,8 @@ The code is in `engine/people/cast3d.py` (hair, beards, face), `kit.py` (the gam
 
 - **One design focus per character.** Each new character brings one element to get right (a hairstyle, a garment, an accessory), and we name the character with the element: Hinta's bun, Ash's beard, Laura's goggles, Hope's long hair, Sue's pixie and flamenco skirt. Once an element is settled, the characters after it move faster. The focus for each character is listed below as we go.
   - Amber Aubergine: curls; Cora Memory: grey curls (elder); Hinta DeWilde: bun; Ash Phoenix: full beard, low ponytail, kimono; Hope Springs: long straight hair; Laura DeWilde: goggles, hood; Molly Tauve: turtleneck, garland; Sue Shi: pixie, flamenco skirt layers; Terry Awhile: white curls; Tuck Enroll: straight hair on a man; Walter Log: short beard.
-  - Next: Buck Tradition: ponytail with a full beard; Dustin Mai-i: Basket's coat and hat; Flora Fauna: Ruby's work apron; Mark King: braid; Martha Merrier: spiked hair; Rusty Razor: a man's bun.
+  - Buck Tradition: ponytail with a full beard; Dustin Mai-i: Basket's coat and hat; Flora Fauna: Ruby's festive collar and sash; Mark King: side braid; Martha Merrier: Basket's wide-brimmed hat over spiked hair; Rusty Razor: a man's bun, sloped collar.
+  - Approved so far: Amber, Ash, Cora, Hinta, Hope (hair still being refined), Laura, Molly, Terry, Walter.
 - **The character suite.** While building characters, run Balance's `tools/run_character_tests.sh` (people and fit: body, clothes, rigging, placement), not the whole game's suite. The whole suite runs before a merge.
 
 ## Process

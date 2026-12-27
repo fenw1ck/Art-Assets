@@ -284,19 +284,43 @@ def main():
                 stripe = (np.mod(np.arctan2(pos[..., 1], pos[..., 0]) * 60.0, 1.0) < 0.5)
                 detail = np.where(rib, np.where(stripe, 0.5, 0.58), detail)
                 detail = np.where(body_only & (pos[..., 2] >= hem + 0.032) & (pos[..., 2] < hem0 + 0.04) & (m_top > 0.5), 0.64, detail)
-            # a level collar (its edge was jagged): the shirt stops at one height round the neck, softly
-            # the collar a straight level line round the neck (owner, 26 Dec 2026): as high as the shirt reaches all
-            # the way round (the lowest of its top edge), so no notch shows
-            neck = tv[(np.abs(tv[:, 0]) < 0.07) & (tv[:, 2] > 1.4)]
-            if len(neck):
-                cy = (neck[:, 1].min() + neck[:, 1].max()) / 2
-                ang = np.arctan2(neck[:, 1] - cy, neck[:, 0])
-                tops = [neck[(ang >= a) & (ang < a + 0.5), 2].max() for a in np.arange(-math.pi, math.pi, 0.5)
-                        if ((ang >= a) & (ang < a + 0.5)).any()]
-                collar = min(tops) - 0.004
-                fade = np.clip((collar - pos[..., 2]) / 0.002, 0.0, 1.0)
-                near_neck = (np.abs(pos[..., 0]) < 0.12) & (pos[..., 2] > collar - 0.06)
-                m_top = np.where(near_neck, m_top * fade, m_top)
+            # the collar (owner, 26 Dec 2026): high at the back, touching the hairline at the nape, and lower in
+            # front, just above the Adam's apple (under a beard there): a smooth line round the neck, sloping
+            # between the two (level, it sat high on the throat in front and low at the back)
+            bvv = np.array([tuple(body.matrix_world @ v.co) for v in body.data.vertices])
+            fwd = -1.0                                   # the face looks toward -y in these bodies (measured)
+            mid = bvv[(np.abs(bvv[:, 0]) < 0.03) & (bvv[:, 2] > 1.35) & (bvv[:, 2] < 1.75)]
+            zs_ = np.arange(1.38, 1.72, 0.005)
+            def front_at(z):                              # the front of the neck or face at z (both sides seen)
+                q = mid[np.abs(mid[:, 2] - z) < 0.008, 1]
+                return q.min() if len(q) and q.max() - q.min() > 0.04 else np.nan
+            fy = np.array([front_at(z) for z in zs_])
+            # the throat: where the front of the neck is furthest back; the chin: the first height above it where
+            # the face juts 2.5 cm out in front of it (below the throat the chest juts out too)
+            win = (zs_ > 1.40) & (zs_ < 1.58)
+            i_t = int(np.nanargmax(np.where(win, fy, -np.inf)))
+            neck_y, z_throat = fy[i_t], zs_[i_t]
+            jaw = zs_[(zs_ > z_throat) & (neck_y - fy > 0.025)]
+            chin = float(jaw.min()) if len(jaw) else z_throat + 0.05
+            z_front = chin - 0.045
+            z_back = chin + 0.005
+            # which way each texel faces round the neck, from its normal (0 in front, pi at the back)
+            nm_ = maps["Normal"]
+            fr_ = nm_[..., 1] * fwd / np.maximum(np.hypot(nm_[..., 0], nm_[..., 1]), 1e-6)
+            collar = z_front + (z_back - z_front) * (1.0 - np.clip(fr_, -1.0, 1.0)) / 2
+            # the shirt stops at the collar line round the neck and shoulders (never touching the chest below it)
+            near_neck = valid & (np.abs(pos[..., 0]) < 0.12) & (pos[..., 2] > z_front - 0.05)
+            fade = np.clip((collar - pos[..., 2]) / 0.002, 0.0, 1.0)
+            m_top = np.where(near_neck, m_top * fade, m_top)
+            # and covers the neck up to it all round (the shirt's own shape stopped short at the nape)
+            nk = bvv[(bvv[:, 2] > z_front + 0.015) & (bvv[:, 2] < z_front + 0.035) & (np.abs(bvv[:, 0]) < 0.05)]
+            ncx = float(np.median(nk[:, 0]))
+            ncy = float((nk[:, 1].min() + nk[:, 1].max()) / 2) * -fwd
+            rad = np.hypot(pos[..., 0] - ncx, pos[..., 1] - ncy)
+            neck_cyl = valid & (rad < 0.075) & (pos[..., 2] > z_front - 0.03) & (pos[..., 2] < collar)
+            m_top = np.where(neck_cyl, 1.0, m_top)
+            m_tr = np.where(neck_cyl, 0.0, m_tr)
+            print("collar", key, town, "front %.3f back %.3f face toward %+d y" % (z_front, z_back, fwd))
             # the boots' own detail in the same channel: a dark sole, a welt line and a cuff (laces read as fishnet)
             nrm = maps["Normal"]
             bd = np.full((PX, PX), 0.64, np.float32)
