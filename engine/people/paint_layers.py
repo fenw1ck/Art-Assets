@@ -274,7 +274,7 @@ def main():
                 # the seams a little darker than the knit, not a hard line (owner, 26 Dec 2026: "more subtle")
                 detail = np.where(seams(pos, m_top > 0.5) & (m_top > 0.5), 0.53, detail)
             if hem0 is not None:
-                hem = hem0 + 0.035
+                hem = hem0 + 0.075             # above the hip joints: lower, the thighs bent the line into a V
                 body_only = np.abs(pos[..., 0]) < 0.3                 # the torso, not the arms (out sideways here)
                 cut = body_only & (pos[..., 2] < hem)
                 trousers_under = cut & (m_top > 0.5)
