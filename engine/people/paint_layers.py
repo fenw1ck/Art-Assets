@@ -436,7 +436,11 @@ def main():
                 for bi in range(3):
                     bz = z_front - 0.105 - bi * 0.05
                     Bt = np.where(C & front & (np.hypot(X - ncx, Z - bz) < 0.0065), 1.0, Bt)
-                gm = np.stack([C.astype(np.float32), Ag, H.astype(np.float32), np.where(Bt > 0.5, 0.5, 1.0)], -1)
+                # (padded out past the edges of its UV islands, where nothing is drawn: sampling there across a seam
+                # cut a dotted crack where the sleeves meet the body)
+                from scipy.ndimage import binary_dilation as _bd
+                C_pad = C | (_bd(C, iterations=4) & ~valid)
+                gm = np.stack([C_pad.astype(np.float32), Ag, H.astype(np.float32), np.where(Bt > 0.5, 0.5, 1.0)], -1)
                 Image.fromarray((np.clip(gm, 0, 1) * 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, "garment_henley_%s.png" % key))
                 # Trousers, the second base-layer garment (owner, 27 Dec 2026, after the Henley was approved): the
                 # legs down to the boot tops, and up past the Henley's hem by 5 cm so the shirt always lies over a
@@ -446,19 +450,33 @@ def main():
                 hip_x = float(np.percentile(np.abs(X[Ct & (Z > 0.85) & (Z < 0.95)]), 98)) if (Ct & (Z > 0.85) & (Z < 0.95)).any() else 0.16
                 At = np.where(Ct & front & (np.abs(X - ncx - 0.012) < 0.002) & (Z > z_hem - 0.2) & (Z < z_hem), 0.8, At)   # fly
                 Ht = binary_erosion(Ct, iterations=6) & valid
-                gt = np.stack([Ct.astype(np.float32), At, Ht.astype(np.float32), np.ones_like(A)], -1)
+                # (padded out past the edges of its UV islands, where nothing is drawn: sampling there across a seam
+                # cut a dotted crack where the sleeves meet the body)
+                from scipy.ndimage import binary_dilation as _bd
+                Ct_pad = Ct | (_bd(Ct, iterations=4) & ~valid)
+                gt = np.stack([Ct_pad.astype(np.float32), At, Ht.astype(np.float32), np.ones_like(A)], -1)
                 Image.fromarray((np.clip(gt, 0, 1) * 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, "garment_trousers_%s.png" % key))
                 # The long coat's body and sleeves, the outer layer (owner, 27 Dec 2026): its body down to the waist
                 # (its skirts take over there), open in front, its top edge at the base of the neck where its folded
                 # collar is joined; G its shade (1 cloth, 0.62 the darker leather cuffs); B where it covers what's
                 # beneath fully, which isn't drawn
                 from scipy.ndimage import binary_closing
-                Cc = binary_closing((G > 0.5) | (R > 0.25), iterations=3) & valid & ~opening   # (no seam between body and sleeves)
+                # its body: the whole torso above the waist outside a ring round the neck, as the Henley's crew neck
+                # is cut (cut by height, the shoulder crests by the collar were left open: owner, 27 Dec 2026)
+                coat_neck_ = (rad < np.maximum(r_t + 0.01, 0.1)) & (Z > crew_z - 0.01)
+                body_c = ((G > 0.5) | (torso & (Z > 1.02) & (Z < crew_z + 0.03))) & ~coat_neck_ & ~opening & valid
+                Cc = binary_closing(body_c | (R > 0.25), iterations=3) & valid & ~opening & ~coat_neck_   # (no seam between body and sleeves)
+                body_c = binary_closing(body_c, iterations=3) & Cc
                 Ac = np.where(cuff, 0.62, 1.0).astype(np.float32)
                 # (in the sleeves it hides the shirt right to the coat's cuff: the shirt's own cuff showed as a red
                 # line inside it)
                 Hc = (binary_erosion(Cc, iterations=6) | (Cc & arm)) & valid
-                gc = np.stack([Cc.astype(np.float32), Ac, Hc.astype(np.float32), np.ones_like(A)], -1)
+                # A: 1 on its body, 0.9 on its sleeves (the collar's base is measured on its body alone)
+                # (padded out past the edges of its UV islands, where nothing is drawn: sampling there across a seam
+                # cut a dotted crack where the sleeves meet the body)
+                from scipy.ndimage import binary_dilation as _bd
+                Cc_pad = Cc | (_bd(Cc, iterations=4) & ~valid)
+                gc = np.stack([Cc_pad.astype(np.float32), Ac, Hc.astype(np.float32), np.where(body_c, 1.0, 0.9)], -1)
                 Image.fromarray((np.clip(gc, 0, 1) * 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, "garment_coat_%s.png" % key))
             # the boots' own detail in the same channel: a dark sole, a welt line and a cuff (laces read as fishnet)
             nrm = maps["Normal"]

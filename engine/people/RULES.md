@@ -187,3 +187,7 @@ The code is in `engine/people/cast3d.py` (hair, beards, face), `kit.py` (the gam
 48. Measure "in front" from the body's own middle, never from z = 0: the figure's middle at the waist is about 6 cm behind it, so one front edge of the coat was never found and the waist stepped. Edges are taken as most of the points have them, not by the single nearest point.
 49. Buttons are painted on the garment they belong to, on its placket. Placed across the figure, they sat off the placket, because the idle pose twists the torso.
 50. Hair joins the layer system later: the scalp is its touchpoint, and the hair hangs with a backstop against whatever layer is beneath it (sweater, collar, coat).
+51. Approved (27 Dec 2026): Rusty with the larger man-bun and the trousers garment; Mark King.
+52. A coat's body is cut at the neck by the same ring as the Henley's crew neck, so the shoulder crests by the collar are covered.
+53. A folded collar has its own shading: the side facing the neck darker for depth, a crease along the fold and a line along the loose edge for definition, and a matte finish so it never reads white against the coat.
+54. Garment maps that are tested by value (cuffs at 0.5) are sampled nearest, never blended. Blended, an edge passes through the tested value and draws dots along it.
