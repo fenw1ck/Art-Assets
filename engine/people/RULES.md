@@ -191,3 +191,11 @@ The code is in `engine/people/cast3d.py` (hair, beards, face), `kit.py` (the gam
 52. A coat's body is cut at the neck by the same ring as the Henley's crew neck, so the shoulder crests by the collar are covered.
 53. A folded collar has its own shading: the side facing the neck darker for depth, a crease along the fold and a line along the loose edge for definition, and a matte finish so it never reads white against the coat.
 54. Garment maps that are tested by value (cuffs at 0.5) are sampled nearest, never blended. Blended, an edge passes through the tested value and draws dots along it.
+
+## How garments are built (owner, 27 Dec 2026)
+55. Every garment is a single piece: one mesh, with its parts (body, sleeves, skirts, collar, hood, cuffs) sewn together along shared edges, never separate pieces placed side by side. A seam is where two parts share a row of points, so they can't part, step or show a gap.
+56. Garments are built in Blender (engine/people/garments.py) as games build them: the parts are pattern pieces sewn to each other along real edges (a collar to the garment's actual neckline, skirts to its actual waist), shaped once over the layers beneath, then saved into the kit with the body's bone weights. The game only puts them on and animates them; it doesn't build or place garment parts.
+57. A garment's own surface is fitted over the layer beneath with its gap, and every one of its points is held outside that layer (measured against the true surface, not an outline) by a backstop.
+58. Garments are symmetric: one half is built and mirrored, so paired details (collar tips, lapels, pockets, cuffs) land at the same height on both sides.
+59. Shading belongs to the garment: its inside darker than its outside, for depth, and creases at folds.
+60. Tests check what the owner sees: every point of every layer outside the layer beneath through the idle; paired details level with each other; edges continuous in all three directions; and the six card views checked, zoomed, on each body that wears it, before anything is called fixed.
