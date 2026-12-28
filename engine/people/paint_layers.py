@@ -463,7 +463,7 @@ def main():
                 from scipy.ndimage import binary_closing
                 # its body: the whole torso above the waist outside a ring round the neck, as the Henley's crew neck
                 # is cut (cut by height, the shoulder crests by the collar were left open: owner, 27 Dec 2026)
-                coat_neck_ = (rad < np.maximum(r_t + 0.01, 0.1)) & (Z > crew_z - 0.01)
+                coat_neck_ = (rad < np.maximum(r_t + 0.016, 0.1)) & (Z > crew_z - 0.01)   # (a little wider than the shirt's: room for the collar to stand off the neck)
                 body_c = ((G > 0.5) | (torso & (Z > 1.02) & (Z < crew_z + 0.03))) & ~coat_neck_ & ~opening & valid
                 Cc = binary_closing(body_c | (R > 0.25), iterations=3) & valid & ~opening & ~coat_neck_   # (no seam between body and sleeves)
                 body_c = binary_closing(body_c, iterations=3) & Cc
