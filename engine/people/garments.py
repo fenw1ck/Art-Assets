@@ -223,6 +223,12 @@ def coat(key):
     bm.faces.ensure_lookup_table()
     bm.normal_update()
 
+    # each point of the coat's body keeps the body's own place in its texture, for the collar's shadow map
+    uvl_ = bm.loops.layers.uv.active
+    UVB = {}
+    for f_ in bm.faces:
+        for lp in f_.loops:
+            UVB.setdefault(lp.vert.index, (lp[uvl_].uv[0], 1.0 - lp[uvl_].uv[1]))
     # --- the shell: pushed out from the body, with one normal per point ---
     on_waist = {v.index for v in bm.verts if abs(v.co.z - WAIST_Z) < 1e-4 and not near_arm(v.co)}   # (the waist's own row, cut exactly there)
     shade = {}
@@ -468,10 +474,12 @@ def coat(key):
                 L = Vector((ex + 0.008, L.y, L.z))
         # ...and its front end runs down along the coat's front edge, just over it, so the corner where they meet is
         # the collar's (left open, the shirt showed in that corner like a seam: 28 Dec 2026)
+        # (the collar's front edge parts from the coat's: it runs out from the neck to its tip on the collarbone,
+        # 4.5 cm out from the coat's front edge, and the coat between the two edges is what the collar shadows:
+        # laid along the coat's edge, there was no room for the shadow, owner 28 Dec 2026)
         if i == 0 and L.y < axis.y:
-            for P_ in (L,):
-                ex = float(np.interp(P_.z, [q[1] for q in V_EDGE], [q[0] for q in V_EDGE]))
-                P_.x = ex - 0.002
+            ex = float(np.interp(L.z, [q[1] for q in V_EDGE], [q[0] for q in V_EDGE]))
+            L = Vector((ex + 0.045, L.y, L.z))
         FL.append([E, F, L])
     # its fold and its loose edge smoothed along it (the neckline's points aren't evenly spaced or quite level, and
     # each column standing on its own rippled it like a ribbon, owner 27 Dec 2026); the tip and the back's middle
@@ -498,7 +506,7 @@ def coat(key):
         # its outside (the leaf, from the fold out) the coat's own colour, with only a fine crease at the fold and a
         # faint line along its edge; its stand, under the leaf, in shadow toward the front, where the leaf lies down
         # over it and leaves a gap a finger could slip into (owner, 27 Dec 2026)
-        under = 0.92 + 0.08 * min(1.0, i / (TIP_N + 3))   # (barely: its inside shows at the lapel's end, and dark there it read as a thorn)
+        under = 1.0
         ccols.append([add(E.copy(), v.index, under, 0.85), add(S1, v.index, under), add(Fa, v.index, under),
                       add(F, v.index, 1.0, 0.86), add(Fb, v.index), add(L1, v.index), add(L, v.index, 1.0, 0.94)])
         LEAF.extend([ccols[-1][4], ccols[-1][5], ccols[-1][6]])
@@ -529,30 +537,8 @@ def coat(key):
         W.append(src)
     def key_i(k):
         return idx_b[k[1]] if k[0] == "b" else len(bm.verts) + k[1]
-    # the shadow under each lapel's leaf on the coat's body, where the leaf really lies over it: a point of the coat
-    # is in its shade if a line straight out from it meets the leaf within 5 cm, darker the closer (worked out by a
-    # formula instead, it fell beside the leaf on one body and under it on another: owner 27 Dec 2026, "why does
-    # Martha not have the thorn")
-    if ccols:
-        lv = [verts_extra[k[1]][0] for col in ccols for k in col if k[0] == "x"]
-        lid = {}
-        for col in ccols:
-            for k in col:
-                if k[0] == "x":
-                    lid[k] = len(lid)
-        tris = []
-        for i in range(len(ccols) - 1):
-            for j in range(3, 6):
-                a_, b_, c_, d_ = ccols[i][j], ccols[i + 1][j], ccols[i + 1][j + 1], ccols[i][j + 1]
-                tris += [(lid[a_], lid[b_], lid[c_]), (lid[a_], lid[c_], lid[d_])]
-        leaf_tree = BVHTree.FromPolygons(lv, tris)
-        bm.normal_update()
-        for v in bm.verts:
-            if v.co.z < z_tip - 0.03 or v.co.y > axis.y + 0.03:
-                continue
-            hit = leaf_tree.ray_cast(v.co + v.normal * 0.001, v.normal, 0.05)
-            if hit[0] is not None:
-                S[idx_b[v.index]] = min(S[idx_b[v.index]], 0.62 + 0.38 * (hit[3] / 0.05))
+    # (the shadow once baked under and outside each lapel's tip is gone: it made a thorn. The collar's shadow is
+    # the two triangles on the shirt inside the V, below: owner 28 Dec 2026.)
     F = [[idx_b[v.index] for v in f.verts] for f in bm.faces]
     F += [[key_i(k) for k in q] for q in faces_extra]
 
@@ -654,6 +640,7 @@ def coat(key):
             WW_full[i] = WW[j]
             j += 1
 
+    UV = [UVB.get(v.index, (0.0, 0.0)) for v in bm.verts] + [(0.0, 0.0)] * (len(P) - len(bm.verts))
     INS = [0.72] * len(P)
     for v in bm.verts:
         if v.index in facing_pts:
@@ -668,6 +655,75 @@ def coat(key):
     for v in bm.verts:
         if min(((v.co - q).length for q in seam_pts), default=1.0) < 0.035:
             INS[idx_b[v.index]] = 0.95
+    # THE COLLAR'S SHADOW (owner, 28 Dec 2026; mapped from the darkness in a photo of a shirt collar: two triangles
+    # under the collar, one each side). Each: one side the collar's front edge, from where it leaves the neck to its
+    # tip; one across the coat's body from the tip in to the coat's front edge; and back up. It falls on the coat
+    # itself, darkest against the collar's edge, baked into the coat's own shade.
+    shadow_tri = None
+    if ccols:
+        Nn = verts_extra[ccols[0][3][1]][0].copy()                     # the collar's top front corner, at the neck
+        Tt = verts_extra[ccols[0][6][1]][0].copy()                     # its tip on the collarbone
+        # (on the coat itself, not the shirt beneath: the coat's collar shadows the coat's own body, as a shirt's
+        # collar does the shirt's, owner 28 Dec 2026): across the coat from the tip in to its front edge
+        zm = Nn.z + 0.55 * (Tt.z - Nn.z)
+        Mm = Vector((float(np.interp(zm, [q[1] for q in V_EDGE], [q[0] for q in V_EDGE])), (Nn.y + Tt.y) / 2, zm))
+        shadow_tri = (Nn, Tt, Mm)
+
+    def shadow_at(p):
+        """How lit a point is under the collar (1 lit; down to 0.55 against the collar's front edge), seen from the
+        front (its height and how far across), either side."""
+        if shadow_tri is None or p.y > axis.y:
+            return 1.0
+        q = Vector((abs(p.x), p.z))
+        A, B, Cc = [Vector((t_.x, t_.z)) for t_ in shadow_tri]
+        def cr(o, a, b):
+            return (a - o).x * (b - o).y - (a - o).y * (b - o).x
+        d1, d2, d3 = cr(A, B, q), cr(B, Cc, q), cr(Cc, A, q)
+        if (d1 < 0 or d2 < 0 or d3 < 0) and (d1 > 0 or d2 > 0 or d3 > 0):
+            return 1.0
+        # nearness to the collar's front edge (A to B), against the triangle's own depth from that edge
+        e = (B - A).normalized()
+        n_ = Vector((-e.y, e.x))
+        dist = abs((q - A).dot(n_))
+        depth = abs((Cc - A).dot(n_)) or 1e-3
+        t_ = min(1.0, dist / depth)
+        return 0.5 + 0.5 * t_ ** 2.5                                 # (dark against the collar's edge, easing off across)
+
+    # drawn into a map in the body's texture (a few of the coat's points fall in the triangle: shade set on them
+    # alone washed out), every texel of the faces near it shaded by where it lies on the body as it stands
+    from PIL import Image, ImageFilter
+    PXS = 1024
+    arr = np.full((PXS, PXS), 255.0, np.float32)
+    uvl = me.uv_layers[0].data
+    if shadow_tri is not None:
+        zs = [t_.z for t_ in shadow_tri]
+        xs = [t_.x for t_ in shadow_tri]
+        zlo, zhi, xlo, xhi = min(zs) - 0.02, max(zs) + 0.02, min(xs) - 0.02, max(xs) + 0.02
+        for poly in me.polygons:
+            pv = [posed[vi] + (posed[vi] - Vector((axis.x, axis.y, posed[vi].z))).normalized() * COAT_GAP for vi in poly.vertices]
+            if all(p.y > axis.y for p in pv) or not any(zlo < p.z < zhi and xlo < abs(p.x) < xhi for p in pv):
+                continue
+            uv = [(uvl[li].uv[0] * PXS, (1.0 - uvl[li].uv[1]) * PXS) for li in poly.loop_indices]
+            x0, x1 = int(min(u[0] for u in uv)), int(max(u[0] for u in uv)) + 1
+            y0, y1 = int(min(u[1] for u in uv)), int(max(u[1] for u in uv)) + 1
+            (ax, ay), (bx, by), (cx, cy) = uv[0], uv[1], uv[2]
+            den = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+            if abs(den) < 1e-9:
+                continue
+            for yy in range(max(0, y0), min(PXS, y1 + 1)):
+                for xx in range(max(0, x0), min(PXS, x1 + 1)):
+                    px_, py_ = xx + 0.5, yy + 0.5
+                    w1 = ((by - cy) * (px_ - cx) + (cx - bx) * (py_ - cy)) / den
+                    w2 = ((cy - ay) * (px_ - cx) + (ax - cx) * (py_ - cy)) / den
+                    w3 = 1 - w1 - w2
+                    if min(w1, w2, w3) < -0.02:
+                        continue
+                    p3 = pv[0] * w1 + pv[1] * w2 + pv[2] * w3
+                    arr[yy, xx] = min(arr[yy, xx], 255.0 * shadow_at(Vector((abs(p3.x), p3.y, p3.z))))
+    Image.fromarray(arr.astype(np.uint8), "L").filter(ImageFilter.GaussianBlur(0.7)).save(
+        os.path.join(OUT, "garment_coat_shadow_%s.png" % key))
+
+
     # mirror: the other half, sewn at the back's middle
     def mir_bone(b):
         return b[:-2] + "_r" if b.endswith("_l") else (b[:-2] + "_l" if b.endswith("_r") else b)
@@ -683,6 +739,7 @@ def coat(key):
             S.append(S[i])
             C.append(C[i])
             INS.append(INS[i])
+            UV.append(UV[i])
             WW_full.append({mir_bone(b): x for b, x in WW_full[i].items()})
     F += [[mi[i] for i in reversed(f)] for f in F[:]]
 
@@ -724,38 +781,7 @@ def coat(key):
         out_ = Vector((P[i].x - axis.x, P[i].y - axis.y, 0))
         if out_.length > 1e-6:
             nrms[i] = (out_.normalized() + Vector((0, 0, 0.7))).normalized() * max(nrms[i].length, 1e-6)
-    # Shadow baked into the garment, as games do (owner, 28 Dec 2026: lit the same as the coat behind them, the
-    # lapels vanished from the front; "the shadow of the collar would hit the body of the garment and tell the
-    # viewer that the lapel exists"). Each point: how much of the open space around it is closed off by the garment
-    # or the body within 6 cm (soft shadow in the folds: under the lapels and collar, the armpits), and whether the
-    # key light, from above and in front, is blocked by the garment within 8 cm (the lapel's own cast shadow on the
-    # coat below its edge).
-    import random
-    rnd = random.Random(7)
-    world = BVHTree.FromPolygons(P + posed, [tuple(t_) for t_ in out_tris] +
-                                 [tuple(i_ + len(P) for i_ in p.vertices) for p in me.polygons])
-    own = BVHTree.FromPolygons(P, [tuple(t_) for t_ in out_tris])
-    key_dir = Vector((0.0, -0.55, 1.0)).normalized()                  # toward the key light: up, and to the front
-    dirs = []
-    for k in range(20):                                               # cosine-weighted, about +z
-        u1, u2 = (k + 0.5) / 20, rnd.random()
-        r_, th = math.sqrt(u1), 2 * math.pi * u2
-        dirs.append(Vector((r_ * math.cos(th), r_ * math.sin(th), math.sqrt(max(0.0, 1 - u1)))))
-    for i in range(len(P)):
-        n_ = nrms[i].normalized() if nrms[i].length > 1e-9 else Vector((0, 0, 1))
-        rot = Vector((0, 0, 1)).rotation_difference(n_)
-        hits = 0
-        o_ = P[i] + n_ * 0.0015
-        for d_ in dirs:
-            if world.ray_cast(o_, rot @ d_, 0.06)[0] is not None:
-                hits += 1
-        ao = 1.0 - hits / len(dirs)
-        sh = 0.6 + 0.4 * ao
-        if key_dir.dot(n_) > -0.2:
-            h_ = own.ray_cast(o_, key_dir, 0.08)
-            if h_[0] is not None:
-                sh *= 0.72 + 0.28 * (h_[3] / 0.08)
-        S[i] *= sh
+    # (no occlusion or cast shadow baked in: dark under and outside the lapels, it read as a thorn and a worm)
     # back to the rest pose the body is skinned from: each point through the inverse of its own blended bone
     # matrix, so the game's skinning brings it back to where it was built
     def to_rest(i):
@@ -778,6 +804,7 @@ def coat(key):
         # edges, whose inside shows as it rolls out) and the collar's stand, the same cloth, barely darker (28 Dec
         # 2026: dark there it read as a thorn along Dustin's front edge and collar)
         "inside": INS,
+        "uv": [list(u) for u in UV],
         # which part of the body each point lies over: 1 an arm (|x| past the shoulder in the T-pose), 0 the rest
         # (the tests check each against its own part: in the armpits a sleeve lies against the side, as cloth does)
         "arm": [1 if sum(x for b, x in WW_full[i].items() if b in ARMB) > 0.5 else 0 for i in range(len(P))],
