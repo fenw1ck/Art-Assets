@@ -436,6 +436,8 @@ def coat(key):
         for v in collar_base[-5:]:
             print("BASE", tuple(round(c, 4) for c in v.co), round(_ang(v.co), 3))
     FL = []
+    LEAF = []
+    TIP_N = 5
     for i, v in enumerate(collar_base):
         a = _ang(v.co)
         back = (1 - math.cos(a)) / 2
@@ -448,7 +450,6 @@ def coat(key):
         # the front end lies down onto the chest over its last few points, to the square tip on the collarbone (only
         # the last point pulled down stretched one long, steep triangle across the collar, lit unlike the rest:
         # owner 27 Dec 2026); its stand lowers with it, rising from the coat's front edge to its height at the back
-        TIP_N = 5
         if i < TIP_N:
             u = i / TIP_N
             u = u * u * (3 - 2 * u)                                    # 0 at the tip, 1 where it's a collar again
@@ -477,8 +478,13 @@ def coat(key):
         # (its own copy of the seam's point, not the coat's: shared, the lighting at the seam was averaged between
         # the coat's surface and the collar's upright stand, and a dark wedge ran across the fold, owner 27 Dec
         # 2026; the seam a shadowed line under the fold)
-        ccols.append([add(E.copy(), v.index, 1.0, 0.78), add(S1, v.index), add(Fa, v.index), add(F, v.index, 1.0, 0.7),
-                      add(Fb, v.index), add(L1, v.index), add(L, v.index, 1.0, 0.82)])
+        # its outside (the leaf, from the fold out) the coat's own colour, with only a fine crease at the fold and a
+        # faint line along its edge; its stand, under the leaf, in shadow toward the front, where the leaf lies down
+        # over it and leaves a gap a finger could slip into (owner, 27 Dec 2026)
+        under = 0.55 + 0.45 * min(1.0, i / (TIP_N + 3))
+        ccols.append([add(E.copy(), v.index, under, 0.85), add(S1, v.index, under), add(Fa, v.index, under),
+                      add(F, v.index, 1.0, 0.86), add(Fb, v.index), add(L1, v.index), add(L, v.index, 1.0, 0.94)])
+        LEAF.extend([ccols[-1][4], ccols[-1][5], ccols[-1][6]])
     for i in range(len(ccols) - 1):
         for j in range(6):
             faces_extra.append([ccols[i][j], ccols[i + 1][j], ccols[i + 1][j + 1], ccols[i][j + 1]])
@@ -500,6 +506,20 @@ def coat(key):
         W.append(src)
     def key_i(k):
         return idx_b[k[1]] if k[0] == "b" else len(bm.verts) + k[1]
+    # the shadow under each lapel's leaf on the coat's body: a triangle from the fold at its front, down to the tip
+    # on the collarbone and out to the coat's front edge
+    if collar_base:
+        E0 = collar_base[0].co
+        tipz = FL[0][2].z
+        for v in bm.verts:
+            p = v.co
+            if p.y > axis.y or not (tipz - 0.005 < p.z < E0.z + 0.005):
+                continue
+            edge_x = float(np.interp(p.z, [q[1] for q in V_EDGE], [q[0] for q in V_EDGE]))
+            d = p.x - edge_x
+            w = 0.045 * (p.z - tipz) / max(E0.z - tipz, 1e-3)
+            if 0 <= d < w:
+                S[idx_b[v.index]] = min(S[idx_b[v.index]], 0.6 + 0.4 * (d / max(w, 1e-3)) ** 2)
     F = [[idx_b[v.index] for v in f.verts] for f in bm.faces]
     F += [[key_i(k) for k in q] for q in faces_extra]
 
@@ -643,6 +663,16 @@ def coat(key):
         nn = (b_ - a_).cross(c_ - a_)
         for k in t_:
             nrms[k] += nn
+    # the leaf lit as the coat's top surface is, facing out and up (lying down onto the chest at its front end, its
+    # own faces turned down and it read as a dark thorn)
+    leaf_idx = set()
+    for k_ in LEAF:
+        i0 = key_i(k_)
+        leaf_idx.update({i0, mi[i0]})
+    for i in leaf_idx:
+        out_ = Vector((P[i].x - axis.x, P[i].y - axis.y, 0))
+        if out_.length > 1e-6:
+            nrms[i] = (out_.normalized() + Vector((0, 0, 0.7))).normalized() * max(nrms[i].length, 1e-6)
     # back to the rest pose the body is skinned from: each point through the inverse of its own blended bone
     # matrix, so the game's skinning brings it back to where it was built
     def to_rest(i):
