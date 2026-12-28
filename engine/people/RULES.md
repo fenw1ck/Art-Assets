@@ -172,3 +172,12 @@ The code is in `engine/people/cast3d.py` (hair, beards, face), `kit.py` (the gam
 
 36. **Same-day records.** The owner's decisions go into these rules and Balance's docs the same day.
 37. **Test suites.** While first drafts are being approved, run only the character suite. The whole game suite waits until every character's second draft is done.
+
+## Garments as layers (owner, 27 Dec 2026)
+38. Clothes are built as layers, not painted on the skin or shaped one by one. The slots, from the skin out: base (shirt, trousers), mid (sweater, waistcoat), outer (coat), then accessories (hats, beads, sashes). Each layer is fitted over the finished layer beneath it, not the bare body, with a set gap (base 3 mm, mid 6 mm, outer 13 mm).
+39. A garment that fits the body is a shell made from the body's own surface, pushed out by its gap, with the body's own bone weights, so it moves exactly with the body. Its edges (neckline, cuffs, hem) come from its own map, baked in paint_layers.py (garment_<name>_<body>.png: R the garment, G its detail, B where it fully covers).
+40. Where a garment fully covers the skin or a lower layer, that part isn't drawn, so nothing beneath can show through.
+41. Necklines are cut by a ring round the neck's axis, wide enough for any neck, with the height doing the shaping. Cutting by height alone left the shoulder crests bare, and a measured neck outline caught the trapezius and notched the nape.
+42. Build from the inside out: one base-layer garment at a time, approved alone, before the layer over it. The Henley first, then trousers, then the coat.
+43. Loose parts (skirts, coat tails, collar folds) will have touchpoints pinned to the layer beneath, and free parts that may swing a set distance with a backstop. Stage one is shapes that move with the body; real cloth movement can be added later on the same data.
+44. Every layer is tested across several idle frames: it stays outside the layer beneath, and the body is hidden where it's covered.

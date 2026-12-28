@@ -388,6 +388,47 @@ def main():
                 nk_ = np.stack([Rn, Gn, Bn, np.ones_like(Rn)], -1)
                 Image.fromarray((np.clip(nk_, 0, 1) * 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, "neck_%s.png" % key))
                 Image.fromarray((np.clip(ex, 0, 1) * 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, "extra_%s.png" % key))
+                # GARMENTS AS LAYERS (owner, 27 Dec 2026). The Henley, the first base-layer garment: a map of where
+                # it is on the body, for a shell over the body made from the body's own surface (Balance
+                # BodyWrap.layer_shell). R: the garment (a crew neck at the base of the neck, its top buttons open
+                # in a V, clean cuffs, a level hem); G: its detail (placket, pockets, yoke, cuff seams); B: where it
+                # covers the skin fully, a little in from its edges, which the body then doesn't draw.
+                from scipy.ndimage import binary_erosion
+                # the crew neck is cut by distance from the neck's axis (a ring round the base of the neck), not by
+                # height, which left the shoulder crests bare (owner's screenshot, 27 Dec 2026: a scoop out of the
+                # collar along the crest of the shoulder)
+                crew_z = (z_front - 0.015) + 0.025 * (1.0 - np.clip(fr_, -1.0, 1.0)) / 2
+                # the neck's own outline round its axis, measured from the body (it's oval: a fixed radius left a
+                # notch at the nape), and the crew neck sits just outside it
+                sl = bvv[(bvv[:, 2] > z_front + 0.005) & (bvv[:, 2] < z_front + 0.03)]
+                ang_v = np.arctan2(sl[:, 1] * -fwd - ncy, sl[:, 0] - ncx)
+                rad_v = np.hypot(sl[:, 0] - ncx, sl[:, 1] * -fwd - ncy)
+                bins = np.linspace(-np.pi, np.pi, 25)
+                r_ang = np.array([np.percentile(rad_v[(ang_v >= bins[k]) & (ang_v < bins[k + 1]) & (rad_v < 0.1)], 90)
+                                  if ((ang_v >= bins[k]) & (ang_v < bins[k + 1]) & (rad_v < 0.1)).sum() > 2 else 0.065
+                                  for k in range(24)])
+                r_ang = (r_ang + np.roll(r_ang, 1) + np.roll(r_ang, -1)) / 3
+                ang_t = np.arctan2(Y - ncy, X - ncx)
+                r_t = np.interp(ang_t, (bins[:-1] + bins[1:]) / 2, r_ang, period=2 * np.pi)
+                # (the outline at the back also caught the trapezius, which cut a notch at the nape: a ring wide
+                # enough for any neck, the height doing the shaping)
+                in_neck = (rad < np.maximum(r_t + 0.01, 0.1)) & (Z > crew_z)
+                torso = valid & ~arm & (Z > 0.9) & (Z < chin + 0.06) & (np.abs(X) < xs + 0.02)
+                # a level hem (untucked, over the trousers' waist): everything on the torso above it
+                z_hem = float(np.percentile(Z[on_top & ~arm & (Z > 0.9)], 0.5))
+                C = ((torso & (Z > z_hem)) | arm | (on_top & (Z > z_hem))) & ~in_neck & (Z < crew_z + 0.03) & (Bv < 0.5)
+                H = binary_erosion(C, iterations=6) & valid
+                # its detail: the shirt's, without the old collar line, and a ribbed band along the crew neck
+                Ag = np.where(np.abs(Z - collar) < 0.004, 0.64, A)
+                Ag = np.where(Ag == 0.64, np.where(front & (np.abs(np.abs(X - ncx) - 0.04 * depth) < 0.003) & (depth > 0) & (depth < 1), 0.5, Ag), Ag)
+                # (following the neck's edge itself, a band about 1 cm wide; by height it came out boxy)
+                from scipy.ndimage import binary_dilation
+                vv = valid[1:, :] & valid[:-1, :]
+                mpt = float(np.median(np.linalg.norm(pos[1:, :] - pos[:-1, :], axis=-1)[vv]))
+                band_ = C & binary_dilation(in_neck & valid, iterations=max(1, int(round(0.01 / max(mpt, 1e-5)))))
+                Ag = np.where(band_ & (Ag == 0.64), 0.58, Ag)
+                gm = np.stack([C.astype(np.float32), Ag, H.astype(np.float32), np.ones_like(A)], -1)
+                Image.fromarray((np.clip(gm, 0, 1) * 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, "garment_henley_%s.png" % key))
             # the boots' own detail in the same channel: a dark sole, a welt line and a cuff (laces read as fishnet)
             nrm = maps["Normal"]
             bd = np.full((PX, PX), 0.64, np.float32)
