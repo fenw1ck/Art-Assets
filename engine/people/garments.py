@@ -724,6 +724,38 @@ def coat(key):
         out_ = Vector((P[i].x - axis.x, P[i].y - axis.y, 0))
         if out_.length > 1e-6:
             nrms[i] = (out_.normalized() + Vector((0, 0, 0.7))).normalized() * max(nrms[i].length, 1e-6)
+    # Shadow baked into the garment, as games do (owner, 28 Dec 2026: lit the same as the coat behind them, the
+    # lapels vanished from the front; "the shadow of the collar would hit the body of the garment and tell the
+    # viewer that the lapel exists"). Each point: how much of the open space around it is closed off by the garment
+    # or the body within 6 cm (soft shadow in the folds: under the lapels and collar, the armpits), and whether the
+    # key light, from above and in front, is blocked by the garment within 8 cm (the lapel's own cast shadow on the
+    # coat below its edge).
+    import random
+    rnd = random.Random(7)
+    world = BVHTree.FromPolygons(P + posed, [tuple(t_) for t_ in out_tris] +
+                                 [tuple(i_ + len(P) for i_ in p.vertices) for p in me.polygons])
+    own = BVHTree.FromPolygons(P, [tuple(t_) for t_ in out_tris])
+    key_dir = Vector((0.0, -0.55, 1.0)).normalized()                  # toward the key light: up, and to the front
+    dirs = []
+    for k in range(20):                                               # cosine-weighted, about +z
+        u1, u2 = (k + 0.5) / 20, rnd.random()
+        r_, th = math.sqrt(u1), 2 * math.pi * u2
+        dirs.append(Vector((r_ * math.cos(th), r_ * math.sin(th), math.sqrt(max(0.0, 1 - u1)))))
+    for i in range(len(P)):
+        n_ = nrms[i].normalized() if nrms[i].length > 1e-9 else Vector((0, 0, 1))
+        rot = Vector((0, 0, 1)).rotation_difference(n_)
+        hits = 0
+        o_ = P[i] + n_ * 0.0015
+        for d_ in dirs:
+            if world.ray_cast(o_, rot @ d_, 0.06)[0] is not None:
+                hits += 1
+        ao = 1.0 - hits / len(dirs)
+        sh = 0.6 + 0.4 * ao
+        if key_dir.dot(n_) > -0.2:
+            h_ = own.ray_cast(o_, key_dir, 0.08)
+            if h_[0] is not None:
+                sh *= 0.72 + 0.28 * (h_[3] / 0.08)
+        S[i] *= sh
     # back to the rest pose the body is skinned from: each point through the inverse of its own blended bone
     # matrix, so the game's skinning brings it back to where it was built
     def to_rest(i):
