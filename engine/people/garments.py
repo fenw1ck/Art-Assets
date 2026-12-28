@@ -1,0 +1,460 @@
+"""Garments built the way games build them (owner, 27 Dec 2026; RULES.md "How garments are built").
+
+Each garment is a single piece: its parts are pattern pieces sewn together along shared rows of points (the coat's
+skirts to its real waist, its collar to its real neckline), shaped once over the layers beneath, held outside them by
+a backstop against the true surface, built on one half and mirrored, and saved for the game with the body's own bone
+weights. The game only puts it on (Balance BodyWrap.kit_garment).
+
+    python3.11 engine/people/garments.py [-- m_thin f_medium ...]   # engine/out/kit/garment_<name>_<body>.json
+
+Coordinates written for Godot: (x, z, -y) of Blender's, the glTF convention the body comes in with.
+"""
+import json
+import math
+import os
+import sys
+
+import bpy  # noqa: I001  (bpy first: it provides bmesh and mathutils)
+import bmesh
+import numpy as np
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+OUT = os.path.join(HERE, "..", "out", "kit")
+BODIES = ["f_thin", "f_medium", "f_large", "m_thin", "m_medium", "m_large"]
+
+COAT_GAP = 0.013          # the outer layer's gap over the body (the Henley 5 mm, the trousers 3 mm beneath it)
+CUFF_EXTRA = 0.005        # the turned-back cuff stands a little further out
+BACKSTOP = 0.004          # a collar or skirt point at least this far outside the coat body or the body under it
+WAIST_Z = 1.0             # where the coat's skirts are sewn to its body
+TORSO_BONES = {"pelvis", "spine_01", "spine_02", "spine_03", "neck_01", "clavicle_l", "upperarm_l", "lowerarm_l"}
+LEG_BONES = {"thigh_l", "calf_l", "foot_l", "ball_l", "thigh_r", "calf_r", "foot_r", "ball_r"}
+
+
+def load(key):
+    bpy.ops.wm.read_factory_settings(use_empty=True)
+    bpy.ops.import_scene.gltf(filepath=os.path.join(OUT, "body_%s.glb" % key))
+    body = bpy.data.objects["body"]
+    arm = bpy.data.objects["Armature"]
+    return body, arm
+
+
+def bone_head(arm, name):
+    return arm.matrix_world @ arm.data.bones[name].head_local
+
+
+def weights_of(body):
+    """Per body vertex: {bone: weight}."""
+    names = [g.name for g in body.vertex_groups]
+    out = []
+    for v in body.data.vertices:
+        out.append({names[g.group]: g.weight for g in v.groups if g.weight > 1e-4})
+    return out
+
+
+def blend(ws, fs):
+    acc = {}
+    for w, f in zip(ws, fs):
+        for b, x in w.items():
+            acc[b] = acc.get(b, 0.0) + x * f
+    return acc
+
+
+def top4(w):
+    items = sorted(w.items(), key=lambda kv: -kv[1])[:4]
+    s = sum(x for _, x in items) or 1.0
+    items = [(b, x / s) for b, x in items]
+    while len(items) < 4:
+        items.append(("root", 0.0))
+    return items
+
+
+def _ang(p):
+    """The angle round the body from the front, on the half x >= 0 (abs: the middle's -0.0 sorted as -pi, first)."""
+    return math.atan2(abs(p.x), -(p.y - _AXIS[1]))
+
+
+_AXIS = [0.0, 0.0]
+
+
+def coat(key):
+    body, arm = load(key)
+    bw = weights_of(body)
+    me = body.data
+    bvh_body = BVHTree.FromObject(body, bpy.context.evaluated_depsgraph_get())
+    # landmarks from the skeleton
+    neck = bone_head(arm, "neck_01")
+    hand = bone_head(arm, "hand_l")
+    pelvis = bone_head(arm, "pelvis")
+    axis = Vector((0.0, neck.y))                                   # the neck's axis, seen from above
+    co = np.array([tuple(body.matrix_world @ v.co) for v in me.vertices])
+    # the front of the neck at its base, and the back (the body faces -y)
+    nb = co[(np.abs(co[:, 0]) < 0.02) & (co[:, 2] > neck.z - 0.04) & (co[:, 2] < neck.z + 0.0)]
+    y_front = float(nb[:, 1].min())
+    y_back = float(nb[:, 1].max())
+    axis = Vector((0.0, (y_front + y_back) / 2))
+    _AXIS[1] = axis.y
+    r_neck = (y_back - y_front) / 2
+
+    # --- the coat's body and sleeves: the body's own surface over the torso and arms, one half (x >= 0) ---
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bm.transform(body.matrix_world)
+    dl = bm.verts.layers.deform.active
+    names = [g.name for g in body.vertex_groups]
+    keep = []
+    for f in bm.faces:
+        c = f.calc_center_median()
+        if c.x < -1e-5:
+            continue
+        acc = {}
+        for v in f.verts:
+            for gi, w in v[dl].items():
+                acc[names[gi]] = acc.get(names[gi], 0.0) + w
+        top = max(acc, key=acc.get) if acc else ""
+        if top in TORSO_BONES:
+            keep.append(f)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f not in set(keep)], context="FACES")
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)     # (the body's copies along its UV seams, one point)
+
+    def cut(co_, no_, drop):
+        """Split along a plane, then drop the faces on its far side for which drop(centre) is true."""
+        geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+        bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-5, plane_co=co_, plane_no=no_)
+        gone = [f for f in bm.faces if (f.calc_center_median() - co_).dot(no_) > 0 and drop(f.calc_center_median())]
+        bmesh.ops.delete(bm, geom=gone, context="FACES")
+
+    # the waist, where the skirts are sewn on (level)
+    cut(Vector((0, 0, WAIST_Z)), Vector((0, 0, -1)), lambda c: True)
+    # the sleeves end at the wrist (square to the arm)
+    cuff_x = hand.x - 0.035
+    cut(Vector((cuff_x, 0, 0)), Vector((1, 0, 0)), lambda c: True)
+    # the neckline: a plane, low in front and high at the back, round the base of the neck (a clean curve, not the
+    # body's faces); only near the neck
+    z_nf = neck.z - 0.055                                            # in front, below the Adam's apple
+    z_nb = neck.z - 0.005                                            # at the back
+    p0 = Vector((0, y_front, z_nf))
+    p1 = Vector((0, y_back, z_nb))
+    t = (p1 - p0).normalized()
+    nrm = t.cross(Vector((1, 0, 0))).normalized()
+    if nrm.z < 0:
+        nrm = -nrm
+    cut(p0, nrm, lambda c: math.hypot(c.x - axis.x, c.y - axis.y) < r_neck + 0.06)
+    # the front opening: a line from the waist (8 cm off the middle) up to the neckline, a little wider above
+    # (lapels open); only in front
+    w0, w1 = 0.075, 0.105
+    q0 = Vector((w0, 0, WAIST_Z))
+    q1 = Vector((w1, 0, z_nf + 0.02))
+    t = (q1 - q0).normalized()
+    nrm = Vector((0, 1, 0)).cross(t).normalized()
+    if nrm.x > 0:
+        nrm = -nrm                                                   # pointing to the middle
+    cut(q0, nrm, lambda c: c.y < axis.y - 0.01)
+    # anything left over that isn't joined to the coat (slivers the cuts left)
+    bm.verts.ensure_lookup_table()
+    bm.faces.ensure_lookup_table()
+    bm.normal_update()
+
+    # --- the shell: pushed out from the body, with one normal per point ---
+    shade = {}
+    for v in bm.verts:
+        n = v.normal.copy()
+        if abs(v.co.x) < 1e-4:                     # on the middle: pushed straight out, so the mirrored half meets it
+            n.x = 0.0
+            n.normalize()
+        off = COAT_GAP
+        cuffness = (v.co.x - (cuff_x - 0.07)) / 0.07
+        if cuffness > 0:
+            off += CUFF_EXTRA * min(1.0, cuffness * 3)
+            shade[v.index] = 0.62
+        v.co = v.co + n * off
+    bm.verts.ensure_lookup_table()
+
+    # boundary loops of the half
+    def boundary_verts():
+        bv = set()
+        for e in bm.edges:
+            if len(e.link_faces) == 1:
+                bv.update(e.verts)
+        return bv
+
+    bvs = boundary_verts()
+    wb = [v for v in bvs if abs(v.co.z - WAIST_Z) < 0.004 + COAT_GAP]
+    wm = [v for v in wb if abs(v.co.x) < 2e-4]               # (of the middle's points only the waist's own, the lowest)
+    low_mid = min(wm, key=lambda v: v.co.z) if wm else None
+    waist = sorted([v for v in wb if abs(v.co.x) >= 2e-4 or v is low_mid],
+                   key=lambda v: _ang(v.co))
+    collar_base = [v for v in bvs if v.co.z > z_nf - 0.02 and math.hypot(v.co.x - axis.x, v.co.y - axis.y) < r_neck + 0.07
+                   and v.co.x < 0.2]
+    # (of the points on the back's middle, only the neckline's own: the middle's seam runs on down the back)
+    mids = [v for v in collar_base if abs(v.co.x) < 2e-4]
+    if mids:
+        top_mid = max(mids, key=lambda v: v.co.z)
+        collar_base = [v for v in collar_base if abs(v.co.x) >= 2e-4 or v is top_mid]
+    collar_base = sorted(collar_base, key=lambda v: _ang(v.co))
+    # thin each loop to points at least 1 cm apart along it (the cut leaves close pairs)
+    def thin(vs, d=0.012):
+        out = []
+        for v in vs:
+            if not out or (v.co - out[-1].co).length > d:
+                out.append(v)
+        return out
+    waist = thin(waist, 0.0)
+    collar_base = thin(collar_base, 0.0)
+
+    verts_extra = []          # (co, weights-from-vertex, shade, crease)
+    faces_extra = []          # lists of keys: ("b", bm vert index) or ("x", extra index)
+
+    def add(co_, src, sh=1.0, cr=1.0):
+        verts_extra.append((co_, src, sh, cr))
+        return ("x", len(verts_extra) - 1)
+
+    # --- the skirts, sewn to the waist: columns hanging from each point of the waist row ---
+    hem = 0.42
+    rows = 14
+    sl = co[(co[:, 2] < WAIST_Z) & (co[:, 2] > hem - 0.05)]
+    def hull_r(z, a):
+        s = sl[np.abs(sl[:, 2] - z) < 0.03]
+        if not len(s):
+            return 0.0
+        dx, dy = s[:, 0] - axis.x, s[:, 1] - axis.y
+        ang = np.arctan2(dx, -dy)
+        r = np.hypot(dx, dy)
+        m = np.abs(np.angle(np.exp(1j * (ang - a)))) < 0.35
+        return float(r[m].max()) if m.any() else 0.0
+    grid = []
+    for v in waist:
+        a = _ang(v.co)
+        r0 = math.hypot(v.co.x - axis.x, v.co.y - axis.y)
+        back = (1 - math.cos(a)) / 2                                   # 0 in front, 1 at the back
+        col_ = [("b", v.index)]
+        r_prev = r0
+        for k in range(1, rows + 1):
+            z = WAIST_Z - (WAIST_Z - hem) * k / rows
+            f = (WAIST_Z - z) / (WAIST_Z - hem)
+            # the front edges open a little as they hang (the panels hang apart, not across each other)
+            ak = a + 0.3 * f * max(0.0, 1.0 - a / 0.7)
+            r = r0 + (0.08 + 0.2 * back) * f ** 1.2
+            # room for the legs as they move in the idle: well clear of them in front
+            r = max(r, hull_r(z, ak) + COAT_GAP + BACKSTOP + 0.012 + 0.03 * (1 - back), r_prev)
+            r_prev = r
+            p = Vector((axis.x + math.sin(ak) * r, axis.y - math.cos(ak) * r, z))
+            col_.append(add(p, v.index))
+        grid.append(col_)
+    for i in range(len(grid) - 1):
+        for k in range(rows):
+            faces_extra.append([grid[i][k], grid[i + 1][k], grid[i + 1][k + 1], grid[i][k + 1]])
+
+    # --- the collar, sewn to the neckline: its base on the coat's own top edge, rising to the fold (at the back to
+    # the nape's hairline), then its loose edge falling outside, toward the shoulders; the square tip down onto the
+    # collarbone ---
+    z_nape = neck.z + 0.045
+    z_tip = z_nf - 0.06                                               # the collarbone, below the neckline in front
+    ccols = []
+    n = len(collar_base)
+    if os.environ.get("GARMENT_DEBUG"):
+        for v in sorted([v for v in bvs if abs(v.co.x) < 0.02 and v.co.z > 1.4], key=lambda v: v.co.z)[-6:]:
+            print("MID", tuple(round(c, 4) for c in v.co), len([e for e in v.link_edges if len(e.link_faces) == 1]))
+        for v in collar_base[-5:]:
+            print("BASE", tuple(round(c, 4) for c in v.co), round(_ang(v.co), 3))
+    for i, v in enumerate(collar_base):
+        a = _ang(v.co)
+        back = (1 - math.cos(a)) / 2
+        out = Vector((math.sin(a), -math.cos(a), 0))
+        E = v.co
+        fz = (E.z + 0.03) * (1 - back) + max(z_nape, E.z + 0.03) * back
+        F = Vector((E.x, E.y, fz)) + out * 0.026
+        drop = (fz - E.z) + 0.035 + 0.005 * back
+        L = F + Vector((0, 0, -drop)) + out * 0.032
+        if i == 0:                                                     # the front end: the square tip
+            L = Vector((L.x, L.y, z_tip)) + out * 0.01
+        # rows across it: the stand, a narrow crease along the fold, the leaf, and a line along its loose edge
+        S1 = E.lerp(F, 0.5)
+        Fa = F + (E - F).normalized() * 0.004
+        Fb = F + (L - F).normalized() * 0.004
+        L1 = F.lerp(L, 0.88)
+        ccols.append([("b", v.index), add(S1, v.index), add(Fa, v.index), add(F, v.index, 1.0, 0.7),
+                      add(Fb, v.index), add(L1, v.index), add(L, v.index, 1.0, 0.82)])
+    for i in range(len(ccols) - 1):
+        for j in range(6):
+            faces_extra.append([ccols[i][j], ccols[i + 1][j], ccols[i + 1][j + 1], ccols[i][j + 1]])
+
+    # --- all in one mesh, half, then mirrored ---
+    bm.verts.ensure_lookup_table()
+    P, S, C, W = [], [], [], []
+    idx_b = {}
+    for v in bm.verts:
+        idx_b[v.index] = len(P)
+        P.append(v.co.copy())
+        S.append(shade.get(v.index, 1.0))
+        C.append(1.0)
+        W.append(None)
+    for co_, src, sh, cr in verts_extra:
+        P.append(co_.copy())
+        S.append(sh)
+        C.append(cr)
+        W.append(src)
+    def key_i(k):
+        return idx_b[k[1]] if k[0] == "b" else len(bm.verts) + k[1]
+    F = [[idx_b[v.index] for v in f.verts] for f in bm.faces]
+    F += [[key_i(k) for k in q] for q in faces_extra]
+
+    # the sewn parts wound to face out, away from the body's axis (the coat's body keeps the body's own winding)
+    def faces_out(f):
+        a_, b_, c_ = P[f[0]], P[f[1]], P[f[2]]
+        nn = (b_ - a_).cross(c_ - a_)
+        cen = (a_ + b_ + c_) / 3
+        return nn.dot(Vector((cen.x - axis.x, cen.y - axis.y, 0))) >= 0
+    for k in range(len(bm.faces), len(F)):
+        if not faces_out(F[k]):
+            F[k] = list(reversed(F[k]))
+
+    # the backstop: every skirt and collar point outside the coat's body (its true surface) and the body itself
+    shell = bmesh.new()
+    for p in P[:len(bm.verts)]:
+        shell.verts.new(p)
+    shell.verts.ensure_lookup_table()
+    for f in bm.faces:
+        shell.faces.new([shell.verts[v.index] for v in f.verts])
+    bvh_shell = BVHTree.FromBMesh(shell)
+    nb_ = len(bm.verts)
+    mid0 = [abs(p.x) < 2e-4 for p in P]                    # on the back's middle before the backstop moves them
+    for i in range(nb_, len(P)):
+        for tree, gap in ((bvh_body, COAT_GAP + BACKSTOP),):
+            loc, no, _, d = tree.find_nearest(P[i])
+            if loc is None:
+                continue
+            h = (P[i] - loc).dot(no)
+            if h < gap:
+                P[i] = P[i] + no * (gap - h)
+        if C[i] < 1.0:                                               # the collar also clear of the coat's body
+            loc, no, _, d = bvh_shell.find_nearest(P[i])
+            if loc is not None:
+                h = (P[i] - loc).dot(no)
+                if 0 > h > -0.03:
+                    P[i] = P[i] + no * (BACKSTOP - h)
+
+    for i in range(len(P)):                                  # kept on the middle, where the halves are sewn
+        if mid0[i]:
+            P[i].x = 0.0
+
+    # bone weights: the coat's body from the body's surface under it; skirts and collar from the point they're sewn
+    # to (the skirts' leg weights to the pelvis: they hang from the hips)
+    def surf_w(p):
+        loc, no, fi, d = bvh_body.find_nearest(p)
+        poly = me.polygons[fi] if fi is not None and fi < len(me.polygons) else None
+        if poly is None:
+            return {"spine_01": 1.0}
+        vs = [me.vertices[i] for i in poly.vertices]
+        ds = [max((Vector(body.matrix_world @ v.co) - loc).length, 1e-5) for v in vs]
+        fs = [1 / d_ for d_ in ds]
+        s = sum(fs)
+        return blend([bw[v.index] for v in vs], [f_ / s for f_ in fs])
+    WW = []
+    for i in range(len(P)):
+        if W[i] is None:
+            WW.append(surf_w(P[i]))
+    base_w = {}
+    for i in range(len(P)):
+        if W[i] is not None:
+            src = W[i]
+            if src not in base_w:
+                base_w[src] = surf_w(bm.verts[src].co)
+            w = dict(base_w[src])
+            for lb in list(w):
+                if lb in LEG_BONES:
+                    w["pelvis"] = w.get("pelvis", 0.0) + w.pop(lb)
+            if C[i] >= 1.0 and P[i].z < WAIST_Z - 0.03:
+                # a skirt point: carried partly by the leg nearest it, more so lower down, so the panels go with
+                # the legs instead of letting them through
+                f = min(1.0, (WAIST_Z - P[i].z) / (WAIST_Z - 0.42))
+                side = "_l" if P[i].x > 0 else "_r"
+                lw = {"thigh" + side: 0.6 * f}
+                w = blend([w, lw], [1.0 - 0.6 * f, 1.0])
+            WW.append(w)
+    WW_full = [None] * len(P)
+    j = 0
+    for i in range(len(P)):
+        if W[i] is None:
+            WW_full[i] = WW[j]
+            j += 1
+    for i in range(len(P)):
+        if W[i] is not None:
+            WW_full[i] = WW[j]
+            j += 1
+
+    # mirror: the other half, sewn at the back's middle
+    def mir_bone(b):
+        return b[:-2] + "_r" if b.endswith("_l") else (b[:-2] + "_l" if b.endswith("_r") else b)
+    N = len(P)
+    on_mid = [abs(p.x) < 2e-4 for p in P]
+    mi = {}
+    for i in range(N):
+        if on_mid[i]:
+            mi[i] = i
+        else:
+            mi[i] = len(P)
+            P.append(Vector((-P[i].x, P[i].y, P[i].z)))
+            S.append(S[i])
+            C.append(C[i])
+            WW_full.append({mir_bone(b): x for b, x in WW_full[i].items()})
+    F += [[mi[i] for i in reversed(f)] for f in F[:]]
+
+    # outward winding: the coat's body keeps the body's; the sewn parts face away from the body's axis
+    def tri_out(f):
+        a_, b_, c_ = P[f[0]], P[f[1]], P[f[2]]
+        nn = (b_ - a_).cross(c_ - a_)
+        cen = (a_ + b_ + c_) / 3
+        rad = Vector((cen.x - axis.x, cen.y - axis.y, 0))
+        return nn.dot(rad) >= 0
+    tris = []
+    for f in F:
+        for k in range(1, len(f) - 1):
+            t_ = [f[0], f[k], f[k + 1]]
+            if len(set(t_)) < 3:
+                continue
+            tris.append(t_)
+    n_body = len(bm.faces)
+    # (only the sewn parts are re-wound; the shell's faces are the body's own)
+    shell_tris = set()
+    out_tris = []
+    for t_ in tris:
+        out_tris.append(t_)
+
+    # normals per point (area-weighted)
+    nrms = [Vector((0, 0, 0)) for _ in P]
+    for t_ in out_tris:
+        a_, b_, c_ = P[t_[0]], P[t_[1]], P[t_[2]]
+        nn = (b_ - a_).cross(c_ - a_)
+        for k in t_:
+            nrms[k] += nn
+    data = {
+        "name": "coat", "body": key,
+        "vertex": [[p.x, p.z, -p.y] for p in P],
+        "normal": [[n_.normalized().x, n_.normalized().z, -n_.normalized().y] for n_ in nrms],
+        "shade": S, "crease": C,
+        # which part of the body each point lies over: 1 an arm (|x| past the shoulder in the T-pose), 0 the rest
+        # (the tests check each against its own part: in the armpits a sleeve lies against the side, as cloth does)
+        "arm": [1 if (i < len(P) and abs(P[i].x) > 0.2 and P[i].z > 1.2) else 0 for i in range(len(P))],
+        "bones": [[b for b, _ in top4(w)] for w in WW_full],
+        "weights": [[x for _, x in top4(w)] for w in WW_full],
+        # (Godot takes clockwise triangles as their front: the order reversed)
+        "index": [i for t_ in out_tris for i in (t_[0], t_[2], t_[1])],
+        "tips": [key_i(ccols[0][-1]), mi[key_i(ccols[0][-1])]] if ccols else [],
+    }
+    with open(os.path.join(OUT, "garment_coat_%s.json" % key), "w") as fh:
+        json.dump(data, fh)
+    print("coat", key, "points", len(P), "triangles", len(out_tris), "waist", len(waist), "collar", len(collar_base))
+
+
+def main():
+    only = sys.argv[sys.argv.index("--") + 1:] if "--" in sys.argv else []
+    for key in BODIES:
+        if only and key not in only:
+            continue
+        coat(key)
+
+
+if __name__ == "__main__":
+    main()
