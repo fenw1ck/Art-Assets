@@ -467,7 +467,10 @@ def coat(key):
         Fa = F + (E - F).normalized() * 0.004
         Fb = F + (L - F).normalized() * 0.004
         L1 = F.lerp(L, 0.88)
-        ccols.append([("b", v.index), add(S1, v.index), add(Fa, v.index), add(F, v.index, 1.0, 0.7),
+        # (its own copy of the seam's point, not the coat's: shared, the lighting at the seam was averaged between
+        # the coat's surface and the collar's upright stand, and a dark wedge ran across the fold, owner 27 Dec
+        # 2026; the seam a shadowed line under the fold)
+        ccols.append([add(E.copy(), v.index, 1.0, 0.78), add(S1, v.index), add(Fa, v.index), add(F, v.index, 1.0, 0.7),
                       add(Fb, v.index), add(L1, v.index), add(L, v.index, 1.0, 0.82)])
     for i in range(len(ccols) - 1):
         for j in range(6):
