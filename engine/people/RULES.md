@@ -199,3 +199,7 @@ The code is in `engine/people/cast3d.py` (hair, beards, face), `kit.py` (the gam
 58. Garments are symmetric: one half is built and mirrored, so paired details (collar tips, lapels, pockets, cuffs) land at the same height on both sides.
 59. Shading belongs to the garment: its inside darker than its outside, for depth, and creases at folds.
 60. Tests check what the owner sees: every point of every layer outside the layer beneath through the idle; paired details level with each other; edges continuous in all three directions; and the six card views checked, zoomed, on each body that wears it, before anything is called fixed.
+61. Garments hang; they don't follow every curve of the body. From the fullest point of the chest or bust down, a coat's panels drop straight, spanning the hollows under the bust and over the belly. In front they span fully; at the sides and back mostly, so the waist eases in only slightly and runs smoothly into the skirts.
+62. A coat's neck opening is a teardrop: round at the back, loosely round the neck, its sides running in to a point in front where the lapels would meet if it were buttoned. Below that point the front edges hang almost straight.
+63. The last few centimetres of a front edge are a turned-back facing that rolls a little out from the body, like a collar's loose edge.
+64. Boundary rows are sewn in the order their own edges join them, never sorted by angle (a row that turns back on itself was sewn out of order and left holes).

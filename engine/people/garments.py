@@ -76,6 +76,7 @@ def _ang(p):
 
 
 _AXIS = [0.0, 0.0]
+V_EDGE = []                            # the front edge: (half-width, height) from the waist up to the neck
 
 
 def coat(key):
@@ -113,10 +114,13 @@ def coat(key):
             for gi, w in v[dl].items():
                 acc[names[gi]] = acc.get(names[gi], 0.0) + w
         top = max(acc, key=acc.get) if acc else ""
-        if top in TORSO_BONES:
+        # (the thighs' weight reaches up over the hips at the sides: those faces are the coat's too, or the waist
+        # had gaps there)
+        if top in TORSO_BONES or (top in ("thigh_l", "thigh_r") and c.z > WAIST_Z - 0.04):
             keep.append(f)
     bmesh.ops.delete(bm, geom=[f for f in bm.faces if f not in set(keep)], context="FACES")
-    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)     # (the body's copies along its UV seams, one point)
+    # (the body's copies along its UV seams, one point: some sit a fraction of a mm apart and left slits at the hips)
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=6e-4)
 
     def cut(co_, no_, drop):
         """Split along a plane, then drop the faces on its far side for which drop(centre) is true."""
@@ -132,7 +136,8 @@ def coat(key):
     cut(Vector((cuff_x, 0, 0)), Vector((1, 0, 0)), lambda c: True)
     # the neckline: a plane, low in front and high at the back, round the base of the neck (a clean curve, not the
     # body's faces); only near the neck
-    z_nf = neck.z - 0.055                                            # in front, below the Adam's apple
+    # (higher in front than a round neck, owner 27 Dec 2026: the coat sits closer round the neck, a V below)
+    z_nf = neck.z - 0.035                                            # in front, at the base of the throat
     z_nb = neck.z - 0.005                                            # at the back
     p0 = Vector((0, y_front, z_nf))
     p1 = Vector((0, y_back, z_nb))
@@ -143,20 +148,28 @@ def coat(key):
     cut(p0, nrm, lambda c: math.hypot(c.x - axis.x, c.y - axis.y) < r_neck + 0.06)
     # the front opening: a line from the waist (8 cm off the middle) up to the neckline, a little wider above
     # (lapels open); only in front
-    w0, w1 = 0.075, 0.105
-    q0 = Vector((w0, 0, WAIST_Z))
-    q1 = Vector((w1, 0, z_nf + 0.02))
-    t = (q1 - q0).normalized()
-    nrm = Vector((0, 1, 0)).cross(t).normalized()
-    if nrm.x > 0:
-        nrm = -nrm                                                   # pointing to the middle
-    cut(q0, nrm, lambda c: c.y < axis.y - 0.01)
+    # the neck's opening a teardrop (owner, 27 Dec 2026): round at the back, loosely round the neck, its sides
+    # running in to a point in front where the lapels would meet if it were buttoned, 13 cm below the throat; below
+    # that the front edges hang almost straight to the waist (worn open)
+    nsl = co[(co[:, 2] > z_nf - 0.01) & (co[:, 2] < z_nf + 0.02) & (np.hypot(co[:, 0] - axis.x, co[:, 1] - axis.y) < r_neck + 0.03)]
+    nx = float(np.abs(nsl[:, 0]).max()) if len(nsl) else 0.06
+    z_pt = z_nf - 0.13
+    pts = [(0.035, WAIST_Z), (0.02, z_pt), (nx + 0.012, z_nf + 0.02)]
+    V_EDGE[:] = pts
+    for (xa, za), (xb, zb), lo, hi in ((pts[0], pts[1], -1.0, z_pt), (pts[1], pts[2], z_pt, 9.0)):
+        qa = Vector((xa, 0, za))
+        t = (Vector((xb, 0, zb)) - qa).normalized()
+        nrm = Vector((0, 1, 0)).cross(t).normalized()
+        if nrm.x > 0:
+            nrm = -nrm                                               # pointing to the middle
+        cut(qa, nrm, lambda c, lo=lo, hi=hi: c.y < axis.y - 0.01 and lo <= c.z < hi)
     # anything left over that isn't joined to the coat (slivers the cuts left)
     bm.verts.ensure_lookup_table()
     bm.faces.ensure_lookup_table()
     bm.normal_update()
 
     # --- the shell: pushed out from the body, with one normal per point ---
+    on_waist = {v.index for v in bm.verts if abs(v.co.z - WAIST_Z) < 1e-4}   # (the waist's own row, cut exactly there)
     shade = {}
     for v in bm.verts:
         n = v.normal.copy()
@@ -171,6 +184,50 @@ def coat(key):
         v.co = v.co + n * off
     bm.verts.ensure_lookup_table()
 
+    # --- the coat hangs, it doesn't follow every curve (owner, 27 Dec 2026): from the fullest point of the chest
+    # or bust down to the waist each panel drops straight, spanning the hollows under the bust and over the belly,
+    # fully in front and mostly at the sides and back (a little shaping at the waist, no pinch) ---
+    z_top = z_nf - 0.08                                               # below the collarbones and the armpits' fold
+    torso = [v for v in bm.verts if v.co.z < z_top and abs(v.co.x) < 0.22]
+    cyl = [(v, _ang(v.co), math.hypot(v.co.x - axis.x, v.co.y - axis.y)) for v in torso]
+    newr = {}
+    for v, a, r in cyl:
+        R = r
+        for w, a2, r2 in cyl:
+            if w.co.z >= v.co.z and abs(a2 - a) < 0.1 and r2 > R:
+                R = r2
+        k = 1.0 if a < 0.9 else 0.75                                  # in front fully; elsewhere most of the way
+        newr[v.index] = r + k * (R - r)
+    # smoothed over its neighbours a few times (the bands it was measured in left ridges)
+    tset = {v.index for v, _, _ in cyl}
+    for _ in range(4):
+        sm = {}
+        for v, a, r in cyl:
+            nb = [e.other_vert(v) for e in v.link_edges if e.other_vert(v).index in tset]
+            if nb:
+                sm[v.index] = 0.5 * newr[v.index] + 0.5 * sum(newr[w.index] for w in nb) / len(nb)
+        for k_, x_ in sm.items():
+            newr[k_] = max(x_, 0.0)
+    for v, a, r in cyl:
+        rn = max(newr[v.index], r)                                    # never in from where it was
+        # (fading out toward the top and the sides it leaves alone, so nothing steps)
+        fade = min(1.0, (z_top - v.co.z) / 0.04) * min(1.0, (0.22 - abs(v.co.x)) / 0.04)
+        rn = r + (rn - r) * max(0.0, fade)
+        v.co.x = axis.x + math.sin(a) * rn
+        v.co.y = axis.y - math.cos(a) * rn
+    # --- the front edges' facing: the last few cm of each turned back and rolling a little out from the body ---
+    FACING = 0.055
+    for v in bm.verts:
+        if v.co.y > axis.y or v.co.z > z_nf + 0.03 or v.co.z < WAIST_Z - 0.001:
+            continue
+        edge_x = float(np.interp(v.co.z, [p[1] for p in V_EDGE], [p[0] for p in V_EDGE]))
+        d = v.co.x - edge_x
+        if 0 <= d < FACING:
+            a = _ang(v.co)
+            lift = 0.012 * (1 - d / FACING) ** 2
+            v.co.x += math.sin(a) * lift
+            v.co.y -= math.cos(a) * lift + lift * 0.5
+
     # boundary loops of the half
     def boundary_verts():
         bv = set()
@@ -180,11 +237,34 @@ def coat(key):
         return bv
 
     bvs = boundary_verts()
-    wb = [v for v in bvs if abs(v.co.z - WAIST_Z) < 0.004 + COAT_GAP]
+
+    def walk(vs):
+        """A row of boundary points in the order its own edges join them (sorted by angle, a row that turns back on
+        itself was sewn out of order and left holes at the hips), from the end nearest the front."""
+        sv = set(vs)
+        nbr = {v: [e.other_vert(v) for e in v.link_edges if len(e.link_faces) == 1 and e.other_vert(v) in sv] for v in vs}
+        ends = [v for v in vs if len(nbr[v]) <= 1]
+        if not vs:
+            return []
+        start = min(ends or vs, key=lambda v: _ang(v.co))
+        out, prev, cur = [start], None, start
+        while True:
+            nxt = [w for w in nbr[cur] if w is not prev and w not in out]
+            if not nxt:
+                break
+            prev, cur = cur, nxt[0]
+            out.append(cur)
+        if len(out) < len(vs) * 0.8:                                  # (not one row: fall back to the angle)
+            return sorted(vs, key=lambda v: _ang(v.co))
+        return out
+    wb = [v for v in bvs if v.index in on_waist]
+    if os.environ.get("GARMENT_DEBUG"):
+        side = sorted([v for v in bvs if 0.13 < abs(v.co.x) < 0.22 and 0.98 < v.co.z < 1.05], key=lambda v: v.co.y)
+        for v in side:
+            print("SIDE", tuple(round(c, 4) for c in v.co), v.index in on_waist, len(v.link_faces))
     wm = [v for v in wb if abs(v.co.x) < 2e-4]               # (of the middle's points only the waist's own, the lowest)
     low_mid = min(wm, key=lambda v: v.co.z) if wm else None
-    waist = sorted([v for v in wb if abs(v.co.x) >= 2e-4 or v is low_mid],
-                   key=lambda v: _ang(v.co))
+    waist = walk([v for v in wb if abs(v.co.x) >= 2e-4 or v is low_mid])
     collar_base = [v for v in bvs if v.co.z > z_nf - 0.02 and math.hypot(v.co.x - axis.x, v.co.y - axis.y) < r_neck + 0.07
                    and v.co.x < 0.2]
     # (of the points on the back's middle, only the neckline's own: the middle's seam runs on down the back)
@@ -192,7 +272,7 @@ def coat(key):
     if mids:
         top_mid = max(mids, key=lambda v: v.co.z)
         collar_base = [v for v in collar_base if abs(v.co.x) >= 2e-4 or v is top_mid]
-    collar_base = sorted(collar_base, key=lambda v: _ang(v.co))
+    collar_base = walk(collar_base)
     # thin each loop to points at least 1 cm apart along it (the cut leaves close pairs)
     def thin(vs, d=0.012):
         out = []
