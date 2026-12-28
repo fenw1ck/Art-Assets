@@ -348,7 +348,10 @@ def main():
                 zt = np.clip((Z - 1.0) / 0.42, 0.0, 1.0)
                 w_open = 0.05 + 0.03 * (1.0 - zt) + 0.05 * np.clip((Z - 1.33) / 0.1, 0.0, 1.0)
                 opening = front & (np.abs(X - ncx) < w_open)
-                G = np.where(on_top & ~arm & ~opening, 1.0, 0.0)
+                # the coat's body ends at the waist, where its skirts take over (one garment: no overlap to step out
+                # at), and at the base of the neck, where its folded collar is attached (owner, 27 Dec 2026)
+                neckline = (z_front - 0.03) + 0.04 * (1.0 - np.clip(fr_, -1.0, 1.0)) / 2
+                G = np.where(on_top & ~arm & ~opening & (Z > 1.02) & (Z < neckline), 1.0, 0.0)
                 # the shirt's open neck: a V from the collar down about 9 cm
                 depth = np.clip((Z - (z_front - 0.09)) / 0.09, 0.0, 1.0)
                 Bv = np.where(valid & front & (np.abs(X - ncx) < 0.04 * depth) & (Z < collar + 0.01) & (Z > z_front - 0.09), 1.0, 0.0)
