@@ -445,8 +445,15 @@ def coat(key):
         F = Vector((E.x, E.y, fz)) + out * 0.026
         drop = (fz - E.z) + 0.035 + 0.005 * back
         L = F + Vector((0, 0, -drop)) + out * 0.032
-        if i == 0:                                                     # the front end: the square tip
-            L = Vector((L.x, L.y, z_tip)) + out * 0.01
+        # the front end lies down onto the chest over its last few points, to the square tip on the collarbone (only
+        # the last point pulled down stretched one long, steep triangle across the collar, lit unlike the rest:
+        # owner 27 Dec 2026); its stand lowers with it, rising from the coat's front edge to its height at the back
+        TIP_N = 5
+        if i < TIP_N:
+            u = i / TIP_N
+            u = u * u * (3 - 2 * u)                                    # 0 at the tip, 1 where it's a collar again
+            F = E + (F - E) * (0.35 + 0.65 * u)
+            L = Vector((L.x, L.y, z_tip + (L.z - z_tip) * u)) + out * 0.01 * (1 - u)
         FL.append([E, F, L])
     # its fold and its loose edge smoothed along it (the neckline's points aren't evenly spaced or quite level, and
     # each column standing on its own rippled it like a ribbon, owner 27 Dec 2026); the tip and the back's middle
