@@ -314,7 +314,7 @@ def main():
             m_top = np.where(near_neck, m_top * fade, m_top)
             # and covers the neck up to it all round (the shirt's own shape stopped short at the nape)
             nk = bvv[(bvv[:, 2] > z_front + 0.015) & (bvv[:, 2] < z_front + 0.035) & (np.abs(bvv[:, 0]) < 0.05)]
-            ncx = float(np.median(nk[:, 0]))
+            ncx = float((nk[:, 0].min() + nk[:, 0].max()) / 2)      # (the median leaned 2 cm to one side: an uneven mesh)
             ncy = float((nk[:, 1].min() + nk[:, 1].max()) / 2) * -fwd
             rad = np.hypot(pos[..., 0] - ncx, pos[..., 1] - ncy)
             neck_cyl = valid & (rad < 0.075) & (pos[..., 2] > z_front - 0.03) & (pos[..., 2] < collar)
@@ -349,7 +349,10 @@ def main():
                 # the coat's opening: narrow at the chest, its lapels folded back wider at the top
                 zt = np.clip((Z - 1.0) / 0.42, 0.0, 1.0)
                 w_open = 0.05 + 0.03 * (1.0 - zt) + 0.05 * np.clip((Z - 1.33) / 0.1, 0.0, 1.0)
-                opening = front & (np.abs(X - ncx) < w_open)
+                # (up by the shoulders the body's middle is level with the neck: there the front test flipped
+                # along the lapel and cut steps into it, so the opening reaches a little past the middle)
+                # (only up there: lower down the small of the back is level with the neck too, and it opened the back)
+                opening = (front | ((Z > 1.3) & ((Y - ncy) < 0.03))) & (np.abs(X - ncx) < w_open)
                 # the coat's body ends at the waist, where its skirts take over (one garment: no overlap to step out
                 # at), and at the base of the neck, where its folded collar is attached (owner, 27 Dec 2026)
                 neckline = (z_front - 0.03) + 0.04 * (1.0 - np.clip(fr_, -1.0, 1.0)) / 2
@@ -427,8 +430,36 @@ def main():
                 mpt = float(np.median(np.linalg.norm(pos[1:, :] - pos[:-1, :], axis=-1)[vv]))
                 band_ = C & binary_dilation(in_neck & valid, iterations=max(1, int(round(0.01 / max(mpt, 1e-5)))))
                 Ag = np.where(band_ & (Ag == 0.64), 0.58, Ag)
-                gm = np.stack([C.astype(np.float32), Ag, H.astype(np.float32), np.ones_like(A)], -1)
+                # its three buttons, on the placket below the open V (white: G above 1 can't be stored, so a flag in
+                # A, 0.5, which the shader shows as the button colour)
+                Bt = np.zeros_like(A)
+                for bi in range(3):
+                    bz = z_front - 0.105 - bi * 0.05
+                    Bt = np.where(C & front & (np.hypot(X - ncx, Z - bz) < 0.0065), 1.0, Bt)
+                gm = np.stack([C.astype(np.float32), Ag, H.astype(np.float32), np.where(Bt > 0.5, 0.5, 1.0)], -1)
                 Image.fromarray((np.clip(gm, 0, 1) * 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, "garment_henley_%s.png" % key))
+                # Trousers, the second base-layer garment (owner, 27 Dec 2026, after the Henley was approved): the
+                # legs down to the boot tops, and up past the Henley's hem by 5 cm so the shirt always lies over a
+                # waistband and never over skin. Plain cloth, with a seam down the outside of each leg and a fly.
+                Ct = ((m_tr > 0.5) | (torso & (Z < z_hem + 0.05))) & (m_boot < 0.5) & valid
+                At = np.full(Z.shape, 1.0, np.float32)            # (plain: trousers carry no knit, as painted)
+                hip_x = float(np.percentile(np.abs(X[Ct & (Z > 0.85) & (Z < 0.95)]), 98)) if (Ct & (Z > 0.85) & (Z < 0.95)).any() else 0.16
+                At = np.where(Ct & front & (np.abs(X - ncx - 0.012) < 0.002) & (Z > z_hem - 0.2) & (Z < z_hem), 0.8, At)   # fly
+                Ht = binary_erosion(Ct, iterations=6) & valid
+                gt = np.stack([Ct.astype(np.float32), At, Ht.astype(np.float32), np.ones_like(A)], -1)
+                Image.fromarray((np.clip(gt, 0, 1) * 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, "garment_trousers_%s.png" % key))
+                # The long coat's body and sleeves, the outer layer (owner, 27 Dec 2026): its body down to the waist
+                # (its skirts take over there), open in front, its top edge at the base of the neck where its folded
+                # collar is joined; G its shade (1 cloth, 0.62 the darker leather cuffs); B where it covers what's
+                # beneath fully, which isn't drawn
+                from scipy.ndimage import binary_closing
+                Cc = binary_closing((G > 0.5) | (R > 0.25), iterations=3) & valid & ~opening   # (no seam between body and sleeves)
+                Ac = np.where(cuff, 0.62, 1.0).astype(np.float32)
+                # (in the sleeves it hides the shirt right to the coat's cuff: the shirt's own cuff showed as a red
+                # line inside it)
+                Hc = (binary_erosion(Cc, iterations=6) | (Cc & arm)) & valid
+                gc = np.stack([Cc.astype(np.float32), Ac, Hc.astype(np.float32), np.ones_like(A)], -1)
+                Image.fromarray((np.clip(gc, 0, 1) * 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, "garment_coat_%s.png" % key))
             # the boots' own detail in the same channel: a dark sole, a welt line and a cuff (laces read as fishnet)
             nrm = maps["Normal"]
             bd = np.full((PX, PX), 0.64, np.float32)
