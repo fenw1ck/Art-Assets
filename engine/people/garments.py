@@ -17,7 +17,7 @@ import sys
 import bpy  # noqa: I001  (bpy first: it provides bmesh and mathutils)
 import bmesh
 import numpy as np
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -79,14 +79,54 @@ _AXIS = [0.0, 0.0]
 V_EDGE = []                            # the front edge: (half-width, height) from the waist up to the neck
 
 
+IDLE = os.path.join(HERE, "idle_pose.json")   # Balance tools/idle_pose_dump.gd: each bone's matrix at the idle's start
+C_GB = Matrix(((1, 0, 0, 0), (0, 0, 1, 0), (0, -1, 0, 0), (0, 0, 0, 1)))   # Blender to Godot: (x, z, -y)
+
+
+def skin_matrices(key):
+    """Per bone, the matrix taking a rest-pose point to where the game's idle carries it (owner, 27 Dec 2026:
+    garments are built on the body as it stands, arms down, as games build them; built with the arms out, the
+    armpits bunched and crushed when they came down)."""
+    with open(IDLE) as fh:
+        d = json.load(fh)[key]
+    raw = {}
+    for b, m in d.items():
+        G = Matrix(((m[0], m[1], m[2], m[3]), (m[4], m[5], m[6], m[7]), (m[8], m[9], m[10], m[11]), (0, 0, 0, 1)))
+        raw[b] = C_GB.inverted() @ G @ C_GB
+    # only the arms, as they hang from the chest, and the same on both sides (the garment is built on one half and
+    # mirrored; the idle's own sway and turn of the body move body and garment together in the game)
+    chest = raw["spine_03"].inverted()
+    Mx = Matrix.Diagonal((-1, 1, 1, 1))
+    out = {b: Matrix.Identity(4) for b in raw}
+    for b in raw:
+        if b.endswith("_l") and not any(b.startswith(x) for x in ("thigh", "calf", "foot", "ball")):
+            rel = chest @ raw[b]
+            out[b] = rel
+            out[b[:-2] + "_r"] = Mx @ rel @ Mx
+    return out
+
+
+def pose_point(p, w, SK):
+    acc = Vector((0, 0, 0))
+    for b, x in w.items():
+        acc += (SK.get(b, Matrix.Identity(4)) @ p) * x
+    s = sum(w.values()) or 1.0
+    return acc / s
+
+
 def coat(key):
     body, arm = load(key)
     bw = weights_of(body)
     me = body.data
-    bvh_body = BVHTree.FromObject(body, bpy.context.evaluated_depsgraph_get())
-    # landmarks from the skeleton
-    neck = bone_head(arm, "neck_01")
-    hand = bone_head(arm, "hand_l")
+    co_rest = [Vector(body.matrix_world @ v.co) for v in me.vertices]
+    SK = skin_matrices(key)
+    posed = [pose_point(p, bw[i], SK) for i, p in enumerate(co_rest)]   # (the body as it stands in the idle)
+    bvh_body = BVHTree.FromPolygons(posed, [tuple(p.vertices) for p in me.polygons])
+    # landmarks from the skeleton, as posed
+    neck = SK["neck_01"] @ bone_head(arm, "neck_01")
+    hand = SK["hand_l"] @ bone_head(arm, "hand_l")
+    elbow = SK["lowerarm_l"] @ bone_head(arm, "lowerarm_l")
+    arm_dir = (hand - elbow).normalized()
     pelvis = bone_head(arm, "pelvis")
     axis = Vector((0.0, neck.y))                                   # the neck's axis, seen from above
     co = np.array([tuple(body.matrix_world @ v.co) for v in me.vertices])
@@ -101,7 +141,9 @@ def coat(key):
     # --- the coat's body and sleeves: the body's own surface over the torso and arms, one half (x >= 0) ---
     bm = bmesh.new()
     bm.from_mesh(me)
-    bm.transform(body.matrix_world)
+    bm.verts.ensure_lookup_table()
+    for v in bm.verts:
+        v.co = posed[v.index]                                         # (cut and shaped on the body arms down)
     dl = bm.verts.layers.deform.active
     names = [g.name for g in body.vertex_groups]
     keep = []
@@ -130,10 +172,20 @@ def coat(key):
         bmesh.ops.delete(bm, geom=gone, context="FACES")
 
     # the waist, where the skirts are sewn on (level)
-    cut(Vector((0, 0, WAIST_Z)), Vector((0, 0, -1)), lambda c: True)
+    shoulder = SK["upperarm_l"] @ bone_head(arm, "upperarm_l")
+
+    def near_arm(p):
+        """On the arm (now lowered beside the hips): within 7 cm of the line from the shoulder to the hand."""
+        for a_, b_ in ((shoulder, elbow), (elbow, hand)):
+            q = Vector((abs(p.x), p.y, p.z))
+            t_ = max(0.0, min(1.0, (q - a_).dot(b_ - a_) / max((b_ - a_).length_squared, 1e-9)))
+            if (q - (a_ + (b_ - a_) * t_)).length < 0.07 and q.z < shoulder.z - 0.08:
+                return True
+        return False
+    cut(Vector((0, 0, WAIST_Z)), Vector((0, 0, -1)), lambda c: not near_arm(c))
     # the sleeves end at the wrist (square to the arm)
-    cuff_x = hand.x - 0.035
-    cut(Vector((cuff_x, 0, 0)), Vector((1, 0, 0)), lambda c: True)
+    cuff_pt = hand - arm_dir * 0.035
+    cut(cuff_pt, arm_dir, lambda c: (c - hand).length < 0.25)
     # the neckline: a plane, low in front and high at the back, round the base of the neck (a clean curve, not the
     # body's faces); only near the neck
     # (higher in front than a round neck, owner 27 Dec 2026: the coat sits closer round the neck, a V below)
@@ -148,28 +200,27 @@ def coat(key):
     cut(p0, nrm, lambda c: math.hypot(c.x - axis.x, c.y - axis.y) < r_neck + 0.06)
     # the front opening: a line from the waist (8 cm off the middle) up to the neckline, a little wider above
     # (lapels open); only in front
-    # the neck's opening a teardrop (owner, 27 Dec 2026): round at the back, loosely round the neck, its sides
-    # running in to a point in front where the lapels would meet if it were buttoned, 13 cm below the throat; below
-    # that the front edges hang almost straight to the waist (worn open)
+    # the neck's opening (owner, 27 Dec 2026): round at the back and sides, the same distance from the neck all the
+    # way round until the coat drops off the collarbones; from there its front edges run straight down to the
+    # point of the V, at the waist (a long coat's lapels; a round neck is the other style); below the waist they
+    # fall away from the body as the skirts hang open
     nsl = co[(co[:, 2] > z_nf - 0.01) & (co[:, 2] < z_nf + 0.02) & (np.hypot(co[:, 0] - axis.x, co[:, 1] - axis.y) < r_neck + 0.03)]
     nx = float(np.abs(nsl[:, 0]).max()) if len(nsl) else 0.06
-    z_pt = z_nf - 0.13
-    pts = [(0.035, WAIST_Z), (0.02, z_pt), (nx + 0.012, z_nf + 0.02)]
+    pts = [(0.015, WAIST_Z), (nx + 0.012, z_nf + 0.02)]
     V_EDGE[:] = pts
-    for (xa, za), (xb, zb), lo, hi in ((pts[0], pts[1], -1.0, z_pt), (pts[1], pts[2], z_pt, 9.0)):
-        qa = Vector((xa, 0, za))
-        t = (Vector((xb, 0, zb)) - qa).normalized()
-        nrm = Vector((0, 1, 0)).cross(t).normalized()
-        if nrm.x > 0:
-            nrm = -nrm                                               # pointing to the middle
-        cut(qa, nrm, lambda c, lo=lo, hi=hi: c.y < axis.y - 0.01 and lo <= c.z < hi)
+    qa = Vector((pts[0][0], 0, pts[0][1]))
+    t = (Vector((pts[1][0], 0, pts[1][1])) - qa).normalized()
+    nrm = Vector((0, 1, 0)).cross(t).normalized()
+    if nrm.x > 0:
+        nrm = -nrm                                                   # pointing to the middle
+    cut(qa, nrm, lambda c: c.y < axis.y - 0.01)
     # anything left over that isn't joined to the coat (slivers the cuts left)
     bm.verts.ensure_lookup_table()
     bm.faces.ensure_lookup_table()
     bm.normal_update()
 
     # --- the shell: pushed out from the body, with one normal per point ---
-    on_waist = {v.index for v in bm.verts if abs(v.co.z - WAIST_Z) < 1e-4}   # (the waist's own row, cut exactly there)
+    on_waist = {v.index for v in bm.verts if abs(v.co.z - WAIST_Z) < 1e-4 and not near_arm(v.co)}   # (the waist's own row, cut exactly there)
     shade = {}
     for v in bm.verts:
         n = v.normal.copy()
@@ -177,7 +228,9 @@ def coat(key):
             n.x = 0.0
             n.normalize()
         off = COAT_GAP
-        cuffness = (v.co.x - (cuff_x - 0.07)) / 0.07
+        along = (v.co - cuff_pt).dot(arm_dir)
+        off_line = ((v.co - cuff_pt) - arm_dir * along).length
+        cuffness = (along + 0.07) / 0.07 if off_line < 0.08 and (v.co - hand).length < 0.3 else 0.0
         if cuffness > 0:
             off += CUFF_EXTRA * min(1.0, cuffness * 3)
             shade[v.index] = 0.62
@@ -188,7 +241,10 @@ def coat(key):
     # or bust down to the waist each panel drops straight, spanning the hollows under the bust and over the belly,
     # fully in front and mostly at the sides and back (a little shaping at the waist, no pinch) ---
     z_top = z_nf - 0.08                                               # below the collarbones and the armpits' fold
-    torso = [v for v in bm.verts if v.co.z < z_top and abs(v.co.x) < 0.22]
+    def armw(v):
+        return sum(w for gi, w in v[dl].items() if names[gi] in ("upperarm_l", "lowerarm_l", "hand_l"))
+    AW = {v.index: armw(v) for v in bm.verts}
+    torso = [v for v in bm.verts if v.co.z < z_top and AW[v.index] < 0.3]
     cyl = [(v, _ang(v.co), math.hypot(v.co.x - axis.x, v.co.y - axis.y)) for v in torso]
     newr = {}
     for v, a, r in cyl:
@@ -211,7 +267,7 @@ def coat(key):
     for v, a, r in cyl:
         rn = max(newr[v.index], r)                                    # never in from where it was
         # (fading out toward the top and the sides it leaves alone, so nothing steps)
-        fade = min(1.0, (z_top - v.co.z) / 0.04) * min(1.0, (0.22 - abs(v.co.x)) / 0.04)
+        fade = min(1.0, (z_top - v.co.z) / 0.04) * min(1.0, (0.3 - AW[v.index]) / 0.15)
         rn = r + (rn - r) * max(0.0, fade)
         v.co.x = axis.x + math.sin(a) * rn
         v.co.y = axis.y - math.cos(a) * rn
@@ -399,7 +455,18 @@ def coat(key):
         shell.faces.new([shell.verts[v.index] for v in f.verts])
     bvh_shell = BVHTree.FromBMesh(shell)
     nb_ = len(bm.verts)
-    mid0 = [abs(p.x) < 2e-4 for p in P]                    # on the back's middle before the backstop moves them
+    AWP = [AW.get(v.index, 0.0) for v in bm.verts]
+    mid0 = [abs(p.x) < 2e-4 for p in P]
+    # the coat's own body and sleeves held outside the Henley too (in the armpit a sleeve's inside, pushed out along
+    # the arm's own normals, met the side of the chest at an angle and dipped into the arm)
+    for i in range(nb_):
+        loc, no, _, d = bvh_body.find_nearest(P[i])
+        if loc is None:
+            continue
+        h = (P[i] - loc).dot(no)
+        g = 0.012 if AWP[i] > 0.5 else 0.008                         # (a sleeve a little further off the arm: the idle's arms aren't quite even)
+        if h < g:
+            P[i] = P[i] + no * (g - h)                    # on the back's middle before the backstop moves them
     for i in range(nb_, len(P)):
         for tree, gap in ((bvh_body, COAT_GAP + BACKSTOP),):
             loc, no, _, d = tree.find_nearest(P[i])
@@ -427,7 +494,7 @@ def coat(key):
         if poly is None:
             return {"spine_01": 1.0}
         vs = [me.vertices[i] for i in poly.vertices]
-        ds = [max((Vector(body.matrix_world @ v.co) - loc).length, 1e-5) for v in vs]
+        ds = [max((posed[v.index] - loc).length, 1e-5) for v in vs]
         fs = [1 / d_ for d_ in ds]
         s = sum(fs)
         return blend([bw[v.index] for v in vs], [f_ / s for f_ in fs])
@@ -509,6 +576,19 @@ def coat(key):
         nn = (b_ - a_).cross(c_ - a_)
         for k in t_:
             nrms[k] += nn
+    # back to the rest pose the body is skinned from: each point through the inverse of its own blended bone
+    # matrix, so the game's skinning brings it back to where it was built
+    def to_rest(i):
+        M = Matrix(((0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0)))
+        for b, x in top4(WW_full[i]):
+            if x > 0:
+                M = M + SK.get(b, Matrix.Identity(4)) * x
+        return M.inverted_safe()
+    for i in range(len(P)):
+        Mi = to_rest(i)
+        P[i] = Mi @ P[i]
+        nrms[i] = (Mi.to_3x3() @ nrms[i])
+    ARMB = ("upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r")
     data = {
         "name": "coat", "body": key,
         "vertex": [[p.x, p.z, -p.y] for p in P],
@@ -516,7 +596,7 @@ def coat(key):
         "shade": S, "crease": C,
         # which part of the body each point lies over: 1 an arm (|x| past the shoulder in the T-pose), 0 the rest
         # (the tests check each against its own part: in the armpits a sleeve lies against the side, as cloth does)
-        "arm": [1 if (i < len(P) and abs(P[i].x) > 0.2 and P[i].z > 1.2) else 0 for i in range(len(P))],
+        "arm": [1 if sum(x for b, x in WW_full[i].items() if b in ARMB) > 0.5 else 0 for i in range(len(P))],
         "bones": [[b for b, _ in top4(w)] for w in WW_full],
         "weights": [[x for _, x in top4(w)] for w in WW_full],
         # (Godot takes clockwise triangles as their front: the order reversed)
