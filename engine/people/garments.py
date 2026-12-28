@@ -1354,6 +1354,109 @@ def sweater(key):
                     P[v_].x = 0.0
     print("sweater", key, "rolled top", len(loop), "points round")
 
+    # its loose edges rounded (owner, 28 Dec 2026: a cut edge read hard, turning at right angles): the fold's foot
+    # and the cuffs each roll under in a curl a few millimetres across, back in towards the cloth beneath
+    copy_of = {}                                                      # (a curl's point: the edge point it's from)
+
+    def curl(edge, down_of, out_of, steps):
+        rows_c = [edge]
+        for k_, (dn, ot) in enumerate(steps):
+            row = []
+            for v_ in edge:
+                q = P[v_] + down_of(v_) * dn - out_of(v_) * ot
+                if abs(P[v_].x) < 2e-4:
+                    q.x = 0.0
+                row.append(len(P))
+                P.append(q)
+                UV.append(UV[v_])
+                armw[len(P) - 1] = armw.get(v_, 0.0)
+                copy_of[len(P) - 1] = v_
+            rows_c.append(row)
+        closed = len(edge) > 2 and (P[edge[0]] - P[edge[-1]]).length < 0.02 and abs(P[edge[0]].x) > 2e-4
+        for r0, r1 in zip(rows_c, rows_c[1:]):
+            for j_ in range(len(edge) - (0 if closed else 1)):
+                j2 = (j_ + 1) % len(edge)
+                qd = [r0[j_], r0[j2], r1[j2], r1[j_]]
+                nn = (P[qd[1]] - P[qd[0]]).cross(P[qd[3]] - P[qd[0]])
+                cc_ = (P[qd[0]] + P[qd[2]]) / 2
+                centre = P[edge[j_]] - out_of(edge[j_]) * 0.003       # (facing out from the curl's own middle)
+                if nn.dot(cc_ - centre) < 0:
+                    qd.reverse()
+                F.append(qd)
+        return rows_c
+    # the fold's foot, curling in towards the sweater beneath it
+    foot = rows[-1]
+    prev_r = rows[-2]
+    f_down = {v_: (P[v_] - P[prev_r[j_]]).normalized() for j_, v_ in enumerate(foot)}
+    f_out = {}
+    for v_ in foot:
+        loc, _, _, _ = sw_tree.find_nearest(P[v_])
+        f_out[v_] = (P[v_] - loc).normalized() if loc is not None else f_down[v_].cross(Vector((0, 0, 1)))
+    foot_curl = curl(foot, lambda v_: f_down[v_], lambda v_: f_out[v_],
+                     [(0.002, 0.0015), (0.0015, 0.0045), (-0.006, 0.0055)])
+    # the cuffs' edge loop, walked round
+    cedges = {}
+    for f_ in F:
+        for k_ in range(len(f_)):
+            e = tuple(sorted((f_[k_], f_[(k_ + 1) % len(f_)])))
+            cedges[e] = cedges.get(e, 0) + 1
+
+    def at_cuff(v_):
+        return v_ < len(bm.verts) and abs((P[v_] - cuff_pt).dot(arm_dir)) < 0.012 and armw.get(v_, 0.0) > 0.3
+    cb = [e for e, c_ in cedges.items() if c_ == 1 and at_cuff(e[0]) and at_cuff(e[1])]
+    cn = {}
+    for e in cb:
+        cn.setdefault(e[0], []).append(e[1])
+        cn.setdefault(e[1], []).append(e[0])
+    cloop = []
+    if cn:
+        prev, cur = None, next(iter(cn))
+        while cur is not None and cur not in cloop:
+            cloop.append(cur)
+            nx = [w_ for w_ in cn[cur] if w_ != prev and w_ not in cloop]
+            prev, cur = cur, (nx[0] if nx else None)
+
+    def c_out(v_):
+        r = P[v_] - cuff_pt
+        r = r - arm_dir * r.dot(arm_dir)
+        return r.normalized() if r.length > 1e-6 else Vector((0, 0, -1))
+    cuff_curl = curl(cloop, lambda v_: arm_dir, c_out, [(0.002, 0.0015), (0.0015, 0.0045), (-0.012, 0.006)]) if cloop else []
+    print("sweater", key, "curls: fold", len(foot), "cuff", len(cloop))
+
+    # ribbed: the turtleneck, its fold and the cuffs (owner, 28 Dec 2026): each point's place round the neck or the
+    # arm, for the game to draw the ribs by (in metres round, the same on both halves)
+    RIB = {}
+    for i in range(len(P)):
+        src = copy_of.get(i, fold_of.get(i, i))
+        p = P[src]
+        back = max(0.0, min(1.0, (p.y - (axis.y - rn)) / (2 * rn)))
+        z_base = z_nf + (z_nb - z_nf) * back
+        if i in fold_of or i in copy_of and copy_of[i] in set(foot) or (i < len(bm.verts) and p.z > z_base and
+                                                                         math.hypot(p.x - axis.x, p.y - axis.y) < rn + 0.03):
+            if armw.get(src, 0.0) <= 0.3:
+                RIB[i] = abs(math.atan2(p.x - axis.x, -(p.y - axis.y))) * rn
+                continue
+        # the cuffs' and hem's ribbed bands: every point of the sleeves and lower body carries its distance from
+        # the edge (10 + metres), so the band's top is cut cleanly where it falls in a face, 3.5 cm from the edge
+        # (a point's own flag made it a zigzag), and its place round at a set radius (so the ribs run straight)
+        if armw.get(src, 0.0) > 0.3:
+            dc_ = (P[src] - cuff_pt).dot(-arm_dir)
+            if i in copy_of:
+                dc_ = 0.0
+            r = P[src] - cuff_pt
+            r = r - arm_dir * r.dot(arm_dir)
+            b1 = Vector((0, 0, -1)) - arm_dir * arm_dir.z
+            b1.normalize()
+            b2 = arm_dir.cross(b1)
+            RIB[i] = (abs(math.atan2(r.dot(b2), r.dot(b1))) * 0.045, 10.0 + max(0.0, min(dc_, 0.5)))
+        elif i < len(bm.verts) or i in copy_of:
+            dz = P[src].z - hem
+            RIB[i] = (abs(math.atan2(P[src].x - axis.x, -(P[src].y - axis.y))) * 0.15, 10.0 + max(0.0, min(dz, 0.5)))
+    # what takes the collar's shadow: the sweater itself, not the fold or the curls
+    # (and only where it has its own texture place: up the neck, under the fold, it borrows one)
+    SHAD = [1.0 if (i < len(bm.verts) and on_[i]) else 0.0 for i in range(len(P))]
+    foot_pts = list(foot)
+
     def surf_w(p):
         loc, no, fi, d = bvh_body.find_nearest(p)
         poly = me.polygons[fi] if fi is not None and fi < len(me.polygons) else None
@@ -1378,6 +1481,8 @@ def sweater(key):
     for i, f_ in fold_f.items():
         if f_ > 0:
             WW[i] = blend([WW[i], surf_w(P[i])], [1.0 - f_, f_])
+    for i, v_ in copy_of.items():                                      # (a curl moves with its edge)
+        WW[i] = WW[v_]
 
     def mir_bone(b):
         return b[:-2] + "_r" if b.endswith("_l") else (b[:-2] + "_l" if b.endswith("_r") else b)
@@ -1391,6 +1496,9 @@ def sweater(key):
             P.append(Vector((-P[i].x, P[i].y, P[i].z)))
             UV.append(UV[i])
             WW.append({mir_bone(b): x for b, x in WW[i].items()})
+            if i in RIB:
+                RIB[len(P) - 1] = RIB[i]
+            SHAD.append(SHAD[i])
     F += [[mi[i] for i in reversed(f)] for f in F[:]]
     tris = [[f[0], f[k], f[k + 1]] for f in F for k in range(1, len(f) - 1) if len({f[0], f[k], f[k + 1]}) == 3]
     nrms = [Vector((0, 0, 0)) for _ in P]
@@ -1406,6 +1514,14 @@ def sweater(key):
         Mi = M.inverted_safe()
         P[i] = Mi @ P[i]
         nrms[i] = Mi.to_3x3() @ nrms[i]
+    # (a face across a seam of the body's texture spans the whole texture between its corners, and would draw
+    # through the collar's shadow there in thin dark lines: its corners don't take the shadow)
+    for t_ in tris:
+        us = [UV[k] for k in t_]
+        if max(abs(us[0][0] - us[1][0]), abs(us[1][0] - us[2][0]), abs(us[0][0] - us[2][0]),
+               abs(us[0][1] - us[1][1]), abs(us[1][1] - us[2][1]), abs(us[0][1] - us[2][1])) > 0.05:
+            for k in t_:
+                SHAD[k] = 0.0
     ARMB = ("upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r")
     data = {
         "name": "sweater", "body": key, "map": "garment_sweater", "slot": "base", "gap": GAP,
@@ -1418,7 +1534,55 @@ def sweater(key):
         "weights": [[x for _, x in top4(w)] for w in WW],
         "index": [i for t_ in tris for i in (t_[0], t_[2], t_[1])],
         "tips": [],
+        # (its place round, and 1 a collar's rib, or 10 + its distance from the hem or cuff's edge)
+        "rib": [[RIB[i][0], RIB[i][1]] if isinstance(RIB.get(i), tuple) else [RIB.get(i, 0.0), 1.0 if i in RIB else 0.0]
+                for i in range(len(P))],
+        "shadowed": SHAD,
     }
+    # the collar's shadow (owner, 28 Dec 2026): on the sweater, along the fold's loose edge where it meets the body
+    # of the garment, darkest at that edge and fading over two centimetres, drawn into a map by the body's
+    # texture places (as the coat's collar shadow), at rest
+    from scipy.spatial import cKDTree
+    fp = foot_pts + [mi[v_] for v_ in foot_pts]
+    seg = []
+    for half in (foot_pts, [mi[v_] for v_ in foot_pts]):
+        for j_ in range(len(half) - 1):
+            a_, b_ = P[half[j_]], P[half[j_ + 1]]
+            for k_ in range(8):
+                seg.append(tuple(a_ + (b_ - a_) * (k_ / 8)))
+    ftree = cKDTree(np.array(seg))
+    RES = 1024
+    sh = np.ones((RES, RES), np.float32)
+    for t_ in tris:
+        if min(SHAD[k] for k in t_) < 0.5:
+            continue
+        uv3 = np.array([UV[k] for k in t_]) * (RES - 1)
+        p3 = np.array([tuple(P[k]) for k in t_])
+        x0, y0 = np.floor(uv3.min(0)).astype(int)
+        x1, y1 = np.ceil(uv3.max(0)).astype(int)
+        if x1 - x0 > 200 or y1 - y0 > 200:
+            continue
+        gx, gy = np.meshgrid(np.arange(x0, x1 + 1), np.arange(y0, y1 + 1))
+        (ax, ay), (bx, by), (cx, cy) = uv3
+        den = (by - cy) * (ax - cx) + (cx - bx) * (ay - cy)
+        if abs(den) < 1e-9:
+            continue
+        l1 = ((by - cy) * (gx - cx) + (cx - bx) * (gy - cy)) / den
+        l2 = ((cy - ay) * (gx - cx) + (ax - cx) * (gy - cy)) / den
+        l3 = 1 - l1 - l2
+        ins = (l1 >= -0.02) & (l2 >= -0.02) & (l3 >= -0.02)
+        if not ins.any():
+            continue
+        pts = l1[ins, None] * p3[0] + l2[ins, None] * p3[1] + l3[ins, None] * p3[2]
+        d, _ = ftree.query(pts)
+        x = np.clip((d - 0.006) / 0.02, 0, 1)                          # (the fold's foot stands 7 mm off)
+        v = 1.0 - 0.6 * (1.0 - x) ** 1.3
+        yy, xx = gy[ins], gx[ins]
+        ok = (yy >= 0) & (yy < RES) & (xx >= 0) & (xx < RES)
+        cur = sh[yy[ok], xx[ok]]
+        sh[yy[ok], xx[ok]] = np.minimum(cur, v[ok])
+    from PIL import Image
+    Image.fromarray((sh * 255).astype(np.uint8), "L").convert("RGB").save(os.path.join(OUT, "garment_sweater_shadow_%s.png" % key))
     with open(os.path.join(OUT, "garment_sweater_%s.json" % key), "w") as fh:
         json.dump(data, fh)
     print("sweater", key, "points", len(P), "triangles", len(tris))
