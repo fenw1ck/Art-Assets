@@ -343,7 +343,9 @@ def main():
                 cuff = arm & (np.abs(X) > x_wr - 0.07)
                 R = np.where(arm, 1.0, 0.0)
                 R = np.where(cuff, 0.5, R)
-                front = (nm_[..., 1] * fwd) > 0.25
+                # in front of the body's middle (by position: the normal's facing flipped along the opening's
+                # edge, which came out in steps, owner 27 Dec 2026)
+                front = (Y - ncy) < -0.01
                 # the coat's opening: narrow at the chest, its lapels folded back wider at the top
                 zt = np.clip((Z - 1.0) / 0.42, 0.0, 1.0)
                 w_open = 0.05 + 0.03 * (1.0 - zt) + 0.05 * np.clip((Z - 1.33) / 0.1, 0.0, 1.0)
@@ -380,7 +382,10 @@ def main():
                 vdepth = np.clip((Z - (z_front - 0.14)) / 0.14, 0.0, 1.0)
                 v_line = front & (np.abs(Xn) < 0.06 * vdepth) & (Z > z_front - 0.14)
                 Gn = np.where(near & (v_line | (~front & (Z > back_base)) | (front & (Z > z_front))), 1.0, 0.0)
-                nk_ = np.stack([Rn, Gn, np.zeros_like(Rn), np.ones_like(Rn)], -1)
+                # B: under a long coat, the shirt stops at the coat's top edge (its folded collar is joined there),
+                # except in front, in the coat's opening, where the shirt and its own collar show
+                Bn = np.where(near & (Z > neckline - 0.004) & ~opening & ~(front & (np.abs(Xn) < 0.075)), 1.0, 0.0)
+                nk_ = np.stack([Rn, Gn, Bn, np.ones_like(Rn)], -1)
                 Image.fromarray((np.clip(nk_, 0, 1) * 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, "neck_%s.png" % key))
                 Image.fromarray((np.clip(ex, 0, 1) * 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, "extra_%s.png" % key))
             # the boots' own detail in the same channel: a dark sole, a welt line and a cuff (laces read as fishnet)
