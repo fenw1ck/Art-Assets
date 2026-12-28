@@ -99,7 +99,8 @@ The code is in `engine/people/cast3d.py` (hair, beards, face), `kit.py` (the gam
    - **Folded collars** (coat, button-down shirt): the collar rises from the base of the neck, folds over on itself and lies down outward, its ends coming to points that touch the garment at the collarbone. On a coat, the open front rises in a V to the collar's highest point; at the back the collar's top is at the nape hairline and its lower edge at the base of the neck.
    - **Henley (Basket):** a placket, a yoke across the back, two chest pockets over the chest's fullest point, cuff seams, the top buttons open in a V, no collar. Not the knit.
    - **Sweaters:** a clean neckline, a scoop (low U in front, the base of the neck behind) unless the design says otherwise, and clean cuffs in a straight line round the wrist.
-   - **Bird's hood up:** round over the head; in front a teardrop opening, round over the forehead and down the sides of the face, joining at the top of the sternum. It's one piece with the sweater, meeting its V neckline all round.
+   - **Bird's hood up:** round over the head; in front a teardrop opening, round over the forehead and down the sides of the face, joining at the top of the sternum. Hood and sweater are one item, one layer: the opening is the sweater's only V, and the hood comes down over the neck and lies out onto the shoulders.
+   - A coat is the topmost layer, its own garment: it stands clear of the shirt under it, and nothing on it follows the shirt.
 27. **Boots.** Boots are painted onto the feet.
 28. **Straps and vines.** Straps and vines run where real ones would. Acorn's vines make two loops, each from the side of the waist up over the opposite shoulder and back down to the same side.
 
@@ -114,8 +115,8 @@ The code is in `engine/people/cast3d.py` (hair, beards, face), `kit.py` (the gam
     - A sash is joined at the hip. Beads rest low on the neck and onto the top in front, in a smile's curve, higher behind; never in the neck, and always under the hair.
     - Goggles up rest on the head: their back edges on it, their lenses facing out along its slope where they sit.
     - Hair has no dimple or notch at the middle of the hairline: a clear part, or bangs all the way across.
-    - **Spiked hair:** a ring of spikes, more in the middle, and more lower on the sides standing out from the head, not straight up.
-    - **Bun:** a defined knot that tightens again at the band where it meets the head.
+    - **Spiked hair:** a ring of spikes, more in the middle, and more lower on the sides standing out from the head, not straight up. Each spike is placed, angled and sized a little differently, so it reads as a collection of spikes, not rings of them.
+    - **Bun:** a defined knot that tightens again at the band where it meets the head. A man's bun is three times the size, its base unchanged, with bangs all the way across: their lowest point above the brows, a little higher in the middle than at the temples.
     - **Ponytail:** no small flicks.
     - A garland is attached to the hairstyle: its flowers nestle into the hair around the head, higher at the front than the back, the front just above the hairline (never on bare forehead).
     - A ribbon hangs from the garland's back.
@@ -161,7 +162,8 @@ The code is in `engine/people/cast3d.py` (hair, beards, face), `kit.py` (the gam
 - **One design focus per character.** Each new character brings one element to get right (a hairstyle, a garment, an accessory), and we name the character with the element: Hinta's bun, Ash's beard, Laura's goggles, Hope's long hair, Sue's pixie and flamenco skirt. Once an element is settled, the characters after it move faster. The focus for each character is listed below as we go.
   - Amber Aubergine: curls; Cora Memory: grey curls (elder); Hinta DeWilde: bun; Ash Phoenix: full beard, low ponytail, kimono; Hope Springs: long straight hair; Laura DeWilde: goggles, hood; Molly Tauve: turtleneck, garland; Sue Shi: pixie, flamenco skirt layers; Terry Awhile: white curls; Tuck Enroll: straight hair on a man; Walter Log: short beard.
   - Buck Tradition: ponytail with a full beard; Dustin Mai-i: Basket's coat and hat; Flora Fauna: Ruby's festive collar and sash; Mark King: side braid; Martha Merrier: Basket's wide-brimmed hat over spiked hair; Rusty Razor: a man's bun, sloped collar.
-  - Approved so far: Amber, Ash, Cora, Hinta, Hope (hair still being refined), Laura, Mark, Molly, Terry, Tuck (hair to follow Hope's), Walter.
+  - Approved so far: Amber, Ash, Buck, Cliff, Cora, Flora, Hinta, Hope, Laura, Mark, Molly, Rusty, Sue, Terry, Tuck, Walter.
+  - Next six, one new thing each: Wren Fair: Capital's Edwardian dress; Paris Stalsis: Ruby's work clothes; Dusty Days: Crystal's kuspuk; Boyd Howdy: Cotyledon's clothes; Buster Mauve: Coldspot's clothes; Malcolm Tent: Good Road's knit sweater.
   - Next: Cliff Hanger: straight hair with framing (curtain bangs); Sharp Tern: spiked hair, no hat; Angus Prime: a man's bun; Dawn Knight: Bird's hood up. Rusty Razor: Basket's button-down shirt.
 - **The character suite.** While building characters, run Balance's `tools/run_character_tests.sh` (people and fit: body, clothes, rigging, placement), not the whole game's suite. The whole suite runs before a merge.
 

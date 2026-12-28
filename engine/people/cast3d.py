@@ -1262,22 +1262,38 @@ def hair(f, body, L, arm):
     elif style == "bun":
         scarf = (f.outfit.get("hat") or {}).get("kind") == "headscarf"
         at = np.array([0, rr[1] * 0.15, rr[2] + 0.045]) if scarf else np.array([0, rr[1] * 0.6, rr[2] * 0.95])
+        man = f.sex == "m" and not scarf
+        kr = 0.069 if man else 0.048          # a man's bun three times the size (owner, 27 Dec 2026), its base as before
         def fn(p):
             d = cap(p, 0.005)
+            if man:
+                # bangs all the way across, their lowest point above the brows, a little higher in the middle than
+                # at the temples (owner, 27 Dec 2026)
+                X = (p[..., 0] - cc[0]) / rr[0]
+                Y = (p[..., 1] - cc[1]) / rr[1]
+                Z = (p[..., 2] - cc[2]) / rr[2]
+                line = 0.42 - 0.125 * np.clip(X, -1.0, 1.0) ** 2
+                front = Y < -0.25
+                d = np.where(front, S.smax(d, line - Z, 0.006), d)
+                ds, _ = skull.query(p.reshape(-1, 3), distance_upper_bound=0.05)
+                ds = np.minimum(ds, 0.05).reshape(p.shape[:-1])
+                bang = np.maximum.reduce([ds - 0.009, (cc[2] + rr[2] * line) - p[..., 2],
+                                          p[..., 1] - (cc[1] - rr[1] * 0.2), np.abs(X) - 0.95])
+                d = S.smin(d, bang, 0.008)
             # a defined knot (owner, 27 Dec 2026): it tightens again at the band where it meets the head, and its
             # twists show, instead of melting into the hair
-            c_ = cc + at
-            out_ = (c_ - cc) / np.linalg.norm(c_ - cc)
-            band_ = c_ - out_ * 0.045
+            out_ = at / np.linalg.norm(at)
+            c_ = cc + at + out_ * (kr - 0.048)
+            band_ = cc + at - out_ * 0.045
             q = p - c_
             tw = 0.004 * np.sin(np.arctan2(q[..., 0], q[..., 1]) * 5.0 + q[..., 2] * 60.0)
-            knot = S.sphere(p, c_, 0.048) + tw
+            knot = S.sphere(p, c_, kr) + tw
             stalk = S.cone(p, band_ - out_ * 0.02, band_ + out_ * 0.012, 0.03, 0.017)
             d = S.smin(d, stalk, 0.008)
             d = S.smin(d, knot, 0.005)
             # (no loose locks down the face: they made a strip from mid-ear curling under the jaw, owner 26 Dec 2026)
             return d
-        parts.append(sdf_object("hair", fn, cc - rr - np.array([0.07, 0.07, 0.12]), hi + np.array([0, 0.06, 0.1]), 0.004, col))
+        parts.append(sdf_object("hair", fn, cc - rr - np.array([0.07, 0.07, 0.12]), hi + np.array([0, 0.1, 0.14]), 0.004, col))
     elif style == "pixie":
         # a pixie (owner, 26 Dec 2026): from the crown, with a side part; locks lying on the head in every
         # direction from it (no cap with a ledge round it); the top full and flat back to the crown, then a sharp
@@ -1347,20 +1363,25 @@ def hair(f, body, L, arm):
                 back.append([on_skull(x * 0.4, 0.92, 0.12), on_skull(x * 0.75, 0.55, 0.16), on_skull(x * 0.85, 0.05, 0.17),
                              on_skull(x * 0.8, -0.35, 0.16), on_skull(x * 0.72, end, 0.1)])
         else:                                 # spikes standing up and out from the crown
+            # (a collection of spikes, not rings of them, owner 27 Dec 2026: each placed, angled and sized a little
+            # differently)
             for k in range(11):
-                az = -2.4 + k * 0.48
-                tufts.append([P(math.sin(az) * 0.5, -math.cos(az) * 0.5, 0.8),
-                              P(math.sin(az) * 0.95, -math.cos(az) * 0.95, 1.15 + 0.1 * rng.uniform())])
+                az = -2.4 + k * 0.48 + rng.uniform(-0.17, 0.17)
+                r0, r1 = 0.5 + rng.uniform(-0.12, 0.1), 0.95 + rng.uniform(-0.15, 0.2)
+                tw = rng.uniform(-0.25, 0.25)
+                tufts.append([P(math.sin(az) * r0, -math.cos(az) * r0, 0.8 + rng.uniform(-0.08, 0.05)),
+                              P(math.sin(az + tw) * r1, -math.cos(az + tw) * r1, 1.1 + 0.2 * rng.uniform())])
             # more in the middle, standing up (owner, 27 Dec 2026)
             for k in range(6):
-                az = k * math.tau / 6 + 0.3
-                tufts.append([P(math.sin(az) * 0.12, -math.cos(az) * 0.12, 0.95),
-                              P(math.sin(az) * 0.3, -math.cos(az) * 0.3, 1.3 + 0.08 * rng.uniform())])
+                az = k * math.tau / 6 + 0.3 + rng.uniform(-0.4, 0.4)
+                ri = 0.12 + rng.uniform(-0.06, 0.08)
+                tufts.append([P(math.sin(az) * ri, -math.cos(az) * ri, 0.95),
+                              P(math.sin(az) * (ri + 0.18 + rng.uniform(-0.06, 0.1)), -math.cos(az) * (ri + 0.18), 1.22 + 0.16 * rng.uniform())])
             tufts.append([P(0, 0, 0.95), P(0, -0.05, 1.36)])
             # and lower down the sides, between and below the ring, standing out from the head, not up
             for k in range(12):
-                az = -2.6 + k * 0.475
-                el = 0.45 + 0.12 * (k % 2)
+                az = -2.6 + k * 0.475 + rng.uniform(-0.18, 0.18)
+                el = 0.42 + rng.uniform(0.0, 0.2)
                 base = np.array([math.sin(az) * math.cos(el), -math.cos(az) * math.cos(el), math.sin(el)])
                 tufts.append([P(*(base * 0.98)), P(*(base * 1.32 + np.array([0, 0, 0.06])))])
         if style != "pixie":
