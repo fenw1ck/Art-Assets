@@ -290,12 +290,14 @@ def coat(key):
         v.co.y = axis.y - math.cos(a) * rn
     # --- the front edges' facing: the last few cm of each turned back and rolling a little out from the body ---
     FACING = 0.055
+    facing_pts = set()
     for v in bm.verts:
         if v.co.y > axis.y or v.co.z > z_nf + 0.03 or v.co.z < WAIST_Z - 0.001:
             continue
         edge_x = float(np.interp(v.co.z, [p[1] for p in V_EDGE], [p[0] for p in V_EDGE]))
         d = v.co.x - edge_x
         if 0 <= d < FACING:
+            facing_pts.add(v.index)
             a = _ang(v.co)
             lift = 0.012 * (1 - d / FACING) ** 2
             v.co.x += math.sin(a) * lift
@@ -454,7 +456,22 @@ def coat(key):
             u = i / TIP_N
             u = u * u * (3 - 2 * u)                                    # 0 at the tip, 1 where it's a collar again
             F = E + (F - E) * (0.35 + 0.65 * u)
+            # (at its very end the stand rises straight from the seam, not leaning out, so it closes the corner where
+            # the lapel meets the front edge instead of leaving the shirt showing in it)
+            F = Vector((E.x + (F.x - E.x) * u, E.y + (F.y - E.y) * u, F.z))
             L = Vector((L.x, L.y, z_tip + (L.z - z_tip) * u)) + out * 0.01 * (1 - u)
+        # its tip lies on the coat, not past the coat's front edge over the shirt (there the shirt showed in the notch
+        # under it, owner 28 Dec 2026): at least 8 mm outside the edge at its height
+        if i < TIP_N + 2 and L.y < axis.y:
+            ex = float(np.interp(L.z, [q[1] for q in V_EDGE], [q[0] for q in V_EDGE]))
+            if L.x < ex + 0.008:
+                L = Vector((ex + 0.008, L.y, L.z))
+        # ...and its front end runs down along the coat's front edge, just over it, so the corner where they meet is
+        # the collar's (left open, the shirt showed in that corner like a seam: 28 Dec 2026)
+        if i == 0 and L.y < axis.y:
+            for P_ in (L,):
+                ex = float(np.interp(P_.z, [q[1] for q in V_EDGE], [q[0] for q in V_EDGE]))
+                P_.x = ex - 0.002
         FL.append([E, F, L])
     # its fold and its loose edge smoothed along it (the neckline's points aren't evenly spaced or quite level, and
     # each column standing on its own rippled it like a ribbon, owner 27 Dec 2026); the tip and the back's middle
@@ -481,13 +498,19 @@ def coat(key):
         # its outside (the leaf, from the fold out) the coat's own colour, with only a fine crease at the fold and a
         # faint line along its edge; its stand, under the leaf, in shadow toward the front, where the leaf lies down
         # over it and leaves a gap a finger could slip into (owner, 27 Dec 2026)
-        under = 0.8 + 0.2 * min(1.0, i / (TIP_N + 3))     # (its inside is darker again: not too dark together)
+        under = 0.92 + 0.08 * min(1.0, i / (TIP_N + 3))   # (barely: its inside shows at the lapel's end, and dark there it read as a thorn)
         ccols.append([add(E.copy(), v.index, under, 0.85), add(S1, v.index, under), add(Fa, v.index, under),
                       add(F, v.index, 1.0, 0.86), add(Fb, v.index), add(L1, v.index), add(L, v.index, 1.0, 0.94)])
         LEAF.extend([ccols[-1][4], ccols[-1][5], ccols[-1][6]])
     for i in range(len(ccols) - 1):
         for j in range(6):
             faces_extra.append([ccols[i][j], ccols[i + 1][j], ccols[i + 1][j + 1], ccols[i][j + 1]])
+    # its front end closed: the fold at the end of each lapel is cloth all the way from its seam round to its tip
+    # (left open, the shirt showed through the end of the collar, a notch of red under each lapel, 28 Dec 2026)
+    if ccols:
+        end = ccols[0]
+        for j in range(1, 6):
+            faces_extra.append([end[0], end[j], end[j + 1]])
 
     # --- all in one mesh, half, then mirrored ---
     bm.verts.ensure_lookup_table()
@@ -564,7 +587,10 @@ def coat(key):
         g = 0.012 if AWP[i] > 0.5 else 0.008                         # (a sleeve a little further off the arm: the idle's arms aren't quite even)
         if h < g:
             P[i] = P[i] + no * (g - h)                    # on the back's middle before the backstop moves them
+    seam = {key_i(col[0]) for col in ccols}                  # the collar's copies of the seam's points
     for i in range(nb_, len(P)):
+        if i in seam:                                          # (they stay exactly on the coat's: moved, the seam
+            continue                                           # opened and the shirt showed through, 28 Dec 2026)
         for tree, gap in ((bvh_body, COAT_GAP + BACKSTOP),):
             loc, no, _, d = tree.find_nearest(P[i])
             if loc is None:
@@ -628,6 +654,20 @@ def coat(key):
             WW_full[i] = WW[j]
             j += 1
 
+    INS = [0.72] * len(P)
+    for v in bm.verts:
+        if v.index in facing_pts:
+            INS[idx_b[v.index]] = 0.95
+    for col in ccols:
+        for k in col:
+            INS[key_i(k)] = 0.97
+    # and the coat's own cloth just below the collar's seam, whose inside shows at the corner where each lapel meets
+    # the front edge (the lining's darker inside there was the last of Dustin's thorn, found with the
+    # identification render: 28 Dec 2026)
+    seam_pts = [P[key_i(col[0])] for col in ccols]
+    for v in bm.verts:
+        if min(((v.co - q).length for q in seam_pts), default=1.0) < 0.035:
+            INS[idx_b[v.index]] = 0.95
     # mirror: the other half, sewn at the back's middle
     def mir_bone(b):
         return b[:-2] + "_r" if b.endswith("_l") else (b[:-2] + "_l" if b.endswith("_r") else b)
@@ -642,6 +682,7 @@ def coat(key):
             P.append(Vector((-P[i].x, P[i].y, P[i].z)))
             S.append(S[i])
             C.append(C[i])
+            INS.append(INS[i])
             WW_full.append({mir_bone(b): x for b, x in WW_full[i].items()})
     F += [[mi[i] for i in reversed(f)] for f in F[:]]
 
@@ -701,6 +742,10 @@ def coat(key):
         "vertex": [[p.x, p.z, -p.y] for p in P],
         "normal": [[n_.normalized().x, n_.normalized().z, -n_.normalized().y] for n_ in nrms],
         "shade": S, "crease": C,
+        # how dark its inside is: the coat's lining 0.72; its facing (the outer cloth turned back along the front
+        # edges, whose inside shows as it rolls out) and the collar's stand, the same cloth, barely darker (28 Dec
+        # 2026: dark there it read as a thorn along Dustin's front edge and collar)
+        "inside": INS,
         # which part of the body each point lies over: 1 an arm (|x| past the shoulder in the T-pose), 0 the rest
         # (the tests check each against its own part: in the armpits a sleeve lies against the side, as cloth does)
         "arm": [1 if sum(x for b, x in WW_full[i].items() if b in ARMB) > 0.5 else 0 for i in range(len(P))],
