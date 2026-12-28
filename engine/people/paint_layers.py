@@ -271,8 +271,12 @@ def main():
                 # the design's shoulder lines stopped where its projection did: take them out, draw them in 3D
                 seam_old = (detail < 0.5) & (pos[..., 2] > 1.28) & (np.abs(pos[..., 0]) < 0.36)
                 detail = np.where(seam_old, 0.64, detail)
-                # the seams a little darker than the knit, not a hard line (owner, 26 Dec 2026: "more subtle")
-                detail = np.where(seams(pos, m_top > 0.5) & (m_top > 0.5), 0.53, detail)
+                # (and none of the design's other lines across the yoke and shoulders and down the upper arms, owner
+                # 28 Dec 2026: only the knit on the chest and back, the ribbed collar and cuffs)
+                neck_col = (np.abs(pos[..., 0]) < 0.08) & (pos[..., 2] > 1.45)
+                lines = (detail < 0.62) & (pos[..., 2] > 1.2) & (np.abs(pos[..., 0]) < 0.5)   # (the neck plain: the sewn collar has its own roll)
+                detail = np.where(lines, 0.64, detail)
+                # (no shoulder seams any more, owner 28 Dec 2026: the knit on the chest and back only)
             if hem0 is not None:
                 hem = hem0 + 0.075             # above the hip joints: lower, the thighs bent the line into a V
                 body_only = np.abs(pos[..., 0]) < 0.3                 # the torso, not the arms (out sideways here)
@@ -284,6 +288,11 @@ def main():
                 stripe = (np.mod(np.arctan2(pos[..., 1], pos[..., 0]) * 60.0, 1.0) < 0.5)
                 detail = np.where(rib, np.where(stripe, 0.5, 0.58), detail)
                 detail = np.where(body_only & (pos[..., 2] >= hem + 0.032) & (pos[..., 2] < hem0 + 0.04) & (m_top > 0.5), 0.64, detail)
+                # the sewn sweater's map (garments.py sweater()): its ribbed band carried on 2 cm below the painted hem,
+                # level, so the sewn piece's hem, a little lower to cover the skin, ends in the darker band, evenly
+                # (owner, 28 Dec 2026: the lighter knit showed below the band in an uneven edge)
+                sw_low = body_only & (pos[..., 2] >= hem - 0.02) & (pos[..., 2] < hem) & valid
+                sw_rib = np.where(stripe, 0.5, 0.58)
             # the collar (owner, 26 Dec 2026): high at the back, touching the hairline at the nape, and lower in
             # front, just above the Adam's apple (under a beard there): a smooth line round the neck, sloping
             # between the two (level, it sat high on the throat in front and low at the back)
@@ -487,6 +496,16 @@ def main():
             bd = np.where(z < 0.024, 0.28, bd)
             detail = np.where(m_boot > 0.5, bd, detail)
             detail = np.where(m_tr > 0.5, 0.64, detail)
+            if town == "goodroad" and hem0 is not None:              # (the sweater's own map, from the finished layers)
+                sw_r = np.maximum(m_top, sw_low.astype(np.float32))
+                sw_g = np.where(sw_low, sw_rib, detail)
+                # (its knit carried on past the edges of its texture islands, so sampling across a seam, as down the
+                # front's middle, doesn't draw a dark line)
+                from scipy.ndimage import distance_transform_edt
+                dd, (iy, ix) = distance_transform_edt(sw_r < 0.5, return_indices=True)
+                sw_g = np.where(sw_r > 0.5, sw_g, np.where(dd <= 4, sw_g[iy, ix], 0.64))   # (a few texels; beyond, plain)
+                sw = np.stack([sw_r, sw_g, m_top, np.ones_like(m_top)], -1)
+                Image.fromarray((np.clip(sw, 0, 1) * 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, "garment_sweater_%s.png" % key))
             rgba = np.stack([m_top, m_tr, m_boot, detail], -1)
             Image.fromarray((np.clip(rgba, 0, 1) * 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, "mask_%s_%s.png" % (key, town)))
         Image.fromarray((np.clip(vines(body, pos, maps["Normal"], valid), 0, 1) * 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, "vines_%s.png" % key))

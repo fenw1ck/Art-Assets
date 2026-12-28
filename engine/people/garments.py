@@ -1059,17 +1059,9 @@ def sweater(key):
     the mask; its turtleneck the same cloth carried up the neck, thicker than the rest (a real fitted roll, taller at
     the nape than in front), its top edge turned down over itself in a rolled fold. Built on the body in the idle,
     one half mirrored, 6 mm off the body (the neck 10 mm), then carried back to rest."""
-    # its map, from the town's mask (R the sweater, A its knit; B where it hides the body)
+    # its map, made with the town's mask (paint_layers.py): R the sweater, G its knit and ribbed band, B where it
+    # hides the body
     from PIL import Image
-    mk = np.asarray(Image.open(os.path.join(OUT, "mask_%s_goodroad.png" % key)).convert("RGBA")).astype(np.float32) / 255
-    rr = (mk[..., 0] > 0.5).astype(np.float32)
-    # (its knit carried on past the edges of its texture islands, so sampling across a seam, as down the front's
-    # middle, doesn't draw a dark line)
-    from scipy.ndimage import distance_transform_edt
-    _, (iy, ix) = distance_transform_edt(rr < 0.5, return_indices=True)
-    kn = mk[..., 3][iy, ix]
-    gmap = np.stack([rr, kn, rr, np.ones_like(rr)], -1)
-    Image.fromarray((gmap * 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, "garment_sweater_%s.png" % key))
     body, arm = load(key)
     bw = weights_of(body)
     me = body.data
@@ -1107,9 +1099,10 @@ def sweater(key):
     tn_f = max(float(co[nk & front, 2].max()), ez - 0.15)
     tn_b = max(float(co[nk & ~front, 2].max()), ez - 0.115)
     tors = cov & (np.abs(co[:, 0]) < 0.12)
-    hem = float(np.percentile(co[tors, 2], 1)) - 0.015                 # its level hem (over the trousers' waist)
+    # its level hem: 1.5 cm below the painted one, at the foot of its ribbed band (the map carries the band on down)
+    hem = float(np.percentile(co[tors, 2], 1)) + 0.005
     armc = cov & (co[:, 2] > 1.3) & (co[:, 0] > 0.3)
-    cuff_back = hand_rest.x - float(co[armc, 0].max()) - 0.02          # (2 cm on: a knit cuff is thick)
+    cuff_back = hand_rest.x - float(co[armc, 0].max()) - 0.015         # (1.5 cm on; 2 cm met the hand)
     print("sweater", key, "neck front %.3f back %.3f hem %.3f cuff %.3f" % (tn_f, tn_b, hem, cuff_back))
 
     rn0 = (float(nb[:, 1].max()) - float(nb[:, 1].min())) / 2
@@ -1149,12 +1142,14 @@ def sweater(key):
         for a_, b_ in ((shoulder, elbow), (elbow, hand)):
             q = Vector((abs(p.x), p.y, p.z))
             t_ = max(0.0, min(1.0, (q - a_).dot(b_ - a_) / max((b_ - a_).length_squared, 1e-9)))
-            if (q - (a_ + (b_ - a_) * t_)).length < 0.07 and q.z < shoulder.z - 0.08:
+            if (q - (a_ + (b_ - a_) * t_)).length < 0.05 and q.z < shoulder.z - 0.08:   # (the sleeve, not the hip beside the hand)
                 return True
         return False
     cut(Vector((0, 0, hem)), Vector((0, 0, -1)), lambda c: not near_arm(c))            # the level hem
     cuff_pt = hand - arm_dir * cuff_back
-    cut(cuff_pt, arm_dir, lambda c: (c - hand).length < 0.25)                          # the cuffs
+    # the cuffs (the sleeve's own faces only: the hip beside the hand is past the cuff's plane too, and lost a
+    # notch out of the hem)
+    cut(cuff_pt, arm_dir, lambda c: (c - hand).length < 0.25 and near_arm(c))
     # the turtleneck's top: a plane from its front height to its height at the nape, round the neck only
     yf = float(nb[:, 1].min())
     yb = float(nb[:, 1].max())
@@ -1185,10 +1180,28 @@ def sweater(key):
         # (the sleeves 3 mm looser, as the Henley's; the turtleneck thicker, easing in over the shoulders' top)
         aw = sum(w for gi, w in v[dl0].items() if names[gi] in ("upperarm_l", "lowerarm_l"))
         tn = max(0.0, min(1.0, (v.co.z - (neck.z - 0.06)) / 0.04))
-        v.co = v.co + n * (GAP + 0.003 * min(1.0, aw) + 0.004 * tn)
+        # (and its cuffs eased out over their last 4 cm, so the wrist, which turns with the hand, stays inside them:
+        # fitted, the skin came through the cuff's edge in a zigzag)
+        dc = (Vector((abs(v.co.x), v.co.y, v.co.z)) - cuff_pt).dot(-arm_dir)
+        ease = 0.006 * max(0.0, 1.0 - dc / 0.04) if aw > 0.3 and dc > -0.01 else 0.0
+        v.co = v.co + n * (GAP + 0.003 * min(1.0, aw) + 0.004 * tn + ease)
     bm.verts.ensure_lookup_table()
     P = [v.co.copy() for v in bm.verts]
     UV = [UVB.get(v.index, (0.0, 0.0)) for v in bm.verts]
+    # (where the sweater runs on past the painted sweater, up the neck, its points take the texture place of the
+    # nearest point that's on it: the neck's own lies on another island of the texture, and a face between the two
+    # drew a stripe from across the whole texture down the front)
+    Hm_, Wm_ = mp.shape[:2]
+    on_ = [mp[min(Hm_ - 1, int(u[1] * Hm_)), min(Wm_ - 1, int(u[0] * Wm_)), 0] > 127 for u in UV]
+    from mathutils.kdtree import KDTree as _KD
+    kd_on = _KD(sum(on_))
+    for i_, ok_ in enumerate(on_):
+        if ok_:
+            kd_on.insert(bm.verts[i_].co, i_)
+    kd_on.balance()
+    for i_, ok_ in enumerate(on_):
+        if not ok_:
+            UV[i_] = UV[kd_on.find(bm.verts[i_].co)[1]]
     F = [[v.index for v in f.verts] for f in bm.faces]
     armw = {v.index: sum(w for gi, w in v[dl].items() if names[gi] in ("upperarm_l", "lowerarm_l", "hand_l")) for v in bm.verts}
     from mathutils.kdtree import KDTree
@@ -1249,7 +1262,9 @@ def sweater(key):
     # (its top edge alone: the edge points by the top's plane, offset as they are)
     def by_top(v_):
         return abs((P[v_] - p0).dot(nrm)) < 0.02 and math.hypot(P[v_].x - axis.x, P[v_].y - axis.y) < rn + 0.05
-    bnd = [e for e, c_ in edges.items() if c_ == 1 and by_top(e[0]) and by_top(e[1])]
+    # (not the half's own middle edge, which is open until it's mirrored: walked into, it stood a fin up the front)
+    bnd = [e for e, c_ in edges.items() if c_ == 1 and by_top(e[0]) and by_top(e[1])
+           and not (abs(P[e[0]].x) < 2e-4 and abs(P[e[1]].x) < 2e-4)]
     nbr = {}
     for e in bnd:
         nbr.setdefault(e[0], []).append(e[1])
@@ -1263,9 +1278,16 @@ def sweater(key):
             loop.append(cur)
             nx = [w_ for w_ in nbr[cur] if w_ != prev and w_ not in loop]
             prev, cur = cur, (nx[0] if nx else None)
-    FOLD = [(0.004, 0.005), (0.008, 0.002), (0.009, -0.012), (0.009, -0.03)]   # (out, up) from the top edge
+    # the rim, then the turned-down band lying 7 mm out over the sweater itself, all the way down past the seam
+    # where the collar meets the body (owner, 28 Dec 2026: it stopped up on the neck): its foot 1.5 cm below the
+    # neck's base, low in front, higher behind
+    from mathutils.bvhtree import BVHTree as _BV
+    sw_tree = _BV.FromPolygons(P, F)
+    z_nf, z_nb = neck.z - 0.055, neck.z + 0.015                       # the neck's base, in front and behind
     rows = [loop]
-    for out_, up_ in FOLD:
+    NR_ = 7
+    walk = {}                                                         # each column's top and foot on the sweater
+    for r_ in range(2 + NR_):
         row = []
         for v_ in loop:
             p = P[v_]
@@ -1274,7 +1296,28 @@ def sweater(key):
             if abs(p.x) < 2e-4:
                 o.x = 0.0
                 o.normalize()
-            q = p + o * out_ + Vector((0, 0, up_))
+            if r_ == 0:
+                q = p + o * 0.004 + Vector((0, 0, 0.005))
+            elif r_ == 1:
+                q = p + o * 0.008 + Vector((0, 0, 0.002))
+            else:
+                f_ = (r_ - 1) / NR_
+                back = max(0.0, min(1.0, (p.y - (axis.y - rn)) / (2 * rn)))
+                z_end = (z_nf + (z_nb - z_nf) * back) - 0.015
+                # down the sweater's own surface, a step at a time (straight across from the neck, rays shot out
+                # past the shoulders' slope and stood the band out in flaps)
+                # (between the top edge and the foot, each point laid on the sweater's surface beneath it: a column
+                # walked down step by step wandered and crossed its neighbours)
+                if v_ not in walk or not isinstance(walk[v_], tuple):
+                    foot, _, _, _ = sw_tree.find_nearest(Vector((p.x, p.y, z_end)) + o * 0.03)
+                    walk[v_] = (p - Vector((0, 0, 0.012)), foot if foot is not None else p + Vector((0, 0, z_end - p.z)))
+                a_, b_ = walk[v_]
+                tgt = a_ + (b_ - a_) * ((r_ - 2) / (NR_ - 1))
+                loc, hn, _, _ = sw_tree.find_nearest(tgt)
+                if loc is None:
+                    loc, hn = tgt, o
+                hn = hn if hn.dot(o) + hn.z * 0.3 > 0 else -hn
+                q = loc + hn * 0.007
             if abs(p.x) < 2e-4:
                 q.x = 0.0
             row.append(len(P))
@@ -1284,9 +1327,11 @@ def sweater(key):
             top_v.add(len(P) - 1)
         rows.append(row)
     fold_of = {}
-    for r_ in rows[1:]:
+    fold_f = {}
+    for ri, r_ in enumerate(rows[1:]):
         for j_, v_ in enumerate(r_):
             fold_of[v_] = loop[j_]
+            fold_f[v_] = max(0.0, (ri - 2) / (len(rows) - 4)) if len(rows) > 4 else 0.0
     # its faces facing out (the order checked against the neck's outward direction)
     for r0, r1 in zip(rows, rows[1:]):
         for j_ in range(len(loop) - 1):
@@ -1303,8 +1348,8 @@ def sweater(key):
         loc, no, _, d = bvh_body.find_nearest(P[v_])
         if loc is not None:
             h = (P[v_] - loc).dot(no)
-            if h < 0.017:
-                P[v_] = P[v_] + no * (0.017 - h)
+            if h < 0.013:
+                P[v_] = P[v_] + no * (0.013 - h)
                 if abs(P[v_].x) < 2e-4 or abs(P[fold_of[v_]].x) < 2e-4:
                     P[v_].x = 0.0
     print("sweater", key, "rolled top", len(loop), "points round")
@@ -1328,6 +1373,11 @@ def sweater(key):
             sw = sum(w_.values())
             own_w[v.index] = {k_: x / sw for k_, x in w_.items()}
     WW = [own_w.get(fold_of.get(i, i)) or surf_w(P[fold_of[i]] if i in fold_of else p) for i, p in enumerate(P)]
+    # (the turned-down band moves with the neck at its top and with the shoulders and back it lies on at its foot:
+    # carried by the neck alone, its foot sank into the upper back as the head moved)
+    for i, f_ in fold_f.items():
+        if f_ > 0:
+            WW[i] = blend([WW[i], surf_w(P[i])], [1.0 - f_, f_])
 
     def mir_bone(b):
         return b[:-2] + "_r" if b.endswith("_l") else (b[:-2] + "_l" if b.endswith("_r") else b)
