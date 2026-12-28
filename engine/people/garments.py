@@ -206,14 +206,18 @@ def coat(key):
     # fall away from the body as the skirts hang open
     nsl = co[(co[:, 2] > z_nf - 0.01) & (co[:, 2] < z_nf + 0.02) & (np.hypot(co[:, 0] - axis.x, co[:, 1] - axis.y) < r_neck + 0.03)]
     nx = float(np.abs(nsl[:, 0]).max()) if len(nsl) else 0.06
-    pts = [(0.015, WAIST_Z), (nx + 0.012, z_nf + 0.02)]
+    # (the collar's weight draws the coat's top in onto the chest, owner 27 Dec 2026: its front edges come in to
+    # 5 cm off the middle by the collarbones, covering them and leaving the whole of the shirt's V open)
+    z_cb = z_nf - 0.06
+    pts = [(0.015, WAIST_Z), (0.05, z_cb), (nx + 0.012, z_nf + 0.02)]
     V_EDGE[:] = pts
-    qa = Vector((pts[0][0], 0, pts[0][1]))
-    t = (Vector((pts[1][0], 0, pts[1][1])) - qa).normalized()
-    nrm = Vector((0, 1, 0)).cross(t).normalized()
-    if nrm.x > 0:
-        nrm = -nrm                                                   # pointing to the middle
-    cut(qa, nrm, lambda c: c.y < axis.y - 0.01)
+    for (xa, za), (xb, zb), lo, hi in ((pts[0], pts[1], -1.0, z_cb), (pts[1], pts[2], z_cb, 9.0)):
+        qa = Vector((xa, 0, za))
+        t = (Vector((xb, 0, zb)) - qa).normalized()
+        nrm = Vector((0, 1, 0)).cross(t).normalized()
+        if nrm.x > 0:
+            nrm = -nrm                                               # pointing to the middle
+        cut(qa, nrm, lambda c, lo=lo, hi=hi: c.y < axis.y - 0.01 and lo <= c.z < hi)
     # anything left over that isn't joined to the coat (slivers the cuts left)
     bm.verts.ensure_lookup_table()
     bm.faces.ensure_lookup_table()
@@ -246,13 +250,26 @@ def coat(key):
     AW = {v.index: armw(v) for v in bm.verts}
     torso = [v for v in bm.verts if v.co.z < z_top and AW[v.index] < 0.3]
     cyl = [(v, _ang(v.co), math.hypot(v.co.x - axis.x, v.co.y - axis.y)) for v in torso]
+    # ...and over the hips below it: the coat is cut to pass over the hips, easing out to them for the last 12 cm
+    # above its waist seam (otherwise the waist row sat inside the hips just under it, and the skirts had to jump
+    # out to clear them: owner 27 Dec 2026, "as if the pockets were full of rocks")
+    hips = co[(co[:, 2] < WAIST_Z) & (co[:, 2] > WAIST_Z - 0.14) & (np.abs(co[:, 0]) < 0.3)]
+    hdx, hdy = hips[:, 0] - axis.x, hips[:, 1] - axis.y
+    hang_ = np.arctan2(np.abs(hdx), -hdy)
+    hrad = np.hypot(hdx, hdy)
+    def hip_r(a):
+        m = np.abs(hang_ - a) < 0.15
+        return float(hrad[m].max()) + COAT_GAP if m.any() else 0.0
     newr = {}
     for v, a, r in cyl:
         R = r
         for w, a2, r2 in cyl:
             if w.co.z >= v.co.z and abs(a2 - a) < 0.1 and r2 > R:
                 R = r2
-        k = 1.0 if a < 0.9 else 0.75                                  # in front fully; elsewhere most of the way
+        if v.co.z < WAIST_Z + 0.12:
+            t_ = (WAIST_Z + 0.12 - v.co.z) / 0.12
+            R = max(R, hip_r(a) * (t_ * t_ * (3 - 2 * t_)) + r * (1 - t_ * t_ * (3 - 2 * t_)))
+        k = 1.0 if a < 0.9 else 0.95                                  # in front fully; elsewhere nearly (a waist barely taken in: below it the hips bulged)
         newr[v.index] = r + k * (R - r)
     # smoothed over its neighbours a few times (the bands it was measured in left ridges)
     tset = {v.index for v, _, _ in cyl}
@@ -359,22 +376,46 @@ def coat(key):
         r = np.hypot(dx, dy)
         m = np.abs(np.angle(np.exp(1j * (ang - a)))) < 0.35
         return float(r[m].max()) if m.any() else 0.0
-    grid = []
+    # Each column's drape (owner, 27 Dec 2026: below the waist it bulged "as if the pockets were full of rocks"):
+    # per row it took the most of the coat's flare and the room the hips need, which jumped out just below the waist
+    # where the hips are widest. Now two smooth curves joined softly: over the hips, rising to clear them by 30% of
+    # the way down and hanging straight past them, H s(f); and the coat's own flare to the hem, A f^1.2. H is the
+    # least that clears the hips and legs all the way down; both are smoothed across the columns.
+    FH = 0.3
+    def s_(f):
+        return math.sin(min(1.0, f / FH) * math.pi / 2)
+    def soft(h, a_):
+        return (h ** 4 + a_ ** 4) ** 0.25
+    cols_info = []
     for v in waist:
         a = _ang(v.co)
         r0 = math.hypot(v.co.x - axis.x, v.co.y - axis.y)
         back = (1 - math.cos(a)) / 2                                   # 0 in front, 1 at the back
+        Af = 0.08 + 0.2 * back
+        H = 0.0
+        for k in range(1, rows + 1):
+            z = WAIST_Z - (WAIST_Z - hem) * k / rows
+            f = (WAIST_Z - z) / (WAIST_Z - hem)
+            ak = a + 0.3 * f * max(0.0, 1.0 - a / 0.7)
+            need = hull_r(z, ak) + COAT_GAP + BACKSTOP + 0.006 + 0.012 * (1 - back) - r0
+            H = max(H, need / max(s_(f), 1e-3))
+        cols_info.append([v, a, r0, H, Af])
+        if os.environ.get("GARMENT_DEBUG") and abs(a - 1.57) < 0.12:
+            print("SIDECOL a %.2f r0 %.3f H %.3f hulls %s" % (a, r0, H, [round(hull_r(WAIST_Z - (WAIST_Z - hem) * k / rows, a), 3) for k in range(0, rows + 1, 2)]))
+    for _ in range(4):
+        Hs = [c[3] for c in cols_info]
+        for i in range(len(cols_info)):
+            lo_, hi_ = max(0, i - 1), min(len(Hs) - 1, i + 1)
+            cols_info[i][3] = max(Hs[i] * 0.4 + 0.3 * Hs[lo_] + 0.3 * Hs[hi_], Hs[i] * 0.85)
+    grid = []
+    for v, a, r0, H, Af in cols_info:
         col_ = [("b", v.index)]
-        r_prev = r0
         for k in range(1, rows + 1):
             z = WAIST_Z - (WAIST_Z - hem) * k / rows
             f = (WAIST_Z - z) / (WAIST_Z - hem)
             # the front edges open a little as they hang (the panels hang apart, not across each other)
             ak = a + 0.3 * f * max(0.0, 1.0 - a / 0.7)
-            r = r0 + (0.08 + 0.2 * back) * f ** 1.2
-            # room for the legs as they move in the idle: well clear of them in front
-            r = max(r, hull_r(z, ak) + COAT_GAP + BACKSTOP + 0.012 + 0.03 * (1 - back), r_prev)
-            r_prev = r
+            r = r0 + soft(max(H, 0.0) * s_(f), Af * f ** 1.2)
             p = Vector((axis.x + math.sin(ak) * r, axis.y - math.cos(ak) * r, z))
             col_.append(add(p, v.index))
         grid.append(col_)
@@ -394,6 +435,7 @@ def coat(key):
             print("MID", tuple(round(c, 4) for c in v.co), len([e for e in v.link_edges if len(e.link_faces) == 1]))
         for v in collar_base[-5:]:
             print("BASE", tuple(round(c, 4) for c in v.co), round(_ang(v.co), 3))
+    FL = []
     for i, v in enumerate(collar_base):
         a = _ang(v.co)
         back = (1 - math.cos(a)) / 2
@@ -405,6 +447,21 @@ def coat(key):
         L = F + Vector((0, 0, -drop)) + out * 0.032
         if i == 0:                                                     # the front end: the square tip
             L = Vector((L.x, L.y, z_tip)) + out * 0.01
+        FL.append([E, F, L])
+    # its fold and its loose edge smoothed along it (the neckline's points aren't evenly spaced or quite level, and
+    # each column standing on its own rippled it like a ribbon, owner 27 Dec 2026); the tip and the back's middle
+    # stay put
+    for _ in range(6):
+        for j in (1, 2):
+            new_ = [FL[i][j].copy() for i in range(len(FL))]
+            for i in range(1, len(FL) - 1):
+                if i == 1 and j == 2:
+                    continue
+                new_[i] = FL[i][j] * 0.5 + (FL[i - 1][j] + FL[i + 1][j]) * 0.25
+            for i in range(len(FL)):
+                FL[i][j] = new_[i]
+    for i, v in enumerate(collar_base):
+        E, F, L = FL[i]
         # rows across it: the stand, a narrow crease along the fold, the leaf, and a line along its loose edge
         S1 = E.lerp(F, 0.5)
         Fa = F + (E - F).normalized() * 0.004
