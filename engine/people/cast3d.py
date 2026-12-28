@@ -1048,7 +1048,7 @@ def hair(f, body, L, arm):
             d = np.maximum(d, np.abs(X) - xh)
             return np.maximum(d, Z - (z_start + 0.03))
         return fn
-    short = style in ("pixie", "bun", "curly_short", "ponytail", "spiked")
+    short = style in ("pixie", "bun", "curly_short", "ponytail", "spiked", "bob")
     from scipy.spatial import cKDTree
     bv = np.array([tuple(body.matrix_world @ v.co) for v in body.data.vertices])
     # the skull's surface, sampled across its faces too (its vertices alone are ~1 cm apart: a layer that
@@ -1294,6 +1294,37 @@ def hair(f, body, L, arm):
             # (no loose locks down the face: they made a strip from mid-ear curling under the jaw, owner 26 Dec 2026)
             return d
         parts.append(sdf_object("hair", fn, cc - rr - np.array([0.07, 0.07, 0.12]), hi + np.array([0, 0.1, 0.14]), 0.004, col))
+    elif style == "bob":
+        # a bob (owner, 28 Dec 2026, from two photos): straight from the crown to just above the shoulders, cut
+        # level all round, its ends turning a little in; straight bangs across the brow. The short hair new people
+        # wear until their town's clothes are approved: clear of a collar lying on the torso. Its sides fall close
+        # outside the ears, within their shadow, never through them; the face stays open.
+        ear_x = float(np.abs(_hb[(_hb[:, 2] > cc[2] + rr[2] * (ear_d["bottom"] - 0.05)) & (_hb[:, 2] < cc[2] + rr[2] * (ear_d["top"] + 0.05))
+                                 & (np.abs(_hb[:, 1] - cc[1]) < rr[1] * 0.6)][:, 0] - cc[0]).max()) if len(_hb) else rr[0] * 1.15
+        sx = max(rr[0] + 0.022, ear_x + 0.012)        # (out past the ears)
+        sy = rr[1] + 0.026
+        sz = rr[2] + 0.02
+        z_end = cc[2] - rr[2] * 1.2                   # (about the jaw's level: clear of a collar, above the shoulders)
+        TH = 0.016
+        def fn(p):
+            d = cap(p)
+            q = p - (cc + np.array([0, 0.006, 0.012]))
+            # its outside: the head's round above the eyes, then straight down (no taper), the ends turning in
+            zq = np.maximum(q[..., 2], 0.0)
+            below = np.clip(-q[..., 2], 0.0, None)
+            tuck = np.clip((z_end + 0.06 - p[..., 2]) / 0.06, 0.0, 1.0) ** 2 * 0.018
+            k = np.sqrt((q[..., 0] / (sx - tuck)) ** 2 + (q[..., 1] / (sy - tuck)) ** 2 + (zq / sz) ** 2)
+            outer = (k - 1.0) * min(sx, sy)
+            shell = np.abs(outer + TH / 2) - TH / 2
+            shell = np.where(below > 0, shell, np.minimum(shell, outer))      # (above the eyes, solid over the cap)
+            shell = S.smax(shell, z_end - p[..., 2], 0.006)                    # cut level, its edge rounded
+            # the face open: in front of the cheekbones, below the bangs
+            Y = (p[..., 1] - cc[1]) / rr[1]
+            Z = (p[..., 2] - cc[2]) / rr[2]
+            face = np.maximum(Y + 0.32, Z - 0.42) * rr[1]                      # (bangs down to just above the brows)
+            shell = S.smax(shell, -face, 0.008)
+            return S.smin(d, shell, 0.01)
+        parts.append(sdf_object("hair", fn, cc - np.array([sx + 0.03, sy + 0.03, rr[2] * 1.7]), cc + np.array([sx + 0.03, sy + 0.04, sz + 0.05]), 0.004, col))
     elif style == "pixie":
         # a pixie (owner, 26 Dec 2026): from the crown, with a side part; locks lying on the head in every
         # direction from it (no cap with a ledge round it); the top full and flat back to the crown, then a sharp

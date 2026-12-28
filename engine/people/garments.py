@@ -1053,6 +1053,327 @@ def henley(key):
     print("henley", key, "points", len(P), "triangles", len(tris))
 
 
+def sweater(key):
+    """Good Road's knit turtleneck sweater as one sewn piece (owner, 28 Dec 2026): its body and sleeves where the
+    town's mask has the shirt (level hem with its ribbed band, clean cuffs), its knit and shoulder seams drawn from
+    the mask; its turtleneck the same cloth carried up the neck, thicker than the rest (a real fitted roll, taller at
+    the nape than in front), its top edge turned down over itself in a rolled fold. Built on the body in the idle,
+    one half mirrored, 6 mm off the body (the neck 10 mm), then carried back to rest."""
+    # its map, from the town's mask (R the sweater, A its knit; B where it hides the body)
+    from PIL import Image
+    mk = np.asarray(Image.open(os.path.join(OUT, "mask_%s_goodroad.png" % key)).convert("RGBA")).astype(np.float32) / 255
+    rr = (mk[..., 0] > 0.5).astype(np.float32)
+    # (its knit carried on past the edges of its texture islands, so sampling across a seam, as down the front's
+    # middle, doesn't draw a dark line)
+    from scipy.ndimage import distance_transform_edt
+    _, (iy, ix) = distance_transform_edt(rr < 0.5, return_indices=True)
+    kn = mk[..., 3][iy, ix]
+    gmap = np.stack([rr, kn, rr, np.ones_like(rr)], -1)
+    Image.fromarray((gmap * 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, "garment_sweater_%s.png" % key))
+    body, arm = load(key)
+    bw = weights_of(body)
+    me = body.data
+    co_rest = [Vector(body.matrix_world @ v.co) for v in me.vertices]
+    SK = skin_matrices(key)
+    posed = [pose_point(p, bw[i], SK) for i, p in enumerate(co_rest)]
+    bvh_body = BVHTree.FromPolygons(posed, [tuple(p.vertices) for p in me.polygons])
+    neck = SK["neck_01"] @ bone_head(arm, "neck_01")
+    hand = SK["hand_l"] @ bone_head(arm, "hand_l")
+    elbow = SK["lowerarm_l"] @ bone_head(arm, "lowerarm_l")
+    arm_dir = (hand - elbow).normalized()
+    hand_rest = bone_head(arm, "hand_l")
+    co = np.array([tuple(p) for p in co_rest])
+    nb = co[(np.abs(co[:, 0]) < 0.02) & (co[:, 2] > neck.z - 0.04) & (co[:, 2] < neck.z)]
+    axis = Vector((0.0, (nb[:, 1].min() + nb[:, 1].max()) / 2))
+    _AXIS[1] = axis.y
+    # the approved map: where the Henley is, by each body point's place in the texture
+    mp = np.asarray(Image.open(os.path.join(OUT, "garment_sweater_%s.png" % key)).convert("RGBA"))
+    Hm, Wm = mp.shape[:2]
+    uvl = me.uv_layers[0].data
+    vuv = {}
+    for poly in me.polygons:
+        for li in poly.loop_indices:
+            vuv.setdefault(me.loops[li].vertex_index, (uvl[li].uv[0], 1.0 - uvl[li].uv[1]))
+    cov = np.zeros(len(co), bool)
+    for vi, (u, v) in vuv.items():
+        cov[vi] = mp[min(Hm - 1, int(v * Hm)), min(Wm - 1, int(u * Wm)), 0] > 127
+    front = co[:, 1] < axis.y
+    # its edges, measured from the map
+    nk = cov & (np.abs(co[:, 0]) < 0.06) & (co[:, 2] > neck.z - 0.1)
+    # the turtleneck's top, in front and at the nape: as tall as a real roll collar (a hand under the jaw in front,
+    # higher behind), from the eyes' height; never lower than the town's painted one
+    ez = float(np.mean([(o.matrix_world @ v.co).z for o in bpy.data.objects if o.type == "MESH" and o.name.startswith("eyes")
+                        for v in o.data.vertices]))
+    tn_f = max(float(co[nk & front, 2].max()), ez - 0.15)
+    tn_b = max(float(co[nk & ~front, 2].max()), ez - 0.115)
+    tors = cov & (np.abs(co[:, 0]) < 0.12)
+    hem = float(np.percentile(co[tors, 2], 1)) - 0.015                 # its level hem (over the trousers' waist)
+    armc = cov & (co[:, 2] > 1.3) & (co[:, 0] > 0.3)
+    cuff_back = hand_rest.x - float(co[armc, 0].max()) - 0.02          # (2 cm on: a knit cuff is thick)
+    print("sweater", key, "neck front %.3f back %.3f hem %.3f cuff %.3f" % (tn_f, tn_b, hem, cuff_back))
+
+    rn0 = (float(nb[:, 1].max()) - float(nb[:, 1].min())) / 2
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bm.verts.ensure_lookup_table()
+    for v in bm.verts:
+        v.co = posed[v.index]
+    dl = bm.verts.layers.deform.active
+    names = [g.name for g in body.vertex_groups]
+    keep = []
+    for f in bm.faces:
+        c = f.calc_center_median()
+        if c.x < -1e-5:
+            continue
+        acc = {}
+        for v in f.verts:
+            for gi, w in v[dl].items():
+                acc[names[gi]] = acc.get(names[gi], 0.0) + w
+        top = max(acc, key=acc.get) if acc else ""
+        if top in TORSO_BONES or (top in ("thigh_l", "thigh_r") and c.z > hem - 0.05):
+            keep.append(f)
+        elif top in ("head", "Head") and c.z < tn_b + 0.01 and math.hypot(c.x - axis.x, c.y - axis.y) < rn0 + 0.015:
+            keep.append(f)                                            # (the neck under the jaw, for its roll)
+    ks = set(keep)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f not in ks], context="FACES")
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=6e-4)
+
+    def cut(co_, no_, drop):
+        geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+        bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-5, plane_co=co_, plane_no=no_)
+        gone = [f for f in bm.faces if (f.calc_center_median() - co_).dot(no_) > 0 and drop(f.calc_center_median())]
+        bmesh.ops.delete(bm, geom=gone, context="FACES")
+    shoulder = SK["upperarm_l"] @ bone_head(arm, "upperarm_l")
+
+    def near_arm(p):
+        for a_, b_ in ((shoulder, elbow), (elbow, hand)):
+            q = Vector((abs(p.x), p.y, p.z))
+            t_ = max(0.0, min(1.0, (q - a_).dot(b_ - a_) / max((b_ - a_).length_squared, 1e-9)))
+            if (q - (a_ + (b_ - a_) * t_)).length < 0.07 and q.z < shoulder.z - 0.08:
+                return True
+        return False
+    cut(Vector((0, 0, hem)), Vector((0, 0, -1)), lambda c: not near_arm(c))            # the level hem
+    cuff_pt = hand - arm_dir * cuff_back
+    cut(cuff_pt, arm_dir, lambda c: (c - hand).length < 0.25)                          # the cuffs
+    # the turtleneck's top: a plane from its front height to its height at the nape, round the neck only
+    yf = float(nb[:, 1].min())
+    yb = float(nb[:, 1].max())
+    p0, p1 = Vector((0, yf, tn_f)), Vector((0, yb, tn_b))
+    nrm = (p1 - p0).normalized().cross(Vector((1, 0, 0))).normalized()
+    if nrm.z < 0:
+        nrm = -nrm
+    rn = (yb - yf) / 2
+    cut(p0, nrm, lambda c: math.hypot(c.x - axis.x, c.y - axis.y) < rn + 0.06)
+    # (the head isn't part of it: anything left above the neck's top plane, by the face, goes)
+    gone = [f for f in bm.faces if (f.calc_center_median() - p0).dot(nrm) > 0]
+    bmesh.ops.delete(bm, geom=gone, context="FACES")
+    bm.verts.ensure_lookup_table()
+    bm.faces.ensure_lookup_table()
+    bm.normal_update()
+    uvl_ = bm.loops.layers.uv.active
+    UVB = {}
+    for f_ in bm.faces:
+        for lp in f_.loops:
+            UVB.setdefault(lp.vert.index, (lp[uvl_].uv[0], 1.0 - lp[uvl_].uv[1]))
+    GAP = 0.006
+    dl0 = bm.verts.layers.deform.active
+    for v in bm.verts:
+        n = v.normal.copy()
+        if abs(v.co.x) < 1e-4:
+            n.x = 0.0
+            n.normalize()
+        # (the sleeves 3 mm looser, as the Henley's; the turtleneck thicker, easing in over the shoulders' top)
+        aw = sum(w for gi, w in v[dl0].items() if names[gi] in ("upperarm_l", "lowerarm_l"))
+        tn = max(0.0, min(1.0, (v.co.z - (neck.z - 0.06)) / 0.04))
+        v.co = v.co + n * (GAP + 0.003 * min(1.0, aw) + 0.004 * tn)
+    bm.verts.ensure_lookup_table()
+    P = [v.co.copy() for v in bm.verts]
+    UV = [UVB.get(v.index, (0.0, 0.0)) for v in bm.verts]
+    F = [[v.index for v in f.verts] for f in bm.faces]
+    armw = {v.index: sum(w for gi, w in v[dl].items() if names[gi] in ("upperarm_l", "lowerarm_l", "hand_l")) for v in bm.verts}
+    from mathutils.kdtree import KDTree
+    ARM_ALL = ("upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r")
+    tv = [i for i in range(len(posed)) if sum(x for b, x in bw[i].items() if b in ARM_ALL) < 0.5]
+    torso_kd = KDTree(len(tv))
+    for k_, i in enumerate(tv):
+        torso_kd.insert(posed[i], k_)
+    torso_kd.balance()
+    for i in range(len(P)):                                           # held off the body (a backstop)
+        loc, no, _, d = bvh_body.find_nearest(P[i])
+        if loc is not None:
+            h = (P[i] - loc).dot(no)
+            g_ = 0.004
+            # a sleeve, away from the side, a little further (the idle's arms don't hang quite as built), but not in
+            # the armpit's crease, where that pushed it into the side
+            if armw.get(i, 0.0) > 0.5 and torso_kd.find(P[i])[2] > 0.022:
+                g_ = 0.009
+            if h < g_:
+                P[i] = P[i] + no * (g_ - h)
+        if abs(bm.verts[i].co.x) < 1e-4:
+            P[i].x = 0.0
+    # and part by part, as the fit test measures it: a sleeve point against the arm's own skin (by the nearest arm
+    # point's normal), so a point by the armpit that clears the side doesn't sit inside the arm
+    pn = [Vector((0, 0, 0)) for _ in posed]
+    for poly in me.polygons:
+        vs_ = list(poly.vertices)
+        a_, b_, c_ = posed[vs_[0]], posed[vs_[1]], posed[vs_[2]]
+        fn = (b_ - a_).cross(c_ - a_)
+        for vi in vs_:
+            pn[vi] += fn
+    av = [i for i in range(len(posed)) if sum(x for b, x in bw[i].items() if b in ARM_ALL) >= 0.5]
+    arm_kd = KDTree(len(av))
+    for k_, i in enumerate(av):
+        arm_kd.insert(posed[i], k_)
+    arm_kd.balance()
+    for i in range(len(P)):
+        on_arm = armw.get(i, 0.0) > 0.5                              # (every point: the hem over the seat too)
+        _, k_, d_ = (arm_kd if on_arm else torso_kd).find(P[i])
+        if d_ > 0.02:
+            continue
+        j = (av if on_arm else tv)[k_]
+        nj = pn[j].normalized()
+        h = (P[i] - posed[j]).dot(nj)
+        if h < 0.0045:
+            P[i] = P[i] + nj * (0.0045 - h)
+            if abs(bm.verts[i].co.x) < 1e-4:
+                P[i].x = 0.0
+
+    # the turtleneck's rolled top: its top edge turned down over itself, sewn on at that edge (the same loop of
+    # points), a rounded rim and then a band lying 7 mm out from it, 3 cm deep
+    edges = {}
+    top_v = set()
+    for f_ in F:
+        for k_ in range(len(f_)):
+            e = tuple(sorted((f_[k_], f_[(k_ + 1) % len(f_)])))
+            edges[e] = edges.get(e, 0) + 1
+    # (its top edge alone: the edge points by the top's plane, offset as they are)
+    def by_top(v_):
+        return abs((P[v_] - p0).dot(nrm)) < 0.02 and math.hypot(P[v_].x - axis.x, P[v_].y - axis.y) < rn + 0.05
+    bnd = [e for e, c_ in edges.items() if c_ == 1 and by_top(e[0]) and by_top(e[1])]
+    nbr = {}
+    for e in bnd:
+        nbr.setdefault(e[0], []).append(e[1])
+        nbr.setdefault(e[1], []).append(e[0])
+    ends = [v_ for v_, ns in nbr.items() if len(ns) == 1]
+    start = min(ends, key=lambda v_: P[v_].y) if ends else (min(nbr, key=lambda v_: P[v_].y) if nbr else None)
+    loop = []
+    if start is not None:                                             # walked edge by edge (rule 64)
+        prev, cur = None, start
+        while cur is not None and cur not in loop:
+            loop.append(cur)
+            nx = [w_ for w_ in nbr[cur] if w_ != prev and w_ not in loop]
+            prev, cur = cur, (nx[0] if nx else None)
+    FOLD = [(0.004, 0.005), (0.008, 0.002), (0.009, -0.012), (0.009, -0.03)]   # (out, up) from the top edge
+    rows = [loop]
+    for out_, up_ in FOLD:
+        row = []
+        for v_ in loop:
+            p = P[v_]
+            o = Vector((p.x - axis.x, p.y - axis.y, 0.0))
+            o = o.normalized() if o.length > 1e-6 else Vector((0, -1, 0))
+            if abs(p.x) < 2e-4:
+                o.x = 0.0
+                o.normalize()
+            q = p + o * out_ + Vector((0, 0, up_))
+            if abs(p.x) < 2e-4:
+                q.x = 0.0
+            row.append(len(P))
+            P.append(q)
+            UV.append(UV[v_])
+            armw[len(P) - 1] = 0.0
+            top_v.add(len(P) - 1)
+        rows.append(row)
+    fold_of = {}
+    for r_ in rows[1:]:
+        for j_, v_ in enumerate(r_):
+            fold_of[v_] = loop[j_]
+    # its faces facing out (the order checked against the neck's outward direction)
+    for r0, r1 in zip(rows, rows[1:]):
+        for j_ in range(len(loop) - 1):
+            qd = [r0[j_], r0[j_ + 1], r1[j_ + 1], r1[j_]]
+            nn = (P[qd[1]] - P[qd[0]]).cross(P[qd[3]] - P[qd[0]])
+            c_ = (P[qd[0]] + P[qd[2]]) / 2
+            o = Vector((c_.x - axis.x, c_.y - axis.y, 0.0))
+            # (the rim and band face out from the neck; the turn faces up)
+            if nn.dot(o) + nn.z * 0.2 < 0:
+                qd.reverse()
+            F.append(qd)
+    # (the turned-down band held out over the roll beneath it, where the neck flares to the shoulders at its sides)
+    for v_ in top_v:
+        loc, no, _, d = bvh_body.find_nearest(P[v_])
+        if loc is not None:
+            h = (P[v_] - loc).dot(no)
+            if h < 0.017:
+                P[v_] = P[v_] + no * (0.017 - h)
+                if abs(P[v_].x) < 2e-4 or abs(P[fold_of[v_]].x) < 2e-4:
+                    P[v_].x = 0.0
+    print("sweater", key, "rolled top", len(loop), "points round")
+
+    def surf_w(p):
+        loc, no, fi, d = bvh_body.find_nearest(p)
+        poly = me.polygons[fi] if fi is not None and fi < len(me.polygons) else None
+        if poly is None:
+            return {"spine_01": 1.0}
+        vs = list(poly.vertices)
+        ds = [max((posed[vi] - loc).length, 1e-5) for vi in vs]
+        fs = [1 / d_ for d_ in ds]
+        s_ = sum(fs)
+        return blend([bw[vi] for vi in vs], [f_ / s_ for f_ in fs])
+    # (each point the weights of the body point it was made from, carried through the cuts: taken from the nearest
+    # face instead, the throat took the clavicles' and the neck's, and sank into the body at rest)
+    own_w = {}
+    for v in bm.verts:
+        w_ = {names[gi]: x for gi, x in v[dl].items() if x > 1e-4}
+        if w_:
+            sw = sum(w_.values())
+            own_w[v.index] = {k_: x / sw for k_, x in w_.items()}
+    WW = [own_w.get(fold_of.get(i, i)) or surf_w(P[fold_of[i]] if i in fold_of else p) for i, p in enumerate(P)]
+
+    def mir_bone(b):
+        return b[:-2] + "_r" if b.endswith("_l") else (b[:-2] + "_l" if b.endswith("_r") else b)
+    N = len(P)
+    mi = {}
+    for i in range(N):
+        if abs(P[i].x) < 2e-4:
+            mi[i] = i
+        else:
+            mi[i] = len(P)
+            P.append(Vector((-P[i].x, P[i].y, P[i].z)))
+            UV.append(UV[i])
+            WW.append({mir_bone(b): x for b, x in WW[i].items()})
+    F += [[mi[i] for i in reversed(f)] for f in F[:]]
+    tris = [[f[0], f[k], f[k + 1]] for f in F for k in range(1, len(f) - 1) if len({f[0], f[k], f[k + 1]}) == 3]
+    nrms = [Vector((0, 0, 0)) for _ in P]
+    for t_ in tris:
+        nn = (P[t_[1]] - P[t_[0]]).cross(P[t_[2]] - P[t_[0]])
+        for k in t_:
+            nrms[k] += nn
+    for i in range(len(P)):
+        M = Matrix(((0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0)))
+        for b, x in top4(WW[i]):
+            if x > 0:
+                M = M + SK.get(b, Matrix.Identity(4)) * x
+        Mi = M.inverted_safe()
+        P[i] = Mi @ P[i]
+        nrms[i] = Mi.to_3x3() @ nrms[i]
+    ARMB = ("upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r")
+    data = {
+        "name": "sweater", "body": key, "map": "garment_sweater", "slot": "base", "gap": GAP,
+        "vertex": [[p.x, p.z, -p.y] for p in P],
+        "normal": [[n_.normalized().x, n_.normalized().z, -n_.normalized().y] for n_ in nrms],
+        "shade": [1.0] * len(P), "crease": [1.0] * len(P), "inside": [0.95] * len(P),
+        "uv": [list(u) for u in UV],
+        "arm": [1 if sum(x for b, x in WW[i].items() if b in ARMB) > 0.5 else 0 for i in range(len(P))],
+        "bones": [[b for b, _ in top4(w)] for w in WW],
+        "weights": [[x for _, x in top4(w)] for w in WW],
+        "index": [i for t_ in tris for i in (t_[0], t_[2], t_[1])],
+        "tips": [],
+    }
+    with open(os.path.join(OUT, "garment_sweater_%s.json" % key), "w") as fh:
+        json.dump(data, fh)
+    print("sweater", key, "points", len(P), "triangles", len(tris))
+
+
 def trousers(key):
     """The trousers as one sewn piece (owner, 28 Dec 2026), keeping the approved look: their level waist and their
     hems at the ankles where the approved map (paint_layers.py, garment_trousers_<body>.png) has them, measured from
@@ -1250,6 +1571,201 @@ def trousers(key):
     print("trousers", key, "points", len(P), "triangles", len(tris))
 
 
+def boots(key, town="goodroad"):
+    """A town's boots as one sewn piece (owner, 28 Dec 2026): the foot and the shaft up to the boot top where the
+    town's mask has the boots, cut level there; the sole, welt and cuff drawn from the mask. Built on the body in the
+    idle, one boot mirrored, 6 mm off the body, so the trousers' hems (3 mm) tuck inside the shafts."""
+    from PIL import Image
+    mk = np.asarray(Image.open(os.path.join(OUT, "mask_%s_%s.png" % (key, town))).convert("RGBA")).astype(np.float32) / 255
+    bb_ = (mk[..., 2] > 0.5).astype(np.float32)
+    gmap = np.stack([bb_, np.where(bb_ > 0.5, np.clip(mk[..., 3] / 0.64, 0, 1), 1.0), bb_, np.ones_like(bb_)], -1)
+    Image.fromarray((gmap * 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, "garment_boots_%s.png" % key))
+    body, arm = load(key)
+    bw = weights_of(body)
+    me = body.data
+    co_rest = [Vector(body.matrix_world @ v.co) for v in me.vertices]
+    SK = skin_matrices(key)
+    posed = [pose_point(p, bw[i], SK) for i, p in enumerate(co_rest)]
+    bvh_body = BVHTree.FromPolygons(posed, [tuple(p.vertices) for p in me.polygons])
+    neck = SK["neck_01"] @ bone_head(arm, "neck_01")
+    hand = SK["hand_l"] @ bone_head(arm, "hand_l")
+    elbow = SK["lowerarm_l"] @ bone_head(arm, "lowerarm_l")
+    arm_dir = (hand - elbow).normalized()
+    hand_rest = bone_head(arm, "hand_l")
+    co = np.array([tuple(p) for p in co_rest])
+    nb = co[(np.abs(co[:, 0]) < 0.02) & (co[:, 2] > neck.z - 0.04) & (co[:, 2] < neck.z)]
+    axis = Vector((0.0, (nb[:, 1].min() + nb[:, 1].max()) / 2))
+    _AXIS[1] = axis.y
+    # the approved map: where the Henley is, by each body point's place in the texture
+    mp = np.asarray(Image.open(os.path.join(OUT, "garment_boots_%s.png" % key)).convert("RGBA"))
+    Hm, Wm = mp.shape[:2]
+    uvl = me.uv_layers[0].data
+    vuv = {}
+    for poly in me.polygons:
+        for li in poly.loop_indices:
+            vuv.setdefault(me.loops[li].vertex_index, (uvl[li].uv[0], 1.0 - uvl[li].uv[1]))
+    cov = np.zeros(len(co), bool)
+    for vi, (u, v) in vuv.items():
+        cov[vi] = mp[min(Hm - 1, int(v * Hm)), min(Wm - 1, int(u * Wm)), 0] > 127
+    front = co[:, 1] < axis.y
+    top = float(co[cov, 2].max()) + 0.005                              # the boot top, level (as painted, a little on)
+    print("boots", key, "top %.3f" % top)
+
+    bm = bmesh.new()
+    bm.from_mesh(me)
+    bm.verts.ensure_lookup_table()
+    for v in bm.verts:
+        v.co = posed[v.index]
+    dl = bm.verts.layers.deform.active
+    names = [g.name for g in body.vertex_groups]
+    keep = []
+    for f in bm.faces:
+        c = f.calc_center_median()
+        if c.x < -1e-5:
+            continue
+        acc = {}
+        for v in f.verts:
+            for gi, w in v[dl].items():
+                acc[names[gi]] = acc.get(names[gi], 0.0) + w
+        top_b = max(acc, key=acc.get) if acc else ""
+        if top_b in ("calf_l", "foot_l", "ball_l") and c.z < top + 0.05:
+            keep.append(f)
+    ks = set(keep)
+    bmesh.ops.delete(bm, geom=[f for f in bm.faces if f not in ks], context="FACES")
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=6e-4)
+
+    def cut(co_, no_, drop):
+        geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+        bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-5, plane_co=co_, plane_no=no_)
+        gone = [f for f in bm.faces if (f.calc_center_median() - co_).dot(no_) > 0 and drop(f.calc_center_median())]
+        bmesh.ops.delete(bm, geom=gone, context="FACES")
+    cut(Vector((0, 0, top)), Vector((0, 0, 1)), lambda c: True)                       # the level top
+    bm.verts.ensure_lookup_table()
+    bm.faces.ensure_lookup_table()
+    bm.normal_update()
+    uvl_ = bm.loops.layers.uv.active
+    UVB = {}
+    for f_ in bm.faces:
+        for lp in f_.loops:
+            UVB.setdefault(lp.vert.index, (lp[uvl_].uv[0], 1.0 - lp[uvl_].uv[1]))
+    GAP = 0.006
+    dl0 = bm.verts.layers.deform.active
+    for v in bm.verts:
+        n = v.normal.copy()
+        if abs(v.co.x) < 1e-4:
+            n.x = 0.0
+            n.normalize()
+        # (its sleeves 3 mm looser: the idle's arms don't hang quite as they're built, and a sleeve fitted at 5 mm
+        # dipped into the back of the upper arm)
+        aw = sum(w for gi, w in v[dl0].items() if names[gi] in ("upperarm_l", "lowerarm_l"))
+        v.co = v.co + n * GAP
+    bm.verts.ensure_lookup_table()
+    P = [v.co.copy() for v in bm.verts]
+    UV = [UVB.get(v.index, (0.0, 0.0)) for v in bm.verts]
+    F = [[v.index for v in f.verts] for f in bm.faces]
+    armw = {v.index: sum(w for gi, w in v[dl].items() if names[gi] in ("upperarm_l", "lowerarm_l", "hand_l")) for v in bm.verts}
+    from mathutils.kdtree import KDTree
+    ARM_ALL = ("upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r")
+    tv = [i for i in range(len(posed)) if sum(x for b, x in bw[i].items() if b in ARM_ALL) < 0.5]
+    torso_kd = KDTree(len(tv))
+    for k_, i in enumerate(tv):
+        torso_kd.insert(posed[i], k_)
+    torso_kd.balance()
+    for i in range(len(P)):                                           # held off the body (a backstop)
+        loc, no, _, d = bvh_body.find_nearest(P[i])
+        if loc is not None:
+            h = (P[i] - loc).dot(no)
+            g_ = 0.0025
+            # a sleeve, away from the side, a little further (the idle's arms don't hang quite as built), but not in
+            # the armpit's crease, where that pushed it into the side
+            if h < g_:
+                P[i] = P[i] + no * (g_ - h)
+        if abs(bm.verts[i].co.x) < 1e-4:
+            P[i].x = 0.0
+    # and part by part, as the fit test measures it: a sleeve point against the arm's own skin (by the nearest arm
+    # point's normal), so a point by the armpit that clears the side doesn't sit inside the arm
+    pn = [Vector((0, 0, 0)) for _ in posed]
+    for poly in me.polygons:
+        vs_ = list(poly.vertices)
+        a_, b_, c_ = posed[vs_[0]], posed[vs_[1]], posed[vs_[2]]
+        fn = (b_ - a_).cross(c_ - a_)
+        for vi in vs_:
+            pn[vi] += fn
+    av = [i for i in range(len(posed)) if sum(x for b, x in bw[i].items() if b in ARM_ALL) >= 0.5]
+    arm_kd = KDTree(len(av))
+    for k_, i in enumerate(av):
+        arm_kd.insert(posed[i], k_)
+    arm_kd.balance()
+    for i in range(len(P)):
+        on_arm = armw.get(i, 0.0) > 0.5                              # (here every point: the hems at the ankle too)
+        _, k_, d_ = (arm_kd if on_arm else torso_kd).find(P[i])
+        if d_ > 0.02:
+            continue
+        j = (av if on_arm else tv)[k_]
+        nj = pn[j].normalized()
+        h = (P[i] - posed[j]).dot(nj)
+        g2 = GAP
+        if h < g2:
+            P[i] = P[i] + nj * (g2 - h)
+
+    def surf_w(p):
+        loc, no, fi, d = bvh_body.find_nearest(p)
+        poly = me.polygons[fi] if fi is not None and fi < len(me.polygons) else None
+        if poly is None:
+            return {"spine_01": 1.0}
+        vs = list(poly.vertices)
+        ds = [max((posed[vi] - loc).length, 1e-5) for vi in vs]
+        fs = [1 / d_ for d_ in ds]
+        s_ = sum(fs)
+        return blend([bw[vi] for vi in vs], [f_ / s_ for f_ in fs])
+    WW = [surf_w(p) for p in P]
+
+    def mir_bone(b):
+        return b[:-2] + "_r" if b.endswith("_l") else (b[:-2] + "_l" if b.endswith("_r") else b)
+    N = len(P)
+    mi = {}
+    for i in range(N):
+        if abs(P[i].x) < 2e-4:
+            mi[i] = i
+        else:
+            mi[i] = len(P)
+            P.append(Vector((-P[i].x, P[i].y, P[i].z)))
+            UV.append(UV[i])
+            WW.append({mir_bone(b): x for b, x in WW[i].items()})
+    F += [[mi[i] for i in reversed(f)] for f in F[:]]
+    tris = [[f[0], f[k], f[k + 1]] for f in F for k in range(1, len(f) - 1) if len({f[0], f[k], f[k + 1]}) == 3]
+    nrms = [Vector((0, 0, 0)) for _ in P]
+    for t_ in tris:
+        nn = (P[t_[1]] - P[t_[0]]).cross(P[t_[2]] - P[t_[0]])
+        for k in t_:
+            nrms[k] += nn
+    for i in range(len(P)):
+        M = Matrix(((0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0)))
+        for b, x in top4(WW[i]):
+            if x > 0:
+                M = M + SK.get(b, Matrix.Identity(4)) * x
+        Mi = M.inverted_safe()
+        P[i] = Mi @ P[i]
+        nrms[i] = Mi.to_3x3() @ nrms[i]
+    ARMB = ("upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r")
+    data = {
+        "name": "boots", "body": key, "map": "garment_boots", "slot": "base", "gap": GAP, "plain": 1.0,
+        "hides": "boots",
+        "vertex": [[p.x, p.z, -p.y] for p in P],
+        "normal": [[n_.normalized().x, n_.normalized().z, -n_.normalized().y] for n_ in nrms],
+        "shade": [1.0] * len(P), "crease": [1.0] * len(P), "inside": [0.95] * len(P),
+        "uv": [list(u) for u in UV],
+        "arm": [1 if sum(x for b, x in WW[i].items() if b in ARMB) > 0.5 else 0 for i in range(len(P))],
+        "bones": [[b for b, _ in top4(w)] for w in WW],
+        "weights": [[x for _, x in top4(w)] for w in WW],
+        "index": [i for t_ in tris for i in (t_[0], t_[2], t_[1])],
+        "tips": [],
+    }
+    with open(os.path.join(OUT, "garment_boots_%s.json" % key), "w") as fh:
+        json.dump(data, fh)
+    print("boots", key, "points", len(P), "triangles", len(tris))
+
+
 def hair_layer(key, style):
     """A hairstyle as its own layer (owner, 28 Dec 2026: hair redone the way the garments are): the approved shape,
     unchanged, but moving with the body by the skin's own weights (each point takes those of the body surface
@@ -1330,6 +1846,10 @@ def main():
             coat(key)
         if os.environ.get("GARMENTS", "coat,henley").find("henley") >= 0:
             henley(key)
+        if os.environ.get("GARMENTS", "coat,henley").find("sweater") >= 0:
+            sweater(key)
+        if os.environ.get("GARMENTS", "coat,henley").find("boots") >= 0:
+            boots(key)
         if os.environ.get("GARMENTS", "coat,henley").find("trousers") >= 0:
             trousers(key)
         for st in os.environ.get("HAIR", "bun").split(","):
