@@ -1429,6 +1429,47 @@ def sweater(key):
     def c_in(v_):
         return c_out(v_) * (c_depth[v_] / 0.0042)
     cuff_curl = curl(cloop, lambda v_: arm_dir, c_in, [(0.002, 0.0012), (0.0015, 0.0035), (-0.01, 0.0042)]) if cloop else []
+    # the hem: its edge back on its level after the holding off moved its points by different amounts (it stepped,
+    # and the band looked uneven, owner 29 Dec 2026), then rounded as the cuffs are
+    hedges = {}
+    for f_ in F:
+        for k_ in range(len(f_)):
+            e = tuple(sorted((f_[k_], f_[(k_ + 1) % len(f_)])))
+            hedges[e] = hedges.get(e, 0) + 1
+
+    def at_hem(v_):
+        return v_ < len(bm.verts) and abs(P[v_].z - hem) < 0.006 and armw.get(v_, 0.0) <= 0.3
+    hb = [e for e, c_ in hedges.items() if c_ == 1 and at_hem(e[0]) and at_hem(e[1])
+          and not (abs(P[e[0]].x) < 2e-4 and abs(P[e[1]].x) < 2e-4)]
+    hn_ = {}
+    for e in hb:
+        hn_.setdefault(e[0], []).append(e[1])
+        hn_.setdefault(e[1], []).append(e[0])
+    hloop = []
+    if hn_:
+        ends_h = [v_ for v_, ns in hn_.items() if len(ns) == 1]
+        cur = min(ends_h, key=lambda v_: P[v_].y) if ends_h else next(iter(hn_))
+        prev = None
+        while cur is not None and cur not in hloop:
+            hloop.append(cur)
+            nx = [w_ for w_ in hn_[cur] if w_ != prev and w_ not in hloop]
+            prev, cur = cur, (nx[0] if nx else None)
+    for v_ in hloop:
+        P[v_].z = hem
+    # (and the points just above it eased onto a smooth line too, a band's depth up)
+    for i in range(len(bm.verts)):
+        if i not in hloop and armw.get(i, 0.0) <= 0.3 and hem < P[i].z < hem + 0.012:
+            P[i].z = max(P[i].z, hem + 0.004)
+
+    def h_out(v_):
+        o = Vector((P[v_].x - axis.x, P[v_].y - axis.y, 0.0))
+        o = o.normalized() if o.length > 1e-6 else Vector((0, -1, 0))
+        if abs(P[v_].x) < 2e-4:
+            o.x = 0.0
+            o.normalize()
+        return o
+    hem_curl = curl(hloop, lambda v_: Vector((0, 0, -1)), h_out, [(0.002, 0.001), (0.0015, 0.0025), (-0.008, 0.0028)]) if hloop else []
+    print("sweater", key, "hem", len(hloop), "points")
     print("sweater", key, "curls: fold", len(foot), "cuff", len(cloop))
 
     # ribbed: the turtleneck, its fold and the cuffs (owner, 28 Dec 2026): each point's place round the neck or the
@@ -1522,7 +1563,7 @@ def sweater(key):
         Mi = M.inverted_safe()
         P[i] = Mi @ P[i]
         nrms[i] = Mi.to_3x3() @ nrms[i]
-    # (and the cuffs' curls, both arms, held 6 mm off the arm at rest too, by its own points' normals as the fit test
+    # (and the cuffs' and hem's curls, both sides, held 6 mm off the body at rest too, by its own points' normals as the fit test
     # measures: the right arm's, carried back from its mirrored pose, came to sit closer)
     from mathutils.kdtree import KDTree as _KD2
     m3 = body.matrix_world.to_3x3()
@@ -1533,13 +1574,12 @@ def sweater(key):
         kd_r.insert(p_, k_)
     kd_r.balance()
     curls = set(copy_of) | {mi[i] for i in copy_of}
-    for i in curls:
-        if armw.get(i if i < N else next((j for j, m_ in mi.items() if m_ == i), i), 0.0) <= 0.3:
-            continue
+    curls |= {i for i in range(len(P)) if P[i].z < hem + 0.05 and armw.get(i if i < N else 0, 0.0) <= 0.3}
+    for i in curls:                                                   # (the hem's too, and the band above it)
         _, j_, d_ = kd_r.find(P[i])
         h = (P[i] - rest_p[j_]).dot(rest_n[j_])
-        if h < 0.006:
-            P[i] = P[i] + rest_n[j_] * (0.006 - h)
+        if h < 0.0088:                                                # (the idle sways the hips a little more)
+            P[i] = P[i] + rest_n[j_] * (0.0088 - h)
     # (a face across a seam of the body's texture spans the whole texture between its corners, and would draw
     # through the collar's shadow there in thin dark lines: its corners don't take the shadow)
     for t_ in tris:
@@ -2008,6 +2048,9 @@ def boots(key, town="goodroad"):
     print("boots", key, "points", len(P), "triangles", len(tris))
 
 
+HAIR_OVER = float(os.environ.get("HAIR_OVER", "0.004"))
+
+
 def hair_layer(key, style, under=None):
     """A hairstyle as its own layer (owner, 28 Dec 2026: hair redone the way the garments are): the approved shape,
     unchanged, but moving with the body by the skin's own weights (each point takes those of the body surface
@@ -2021,7 +2064,9 @@ def hair_layer(key, style, under=None):
     posed = [pose_point(p, bw[i], SK) for i, p in enumerate(co_rest)]
     bvh_rest = BVHTree.FromPolygons(co_rest, [tuple(p.vertices) for p in me.polygons])
     bvh_body = BVHTree.FromPolygons(posed, [tuple(p.vertices) for p in me.polygons])
-    objs = [o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith("hair_%s_" % style)]
+    # (its own pieces only: "hair_straight_" also begins "hair_straight_framed_hair", "hair_curly_" the short curls')
+    objs = [o for o in bpy.data.objects if o.type == "MESH" and o.name.startswith("hair_%s_" % style)
+            and o.name[len("hair_%s_" % style):].split(".")[0] in ("hair", "braid", "bun", "tail", "knot", "tie")]
     P, NR, F = [], [], []
     for o in objs:
         o.data.calc_loop_triangles()
@@ -2064,19 +2109,43 @@ def hair_layer(key, style, under=None):
             GP.append(pose_point(Vector((gv[0], -gv[2], gv[1])), w_, SK))
         gidx = gd["index"]
         gt = BVHTree.FromPolygons(GP, [(gidx[k], gidx[k + 2], gidx[k + 1]) for k in range(0, len(gidx), 3)])
+        # (the whole lock moved out together, not its inside alone: pushing only the points inside the garment
+        # folded the hair's surface through itself, and the collar showed through the curls, owner 29 Dec 2026)
+        from mathutils.kdtree import KDTree as _KDh
         held = 0
-        for _ in range(2):
+        for _ in range(6):
+            need = {}
             for i in range(len(Q)):
                 loc, no, _, d = gt.find_nearest(Q[i])
-                if loc is None or d > 0.03:
+                if loc is None or d > 0.04:
                     continue
                 bl, _, _, _ = bvh_body.find_nearest(loc)
                 if bl is not None and no.dot(loc - bl) < 0:
                     no = -no                                          # (its outside: away from the body)
                 h = (Q[i] - loc).dot(no)
-                if h < 0.003:
-                    Q[i] = Q[i] + no * (0.003 - h)
-                    held += 1
+                if h < HAIR_OVER:
+                    need[i] = (HAIR_OVER - h, no)
+            if not need:
+                break
+            kdn = _KDh(len(need))
+            keys = list(need)
+            for k_, i in enumerate(keys):
+                kdn.insert(Q[i], k_)
+            kdn.balance()
+            R_ = 0.035
+            moves = {}
+            for i in range(len(Q)):
+                best_m, dirs = 0.0, Vector((0, 0, 0))
+                for (co_, k_, dist) in kdn.find_range(Q[i], R_):
+                    m_, n_ = need[keys[k_]]
+                    w_ = (1.0 - dist / R_) ** 2
+                    best_m = max(best_m, m_ * w_)
+                    dirs += n_ * (m_ * w_)
+                if best_m > 1e-5 and dirs.length > 1e-9:
+                    moves[i] = dirs.normalized() * best_m
+            for i, mv in moves.items():
+                Q[i] = Q[i] + mv
+            held += len(need)
         print("hair", style, key, "over the", under, "held", held)
     for i in range(len(Q)):                                           # back to the rest pose
         M = Matrix(((0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0)))
