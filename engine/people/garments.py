@@ -1420,7 +1420,15 @@ def sweater(key):
         r = P[v_] - cuff_pt
         r = r - arm_dir * r.dot(arm_dir)
         return r.normalized() if r.length > 1e-6 else Vector((0, 0, -1))
-    cuff_curl = curl(cloop, lambda v_: arm_dir, c_out, [(0.002, 0.0015), (0.0015, 0.0045), (-0.012, 0.006)]) if cloop else []
+    # (the cuff's curl turning in to 7.5 mm off the wrist, however loose the cuff: seen into a sleeve, a gap between
+    # its curl and the wrist let the background through; the curl rows as fractions of that depth)
+    c_depth = {}
+    for v_ in cloop:
+        loc, _, _, _ = bvh_body.find_nearest(P[v_])
+        c_depth[v_] = max(0.004, ((P[v_] - loc).length if loc is not None else 0.01) - 0.0075)
+    def c_in(v_):
+        return c_out(v_) * (c_depth[v_] / 0.0042)
+    cuff_curl = curl(cloop, lambda v_: arm_dir, c_in, [(0.002, 0.0012), (0.0015, 0.0035), (-0.01, 0.0042)]) if cloop else []
     print("sweater", key, "curls: fold", len(foot), "cuff", len(cloop))
 
     # ribbed: the turtleneck, its fold and the cuffs (owner, 28 Dec 2026): each point's place round the neck or the
@@ -1514,6 +1522,24 @@ def sweater(key):
         Mi = M.inverted_safe()
         P[i] = Mi @ P[i]
         nrms[i] = Mi.to_3x3() @ nrms[i]
+    # (and the cuffs' curls, both arms, held 6 mm off the arm at rest too, by its own points' normals as the fit test
+    # measures: the right arm's, carried back from its mirrored pose, came to sit closer)
+    from mathutils.kdtree import KDTree as _KD2
+    m3 = body.matrix_world.to_3x3()
+    rest_n = [(m3 @ v.normal).normalized() for v in me.vertices]
+    rest_p = [Vector(body.matrix_world @ v.co) for v in me.vertices]
+    kd_r = _KD2(len(rest_p))
+    for k_, p_ in enumerate(rest_p):
+        kd_r.insert(p_, k_)
+    kd_r.balance()
+    curls = set(copy_of) | {mi[i] for i in copy_of}
+    for i in curls:
+        if armw.get(i if i < N else next((j for j, m_ in mi.items() if m_ == i), i), 0.0) <= 0.3:
+            continue
+        _, j_, d_ = kd_r.find(P[i])
+        h = (P[i] - rest_p[j_]).dot(rest_n[j_])
+        if h < 0.006:
+            P[i] = P[i] + rest_n[j_] * (0.006 - h)
     # (a face across a seam of the body's texture spans the whole texture between its corners, and would draw
     # through the collar's shadow there in thin dark lines: its corners don't take the shadow)
     for t_ in tris:
@@ -1525,6 +1551,8 @@ def sweater(key):
     ARMB = ("upperarm_l", "lowerarm_l", "hand_l", "upperarm_r", "lowerarm_r", "hand_r")
     data = {
         "name": "sweater", "body": key, "map": "garment_sweater", "slot": "base", "gap": GAP,
+        "hide_erode": 22.0,                     # (the body drawn on further in under its eased cuffs: seen into the
+                                                # sleeve, the hidden arm let the background through)
         "vertex": [[p.x, p.z, -p.y] for p in P],
         "normal": [[n_.normalized().x, n_.normalized().z, -n_.normalized().y] for n_ in nrms],
         "shade": [1.0] * len(P), "crease": [1.0] * len(P), "inside": [0.95] * len(P),
@@ -1980,7 +2008,7 @@ def boots(key, town="goodroad"):
     print("boots", key, "points", len(P), "triangles", len(tris))
 
 
-def hair_layer(key, style):
+def hair_layer(key, style, under=None):
     """A hairstyle as its own layer (owner, 28 Dec 2026: hair redone the way the garments are): the approved shape,
     unchanged, but moving with the body by the skin's own weights (each point takes those of the body surface
     nearest it: the scalp's the head's, the nape's the neck's), held 2 mm off the scalp on the body as it stands in
@@ -2026,6 +2054,30 @@ def hair_layer(key, style):
             if h < g_:
                 Q[i] = Q[i] + no * (g_ - h)
                 moved += 1
+    # laid over a garment it lies on (under="sweater": Good Road's, its turtleneck and fold standing well off the
+    # body): every point within 3 cm of it held 3 mm outside it, on the garment as it stands in the idle
+    if under:
+        gd = json.load(open(os.path.join(OUT, "garment_%s_%s.json" % (under, key))))
+        GP = []
+        for gi_, gv in enumerate(gd["vertex"]):
+            w_ = {b: x for b, x in zip(gd["bones"][gi_], gd["weights"][gi_]) if x > 0}
+            GP.append(pose_point(Vector((gv[0], -gv[2], gv[1])), w_, SK))
+        gidx = gd["index"]
+        gt = BVHTree.FromPolygons(GP, [(gidx[k], gidx[k + 2], gidx[k + 1]) for k in range(0, len(gidx), 3)])
+        held = 0
+        for _ in range(2):
+            for i in range(len(Q)):
+                loc, no, _, d = gt.find_nearest(Q[i])
+                if loc is None or d > 0.03:
+                    continue
+                bl, _, _, _ = bvh_body.find_nearest(loc)
+                if bl is not None and no.dot(loc - bl) < 0:
+                    no = -no                                          # (its outside: away from the body)
+                h = (Q[i] - loc).dot(no)
+                if h < 0.003:
+                    Q[i] = Q[i] + no * (0.003 - h)
+                    held += 1
+        print("hair", style, key, "over the", under, "held", held)
     for i in range(len(Q)):                                           # back to the rest pose
         M = Matrix(((0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0)))
         for b, x in top4(WW[i]):
@@ -2046,7 +2098,9 @@ def hair_layer(key, style):
         "index": [i for t_ in F for i in (t_[0], t_[2], t_[1])],
         "tips": [],
     }
-    with open(os.path.join(OUT, "garment_hair_%s_%s.json" % (style, key)), "w") as fh:
+    nm_ = "hair_%s_%s" % (style, under) if under else "hair_" + style
+    data["name"] = nm_
+    with open(os.path.join(OUT, "garment_%s_%s.json" % (nm_, key)), "w") as fh:
         json.dump(data, fh)
     print("hair", style, key, "points", len(P), "triangles", len(F), "held off the scalp", moved)
 
@@ -2069,6 +2123,8 @@ def main():
         for st in os.environ.get("HAIR", "bun").split(","):
             if st:
                 hair_layer(key, st)
+                if os.environ.get("HAIR_UNDER"):                      # (and laid over a garment, as the sweater)
+                    hair_layer(key, st, os.environ["HAIR_UNDER"])
 
 
 if __name__ == "__main__":
