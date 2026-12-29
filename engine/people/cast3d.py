@@ -1282,18 +1282,29 @@ def hair(f, body, L, arm):
             Xc = (cand[:, 0] - cc[0]) / rr[0]
             hl = (cc[2] + rr[2] * (0.25 + 0.04 * Xc ** 2))                  # the front hairline (cap's)
             front_ok = ~((Yc < -0.3) & (cand[:, 2] < hl - 0.004))
-            cand = cand[zin & front_ok]
+            # none on the ear or its lobe; behind the ear, down to the hairline there, curls too (owner, 29 Dec 2026)
+            on_ear = (np.abs(Xc) > 0.6) & (Yc > ear_d["front"] - 0.06) & (Yc < ear_d["back"] + 0.04) & (Zc < ear_d["top"] + 0.02)
+            behind = (np.abs(Xc) > 0.45) & (Yc > ear_d["back"] + 0.04) & (Yc < ear_d["back"] + 0.5) & \
+                     (Zc > ear_d["bottom"] - 0.12) & (Zc < ear_d["top"] + 0.15)
+            cand = cand[(zin | behind) & front_ok & ~on_ear]
             rng2 = np.random.default_rng(11)
             order = rng2.permutation(len(cand))
             taken = []
             for i in order:
                 q_ = cand[i]
-                if all(np.sum((q_ - t_) ** 2) > 0.016 ** 2 for t_ in taken[-400:]):
+                if all(np.sum((q_ - t_) ** 2) > 0.018 ** 2 for t_ in taken[-400:]):
                     taken.append(q_)
-            for q_ in taken:
-                nrm_ = q_ - cc
-                nrm_ = nrm_ / max(np.linalg.norm(nrm_), 1e-6)
-                skin_q.append(q_ + nrm_ * 0.007)
+            # each curl sits on the cap's own surface (owner, 29 Dec 2026: they merged, and the back was smooth
+            # where the cap bridges the nape and stands well off the scalp), standing half out of it
+            T_ = np.array(taken)
+            N_ = T_ - cc
+            N_ = N_ / np.maximum(np.linalg.norm(N_, axis=1, keepdims=True), 1e-6)
+            out_ = np.zeros(len(T_))
+            for st_ in np.arange(0.0, 0.05, 0.001):
+                inside = cap(T_ + N_ * st_[None] if np.ndim(st_) else T_ + N_ * st_, 0.004) < 0
+                out_ = np.where(inside, st_, out_)
+            for q_, n_, o_ in zip(T_, N_, out_):
+                skin_q.append(q_ + n_ * (o_ + 0.003))
         hang = []
         if big:
             # the underside: no flat shelf round the back (owner, 26 Dec 2026: "a hard flat plane on the underside")
@@ -1316,8 +1327,8 @@ def hair(f, body, L, arm):
                 q = cc + np.array([u[0] * (rr[0] + 0.014), u[1] * (rr[1] + 0.014), u[2] * (rr[2] + 0.014)])
                 q = q + np.array([0, 0, -0.06 if big and u[2] < 0 else 0.0])
                 d = S.smin(d, S.sphere(p, q, 0.027 if big else 0.018), 0.004)
-            for q in skin_q:
-                d = S.smin(d, S.sphere(p, q, 0.0125), 0.003)
+            for q in skin_q:                      # (each curl its own round bump, barely blended into the next)
+                d = S.smin(d, S.sphere(p, q, 0.0115), 0.0012)
             if big:
                 d = S.smin(d, lock(p, nape, 0.05, 0.036), 0.035)
                 # (and one round mass across the nape joining them to the curls above, no gap between)
@@ -1326,7 +1337,12 @@ def hair(f, body, L, arm):
                 d = S.smin(d, lock(p, [top_, q], 0.026, 0.028), 0.016)
                 d = S.smin(d, S.sphere(p, q, 0.03), 0.016)
             if not big:                           # (short curls round past the zone's edge: no clean cut)
-                return S.smax(d, zone(p) - 0.012, 0.006)
+                Yp = (p[..., 1] - cc[1]) / rr[1]
+                Zp = (p[..., 2] - cc[2]) / rr[2]
+                Xp = (p[..., 0] - cc[0]) / rr[0]
+                bh = (np.abs(Xp) > 0.45) & (Yp > ear_d["back"] + 0.02) & (Yp < ear_d["back"] + 0.55) & \
+                     (Zp > ear_d["bottom"] - 0.18) & (Zp < ear_d["top"] + 0.2)
+                return S.smax(d, np.where(bh, -1.0, zone(p) - 0.012), 0.006)
             return S.smax(d, zone(p) - 0.12 * (p[..., 1] > cc[1] + rr[1] * 0.3), 0.008)
         ext = np.array([0.09, 0.12, 0.26 if big else 0.07])
         parts.append(sdf_object("hair", fn, cc - rr - ext, cc + rr + 0.07, 0.0035, col, rough=0.6))
@@ -1471,7 +1487,7 @@ def hair(f, body, L, arm):
             # out from the sphere's middle, a little differently placed and sized
             cs = cc + np.array([0.0, 0.006, 0.02])
             Rs = float(rr.max()) + 0.05
-            n_ = 220
+            n_ = 185                              # (a little sparser for the broader bases, owner 29 Dec 2026)
             for k in range(n_):
                 zz = 1.0 - 2.0 * (k + 0.5) / n_
                 az = k * 2.399963 + rng.uniform(-0.12, 0.12)
@@ -1482,7 +1498,8 @@ def hair(f, body, L, arm):
                 # where the hair grows (the zone), and the sideburn in front of the ear on down to the jaw
                 inz = float(zone(base[None])[0]) < 0.004
                 burn = (abs(X_) > 0.7 and ear_d["front"] - 0.3 < Y_ < ear_d["front"] + 0.05 and -0.85 < Z_ < ear_d["top"] + 0.1)
-                if not (inz or burn) or (Y_ < -0.55 and Z_ < 0.45):
+                # (the front down to the hairline too: owner, 29 Dec 2026, a flat patch showed on the forehead)
+                if not (inz or burn) or (Y_ < -0.55 and Z_ < 0.3):
                     continue
                 tip = cs + dvec * (Rs + rng.uniform(-0.004, 0.004))
                 tufts.append([base, tip])
@@ -1492,9 +1509,9 @@ def hair(f, body, L, arm):
             d = cap(p, 0.006)
             if style == "spiked":                 # (their roots joined, so no scalp shows between them at the sideburns)
                 for t in tufts:
-                    d = S.smin(d, S.sphere(p, t[0], 0.016), 0.008)
-            for t in tufts:
-                d = S.smin(d, lock(p, t, 0.017 if style == "spiked" else 0.03, 0.003 if style == "spiked" else 0.01),
+                    d = S.smin(d, S.sphere(p, t[0], 0.019), 0.008)
+            for t in tufts:                       # (spikes a little broader, their tips a little rounder)
+                d = S.smin(d, lock(p, t, 0.021 if style == "spiked" else 0.03, 0.0055 if style == "spiked" else 0.01),
                            0.006 if style == "spiked" else 0.01)
             if style != "spiked":                 # (spikes stand out past the zone's edge, as hair does)
                 d = S.smax(d, zone(p), 0.008)
