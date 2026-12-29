@@ -1576,7 +1576,7 @@ def sweater(key):
         pts = l1[ins, None] * p3[0] + l2[ins, None] * p3[1] + l3[ins, None] * p3[2]
         d, _ = ftree.query(pts)
         x = np.clip((d - 0.006) / 0.02, 0, 1)                          # (the fold's foot stands 7 mm off)
-        v = 1.0 - 0.6 * (1.0 - x) ** 1.3
+        v = 1.0 - 0.3 * (1.0 - x) ** 1.3                                 # (half as dark, owner 28 Dec 2026)
         yy, xx = gy[ins], gx[ins]
         ok = (yy >= 0) & (yy < RES) & (xx >= 0) & (xx < RES)
         cur = sh[yy[ok], xx[ok]]
