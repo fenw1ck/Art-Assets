@@ -95,6 +95,8 @@ class Body:
         mid = co[(np.abs(co[:, 0]) < 0.004) & (co[:, 2] > 0.4) & (co[:, 2] < self.pelvis.z + 0.05)]
         self.crotch_z = float(mid[:, 2].min()) if len(mid) else self.pelvis.z - 0.08
         self._layers = {}
+        # (the head's bone as the skeleton names it: "Head"; a hood weighted to "head" was bound to the root)
+        self.head_bone = "Head" if any("Head" in w for w in self.bw) else "head"
 
     def layer(self, name):
         """A garment already built for this body (sewn here or in garments.py), as it stands in the idle: its
@@ -429,6 +431,7 @@ def top(key, spec, B=None):
     gap = spec.get("gap", 0.005)
     hem = max(B.pelvis.z + spec.get("hem", -0.06), B.crotch_z + 0.045)   # (never below the crotch: no onesies)
     under = spec.get("under", [])
+    fo = spec.get("front_only")
     sleeve = spec.get("sleeve", "long")
     neck = spec.get("neck", "crew")
     loose = spec.get("loose", 0.0)
@@ -517,7 +520,11 @@ def top(key, spec, B=None):
         for co_, no_ in [((fx, 0, 0), (1, 0, 0)), ((0, B.axis.y - 0.01, 0), (0, 1, 0))]:
             geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
             bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-5, plane_co=Vector(co_), plane_no=Vector(no_))
-        gone = [f_ for f_ in bm.faces if f_.calc_center_median().x > fx or f_.calc_center_median().y > B.axis.y - 0.01]
+        zt = B.neck.z - 0.055                          # (and below the coat's collar, which it peeped over)
+        geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
+        bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-5, plane_co=Vector((0, 0, zt)), plane_no=Vector((0, 0, 1)))
+        gone = [f_ for f_ in bm.faces if f_.calc_center_median().x > fx or f_.calc_center_median().y > B.axis.y - 0.01
+                or f_.calc_center_median().z > zt]
         bmesh.ops.delete(bm, geom=gone, context="FACES")
     if spec.get("region") == "overalls":
         pass
@@ -633,9 +640,22 @@ def top(key, spec, B=None):
     F = [[v.index for v in f.verts] for f in bm.faces]
     armw = {v.index: sum(w for gi, w in v[dl].items() if names[gi] in ("upperarm_l", "lowerarm_l", "hand_l")) for v in bm.verts}
     for i in range(len(P)):
-        P[i] = B.clear(P[i], max(0.004, gap * 0.8), armw.get(i, 0.0) > 0.5)
+        # (a backstop 2 mm past the gap kept, for the places the idle moves the body against it: the seat, the
+        # shoulder blades)
+        P[i] = B.clear(P[i], max(0.004, gap * 0.8) + 0.002, armw.get(i, 0.0) > 0.5)
+        if fo and abs(P[i].x) > fo - 0.025:              # (a waistcoat's hidden side edge tucked in towards the body)
+            bl_, bn_, _, _ = B.bvh.find_nearest(P[i])
+            if bl_ is not None:
+                t_ = min(1.0, (abs(P[i].x) - (fo - 0.025)) / 0.025)
+                hh = (P[i] - bl_).dot(bn_)
+                want = hh - 0.005 * t_
+                P[i] = P[i] - bn_ * (hh - max(want, 0.0055))
         if under:                                        # (over the garments beneath, by its own layer's gap)
-            P[i] = B.clear_over(P[i], spec.get("over_gap", 0.004), under, arm=1 if armw.get(i, 0.0) > 0.5 else 0)
+            ai = 1 if armw.get(i, 0.0) > 0.5 else 0
+            P[i] = B.clear_over(P[i], spec.get("over_gap", 0.004), under, arm=ai)
+            # (and where the sleeve meets the body, over the other part too where it's right beneath: in the fold
+            # at the front of the armpit the coat had sat inside the shirt's sleeve top)
+            P[i] = B.clear_over(P[i], spec.get("over_gap", 0.004), under, arm=1 - ai, reach=0.012)
         if abs(bm.verts[i].co.x) < 1e-4:
             P[i].x = 0.0
     own_w = {}
@@ -662,13 +682,28 @@ def top(key, spec, B=None):
             no = -no
         return no
 
+    fo = spec.get("front_only")
+
     def depth_of(v):
-        if v in hood_pts:                       # (a hood's opening rolled about 9 mm across: owner, 30 Dec 2026)
-            return 0.009
+        if fo and (abs(P[v].x - fo) < 0.004 or P[v].y > B.axis.y - 0.014 or P[v].z > B.neck.z - 0.059):
+            return 0.0004                       # (its cut edges hidden under the coat: barely rolled, so not seen)
+        if v in hood_pts:                       # (a hood's opening rolled about 9 mm across: owner, 30 Dec 2026),
+            return -0.009                       # (rolled outwards, as a turned-back edge: inwards it met the jaw)
         bl, _, _, d = B.bvh.find_nearest(P[v])
         h = (P[v] - bl).length if bl is not None else 0.01
-        return max(0.0015, min(0.0035, h - max(0.0045, gap * 0.5 + 0.0025)))   # (never under the half gap kept)
-    loops = boundary_loops(P, F, skip=lambda e: abs(P[e[0]].x) < 2e-4 and abs(P[e[1]].x) < 2e-4)
+        dep = max(0.0015, min(0.0035, h - max(0.0045, gap * 0.5 + 0.0025)))   # (never under the half gap kept)
+        for nm in under:                        # (nor into the garment beneath: owner, 30 Dec 2026, a coat's
+            L = B.layer(nm)                     # rolled front edge let the waistcoat show through)
+            if L is None:
+                continue
+            lo, _, _, dd = L["bvh"].find_nearest(P[v])
+            if lo is not None and dd < 0.03:
+                dep = min(dep, max(0.0004, dd - 0.002))
+        return dep
+    def cut_edge(v):                            # (a waistcoat's edges hidden under the coat: not rolled at all)
+        return fo and (abs(P[v].x - fo) < 0.004 or P[v].y > B.axis.y - 0.014 or P[v].z > B.neck.z - 0.059)
+    loops = boundary_loops(P, F, skip=lambda e: (abs(P[e[0]].x) < 2e-4 and abs(P[e[1]].x) < 2e-4)
+                           or (cut_edge(e[0]) and cut_edge(e[1])))
     copy_of = curl_edges(P, F, UV, loops, nrm_of, depth_of)
     edge_pts = {v for lp in loops for v in lp}
     WW = []
@@ -753,11 +788,14 @@ def add_hood(B, P, F, UV, state, top_gap, own_w):
 
     def opening(v):                                                 # the face's opening, as an angle from the front
         if v < v_e:                                                 # (wide of the cheeks: it touched them)
-            return 1.65 * _smooth(v / v_e) ** 0.8
-        return 1.65 - 0.55 * ((v - v_e) / (1 - v_e)) ** 2
+            return 1.8 * _smooth(v / v_e) ** 0.8
+        return 1.8 - 0.65 * ((v - v_e) / (1 - v_e)) ** 2
 
     def ell(th, ph):
-        return Vector((rx * math.cos(ph) * math.sin(th), hcy - ry * math.cos(ph) * math.cos(th), hc.z + 0.005 + rz * math.sin(ph)))
+        # (roomier behind, low down, where the head tips back against it: owner's check, 30 Dec 2026)
+        back = 0.022 * max(0.0, math.sin(th - math.pi / 2)) * max(0.0, math.cos(ph)) ** 2 * (1.0 - max(0.0, math.sin(ph)))
+        return Vector((rx * math.cos(ph) * math.sin(th), hcy - ry * math.cos(ph) * math.cos(th) + back,
+                       hc.z + 0.005 + rz * math.sin(ph)))
     ths = [max(0.0, min(math.pi, math.atan2(P[v].x, -(P[v].y - ax_y)))) for v in neck_l]
     rows = [list(neck_l)]
     new, vv = set(), {}
@@ -798,6 +836,11 @@ def add_hood(B, P, F, UV, state, top_gap, own_w):
             F.append([r0[j], r0[j + 1], r1[j + 1], r1[j]])
     W = {}
     front_pts = {r_[j] for r_ in rows[1:] for j in range(len(neck_l)) if ths[j] < 1.2}
+    head_co = [tuple(B.posed[k]) for k in range(len(B.posed)) if B.bw[k].get("head", B.bw[k].get("Head", 0.0)) > 0.5]
+    head_kd = KDTree(len(head_co))
+    for k, p_ in enumerate(head_co):
+        head_kd.insert(p_, k)
+    head_kd.balance()
     col_i = {r_[j]: j for r_ in rows[1:] for j in range(len(neck_l))}
     hair = [n for n in ("hair_pixie", "hair_curly_short") if B.layer(n) is not None]
     if state == "down":
@@ -846,17 +889,31 @@ def add_hood(B, P, F, UV, state, top_gap, own_w):
         for i in new:
             v = vv[i]
             th_i = ths[col_i[i]]
-            q = B.clear(P[i], 0.022 if v > v_e else top_gap + 0.018 + 0.012 * _smooth((th_i - 1.9) / 0.8))
+            q = B.clear(P[i], 0.022 if v > v_e else top_gap + 0.018 + 0.03 * _smooth((th_i - 1.9) / 0.8)
+                        + 0.008 * (1.0 - _smooth(v / 0.15))
+                        + 0.014 * _smooth((th_i - 0.4) / 0.4) * (1.0 - _smooth((th_i - 1.7) / 0.4)) * _smooth(v / 0.12))
             if hair:
                 q = B.clear_over(q, 0.008, hair, reach=0.06)
             if abs(P[i].x) < 2e-4:
                 q.x = 0.0
             P[i] = q
-            s_ = _smooth((v - 0.05) / (v_e + 0.1))
+            # (wholly the head's by the height of the ears: owner, 30 Dec 2026, the ears came through as it turned)
+            s_ = _smooth((v - 0.05) / (v_e - 0.12))
+            if ths[col_i[i]] > 1.8:                                  # (behind the neck, with the back longer)
+                s_ = _smooth((v - 0.14) / (v_e - 0.1))
             # (round the face, as the head: the jaw turns with it, so the opening's edges go with the head)
             if i in front_pts:
                 s_ = max(s_, _smooth((v - 0.14) / 0.12))
-            w_ = G.blend([{"neck_01": 1.0}, {"head": 1.0}], [1.0 - s_, s_])
+            if s_ < 0.95:
+                # (moving partly with the neck: kept 3 cm off the jaw and face, which turn and nod with the head)
+                _, kh, dh = head_kd.find(q)
+                if dh is not None and dh < 0.03:
+                    hp_ = Vector(head_co[kh])
+                    dv_ = q - hp_
+                    if dv_.length > 1e-6:
+                        q = hp_ + dv_.normalized() * 0.03
+                        P[i] = q
+            w_ = G.blend([{"neck_01": 1.0}, {B.head_bone: 1.0}], [1.0 - s_, s_])
             lo_ = _smooth((B.neck.z - 0.01 - q.z) / 0.06)        # (where it hangs on the back: the back's)
             W[i] = G.blend([w_, {"spine_03": 1.0}], [1.0 - lo_, lo_]) if lo_ > 0 else w_
     # each face facing out, away from the body, as it finally lies (turned back over the shoulders, the hood's
@@ -1126,13 +1183,13 @@ TOPS = {
     "swimsuit": dict(name="swimsuit", neck="scoop", sleeve="none", hem=-0.02, gap=0.003),
     # the Edwardian suit, inside out: shirt, waistcoat to the top of the hips, the frock coat open down the front
     # to the waist, its tails sewn on at its hem behind
-    "dressshirt": dict(name="dressshirt", neck="crew", sleeve="long", hem=0.05, gap=0.007),
-    "waistcoat": dict(name="waistcoat", neck="v", v_depth=0.2, sleeve="none", hem=0.0, gap=0.011, under=["dressshirt"],
+    "dressshirt": dict(name="dressshirt", neck="crew", sleeve="long", hem=-0.06, gap=0.007),
+    "waistcoat": dict(name="waistcoat", neck="v", v_depth=0.2, sleeve="none", hem=0.0, gap=0.011, under=["dressshirt"], over_gap=0.006,
                       front_only=0.12),
     "frockcoat": dict(name="frockcoat", neck="v", v_depth=0.6, v_top_x=0.085, sleeve="long", sleeve_longer=0.012, hem=-0.02, gap=0.017,
-                      under=["waistcoat", "dressshirt"]),
+                      under=["waistcoat", "dressshirt"], over_gap=0.01),
     # the overalls: legs, bib and straps as one garment over the shirt
-    "overalls": dict(name="overalls", region="overalls", gap=0.01, under=["shirt"],
+    "overalls": dict(name="overalls", region="overalls", gap=0.01, under=["shirt"], over_gap=0.006,
                      pockets=[(0.25, 0.0, 0.11, 0.09), (-0.08, 2.6, 0.11, 0.12)]),
 }
 SKIRTS = {

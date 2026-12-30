@@ -1791,7 +1791,7 @@ def trousers(key):
         j = (av if on_arm else tv)[k_]
         nj = pn[j].normalized()
         h = (P[i] - posed[j]).dot(nj)
-        g2 = GAP if P[i].z > 0.35 else 0.0045     # (at the ankles more: the game's stance isn't quite the idle built on)
+        g2 = (GAP + 0.0009) if P[i].z > 0.35 else 0.0045     # (at the ankles more: the game's stance isn't quite the idle built on)
         if h < g2:
             P[i] = P[i] + nj * (g2 - h)
 
@@ -1986,7 +1986,7 @@ def boots(key, town="goodroad"):
         j = (av if on_arm else tv)[k_]
         nj = pn[j].normalized()
         h = (P[i] - posed[j]).dot(nj)
-        g2 = GAP
+        g2 = GAP + (0.003 if P[i].z < 0.07 else 0.0)      # (round the toes more: they bend in the idle)
         if h < g2:
             P[i] = P[i] + nj * (g2 - h)
 
