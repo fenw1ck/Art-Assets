@@ -1049,6 +1049,58 @@ def hair(f, body, L, arm):
             d = np.maximum(d, np.abs(X) - xh)
             return np.maximum(d, Z - (z_start + 0.03))
         return fn
+    def long_sheet(th_max, z_start, tip_mid, tip_side, th_top=0.012, th_mid=0.022):
+        """Long hair as one sheet round the back and sides of the head (owner, 30 Dec 2026: it read as a bob from the
+        front and side, with ropes beneath): every line round it, from behind one ear round the back to behind the
+        other, hangs straight down from the head, resting on the shoulders and lying on the back as it falls, so
+        long hair's outline shows past the neck from the front and side. Smooth, fine shallow strands, its ends a
+        soft curve higher at the sides. Returns its distance function."""
+        from scipy.interpolate import RegularGridInterpolator as RGI
+        hb = _hb
+        ths = np.linspace(-th_max, th_max, int(2 * th_max / 0.035) + 1)
+        z_lo = cc[2] + min(tip_mid, tip_side) - 0.03
+        zs = np.arange(z_lo, z_start + 0.0201, 0.004)[::-1]           # (top down)
+        dx, dy = hb[:, 0] - cc[0], hb[:, 1] - cc[1]
+        h_th = np.arctan2(dx, dy)                                     # 0 straight back, + to the left
+        h_r = np.hypot(dx, dy)
+        R = np.zeros((len(ths), len(zs)))
+        for i, th in enumerate(ths):
+            near = np.abs(((h_th - th) + np.pi) % (2 * np.pi) - np.pi) < 0.06
+            r = None
+            for k, z in enumerate(zs):
+                sel = near & (np.abs(hb[:, 2] - z) < 0.006)
+                rb = float(h_r[sel].max()) if sel.any() else 0.0
+                if r is None:
+                    r = max(rb, 0.05) + 0.004
+                else:
+                    r = max(rb + 0.004, r - 0.55 * 0.004)              # (hanging, leaning in only a little)
+                R[i, k] = r
+        # smoothed round the head (no notches where a shoulder begins)
+        for _ in range(3):
+            R[1:-1] = np.maximum(R[1:-1], (R[:-2] + 2 * R[1:-1] + R[2:]) / 4)
+        inner = RGI((ths, zs[::-1]), R[:, ::-1], bounds_error=False, fill_value=None)
+        def fn(p):
+            X = p[..., 0] - cc[0]
+            Yb = p[..., 1] - cc[1]
+            Z = p[..., 2]
+            th = np.arctan2(X, Yb)
+            r = np.hypot(X, Yb)
+            q = np.stack([np.clip(th, ths[0], ths[-1]), np.clip(Z, zs[-1], zs[0])], -1)
+            rin = inner(q.reshape(-1, 2)).reshape(X.shape)
+            t = np.clip((z_start - Z) / (z_start - (cc[2] + tip_mid)), 0.0, 1.0)
+            tk = np.where(t < 0.2, th_top + (th_mid - th_top) * t / 0.2, th_mid - (th_mid - 0.008) * (t - 0.2) / 0.8)
+            arc = th * np.maximum(r, 0.05)
+            tk = tk * (0.97 + 0.03 * np.abs(np.sin(arc / 0.006 * math.pi)))   # fine, shallow strands
+            a = np.clip(np.abs(th) / th_max, 0.0, 1.0)
+            tip = cc[2] + tip_mid + (tip_side - tip_mid) * a ** 1.6 + 0.004 * np.sin(arc / 0.021 * math.pi)
+            d = np.maximum(rin - r, r - (rin + tk))
+            d = S.smax(d, tip - Z, 0.01)                                     # (its ends rounded)
+            # (its sides go round behind the shoulders below the jaw, never down over the arms)
+            u_ = np.clip((cc[2] - rr[2] * 1.1 - Z) / 0.16, 0.0, 1.0)
+            lim = th_max - 0.45 * u_ * u_ * (3 - 2 * u_)
+            d = S.smax(d, (np.abs(th) - lim) * np.maximum(r, 0.05), 0.006)
+            return np.maximum(d, Z - (z_start + 0.03))
+        return fn
     short = style in ("pixie", "bun", "curly_short", "ponytail", "spiked", "bob")
     from scipy.spatial import cKDTree
     bv = np.array([tuple(body.matrix_world @ v.co) for v in body.data.vertices])
@@ -1149,7 +1201,7 @@ def hair(f, body, L, arm):
         # into the sides; the tendril in front of the ear kept): one shell over the head falling straight at the
         # sides, close outside the ears, to the jaw, and the sheet down the back from there; the half-up style the
         # same with its upper half drawn back to a knot behind the crown
-        curt = curtain(rr[0] * 0.9, cc[2] + rr[2] * 0.2, -0.62, -0.42, th_top=0.014, th_mid=0.03)
+        curt = long_sheet(1.62, cc[2] + rr[2] * 0.15, -0.6, -0.4, th_top=0.012, th_mid=0.022)
         ear_x = float(np.abs(_hb[(_hb[:, 2] > cc[2] + rr[2] * (ear_d["bottom"] - 0.05)) & (_hb[:, 2] < cc[2] + rr[2] * (ear_d["top"] + 0.05))
                                  & (np.abs(_hb[:, 1] - cc[1]) < rr[1] * 0.6)][:, 0] - cc[0]).max()) if len(_hb) else rr[0] * 1.15
         sx = max(rr[0] + 0.016, ear_x + 0.01)
@@ -1349,8 +1401,9 @@ def hair(f, body, L, arm):
     elif style == "bun":
         scarf = (f.outfit.get("hat") or {}).get("kind") == "headscarf"
         at = np.array([0, rr[1] * 0.15, rr[2] + 0.045]) if scarf else np.array([0, rr[1] * 0.6, rr[2] * 0.95])
-        man = f.sex == "m" and not scarf
-        kr = 0.069 if man else 0.048          # a man's bun three times the size (owner, 27 Dec 2026), its base as before
+        # one bun for everyone (owner, 30 Dec 2026): the man's, its knot three times the size, with its bangs
+        man = not scarf
+        kr = 0.069 if man else 0.048          # (owner, 27 Dec 2026: three times the size, its base as before)
         def fn(p):
             d = cap(p, 0.005)
             if man:
