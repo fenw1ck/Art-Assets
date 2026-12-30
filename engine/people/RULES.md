@@ -257,3 +257,10 @@ The code is in `engine/people/cast3d.py` (hair, beards, face), `kit.py` (the gam
 116. A scoop neckline stops above the bust; a sleeveless top's armhole is one clean cut round the shoulder.
 117. One bun for everyone (owner, 30 Dec 2026): the man's, with its knot three times the size and its bangs.
 118. Long straight hair falls round the back and sides of the head as one sheet (owner, 30 Dec 2026: it read as a bob with ropes beneath): each line round it hangs straight down, resting on the shoulders and lying on the back, its sides going round behind the shoulders, so long hair's outline shows from the front and side; smooth, its ends a soft curve higher at the sides.
+119. Every layer is fitted over the whole of the piece beneath it, its body over that piece's body and its sleeves over its sleeves (30 Dec 2026: the body's half of each lookup had held only the faces touching a sleeve, so a waistcoat sat inside its shirt at the hips).
+120. Overall straps sit over the middle of each shoulder, between the neck and the shoulder's tip, worked out from each body, never beside the neck.
+121. Hair lying on a garment below the head moves with that garment, taking its weights; on the head it stays with the head.
+122. No hair grows in front of the ear below the ear's middle, for any style; a side braid has a lock down the back of the ear on its side, so no ear shows through from behind.
+123. The side of long straight or half-up hair joins the sheet down the back in one broad blend at the jaw, with no crease for skin to show through. The thicker, earlier-receding sheet is for straight and half-up hair only.
+124. A sewn piece's open edge within 1.5 mm of the centre line is on the centre line, so the two mirrored halves always meet.
+125. Skin under a sewn piece is drawn 10 texels in from the edge of what the piece hides, so no gap is cut beyond a slanting edge.

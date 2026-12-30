@@ -2087,7 +2087,9 @@ def hair_layer(key, style, under=None):
         return blend([bw[vi] for vi in vs], [f_ / s_ for f_ in fs])
     WW = [surf_w(p, bvh_rest, co_rest) for p in P]                    # (weights from the body at rest, as worn)
     Q = [pose_point(p, WW[i], SK) for i, p in enumerate(P)]            # the hair on the body as it stands in the idle
-    GAP = 0.002
+    # (a braid's hair drawn tight over the back of the ear held a little further off: 30 Dec 2026, Alice Well's
+    # ear tip came through it from behind)
+    GAP = 0.005 if style == "braid" else 0.002
     moved = 0
     for i in range(len(Q)):                                           # held off the scalp (a backstop)
         loc, no, _, d = bvh_body.find_nearest(Q[i])
@@ -2147,6 +2149,26 @@ def hair_layer(key, style, under=None):
                 Q[i] = Q[i] + mv
             held += len(need)
         print("hair", style, key, "over the", under, "held", held)
+        # (where it lies on the garment below the head, it moves as the garment does, by the garment's own weights:
+        # 30 Dec 2026, Ida Knot's long hair, by the skin's, went 7 mm into her sweater at the shoulder in the idle)
+        GW = [{b: x for b, x in zip(gd["bones"][k], gd["weights"][k]) if x > 0} for k in range(len(GP))]
+        gpolys = [(gidx[k], gidx[k + 2], gidx[k + 1]) for k in range(0, len(gidx), 3)]
+        took = 0
+        for i in range(len(Q)):
+            hw = sum(x for b, x in WW[i].items() if b.lower() == "head")
+            if hw > 0.5:
+                continue                                          # (on the head it stays with the head)
+            loc, no, fi, d = gt.find_nearest(Q[i])
+            if loc is None or d > 0.03:
+                continue
+            vs = gpolys[fi]
+            fs = [1 / max((GP[v] - loc).length, 1e-5) for v in vs]
+            s_ = sum(fs)
+            gw = blend([GW[v] for v in vs], [f_ / s_ for f_ in fs])
+            t_ = max(0.0, min(1.0, (0.03 - d) / 0.015)) * (1.0 - 2.0 * hw)
+            WW[i] = blend([WW[i], gw], [1.0 - t_, t_])
+            took += 1
+        print("hair", style, key, "moving with the", under, took)
     for i in range(len(Q)):                                           # back to the rest pose
         M = Matrix(((0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0), (0, 0, 0, 0)))
         for b, x in top4(WW[i]):

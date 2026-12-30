@@ -1049,7 +1049,7 @@ def hair(f, body, L, arm):
             d = np.maximum(d, np.abs(X) - xh)
             return np.maximum(d, Z - (z_start + 0.03))
         return fn
-    def long_sheet(th_max, z_start, tip_mid, tip_side, th_top=0.012, th_mid=0.022):
+    def long_sheet(th_max, z_start, tip_mid, tip_side, th_top=0.012, th_mid=0.022, firm=False):
         """Long hair as one sheet round the back and sides of the head (owner, 30 Dec 2026: it read as a bob from the
         front and side, with ropes beneath): every line round it, from behind one ear round the back to behind the
         other, hangs straight down from the head, resting on the shoulders and lying on the back as it falls, so
@@ -1088,7 +1088,9 @@ def hair(f, body, L, arm):
             q = np.stack([np.clip(th, ths[0], ths[-1]), np.clip(Z, zs[-1], zs[0])], -1)
             rin = inner(q.reshape(-1, 2)).reshape(X.shape)
             t = np.clip((z_start - Z) / (z_start - (cc[2] + tip_mid)), 0.0, 1.0)
-            tk = np.where(t < 0.2, th_top + (th_mid - th_top) * t / 0.2, th_mid - (th_mid - 0.008) * (t - 0.2) / 0.8)
+            th_end = 0.013 if firm else 0.008
+            tk = np.where(t < 0.2, th_top + (th_mid - th_top) * t / 0.2, th_mid - (th_mid - th_end) * (t - 0.2) / 0.8)
+            tk = np.maximum(tk, th_end)                                      # (never so thin it breaks into shards)
             arc = th * np.maximum(r, 0.05)
             tk = tk * (0.97 + 0.03 * np.abs(np.sin(arc / 0.006 * math.pi)))   # fine, shallow strands
             a = np.clip(np.abs(th) / th_max, 0.0, 1.0)
@@ -1096,8 +1098,14 @@ def hair(f, body, L, arm):
             d = np.maximum(rin - r, r - (rin + tk))
             d = S.smax(d, tip - Z, 0.01)                                     # (its ends rounded)
             # (its sides go round behind the shoulders below the jaw, never down over the arms)
-            u_ = np.clip((cc[2] - rr[2] * 1.1 - Z) / 0.16, 0.0, 1.0)
-            lim = th_max - 0.45 * u_ * u_ * (3 - 2 * u_)
+            # (round behind the shoulders before it reaches them: owner's check, 30 Dec 2026, it broke up on them)
+            # (the straight style only; the half-up as approved)
+            if firm:
+                u_ = np.clip((cc[2] - rr[2] * 0.7 - Z) / 0.2, 0.0, 1.0)
+                lim = th_max - 0.5 * u_ * u_ * (3 - 2 * u_)
+            else:
+                u_ = np.clip((cc[2] - rr[2] * 1.1 - Z) / 0.16, 0.0, 1.0)
+                lim = th_max - 0.45 * u_ * u_ * (3 - 2 * u_)
             d = S.smax(d, (np.abs(th) - lim) * np.maximum(r, 0.05), 0.006)
             return np.maximum(d, Z - (z_start + 0.03))
         return fn
@@ -1186,8 +1194,11 @@ def hair(f, body, L, arm):
     def tendril(sd):
         """A small, light strand in front of the ear (behind any tucked bangs), down to the jawline (owner,
         27 Dec 2026)."""
-        return [P(sd * 0.9, ear_d["front"] - 0.2, ear_d["top"] + 0.22), P(sd * 1.0, ear_d["front"] - 0.12, ear_d["top"] - 0.1),
-                P(sd * 1.02, ear_d["front"] - 0.1, ear_d["bottom"] + 0.05), P(sd * 0.98, ear_d["front"] - 0.16, ear_d["bottom"] - 0.32)]
+        # (on the front edge of the hair at the side, part of it, so no skin shows between: owner's check, 30 Dec)
+        b_ = 0.0
+        return [P(sd * 0.9, ear_d["front"] - 0.2 + b_, ear_d["top"] + 0.22), P(sd * 1.0, ear_d["front"] - 0.12 + b_, ear_d["top"] - 0.1),
+                P(sd * 1.02, ear_d["front"] - 0.1 + b_, ear_d["bottom"] + 0.05),
+                P(sd * 0.98, ear_d["front"] - 0.16 + b_ * 1.5, ear_d["bottom"] - 0.32)]
     def swept(sd, k, z_end):
         """Hair from the hairline swept back over the top of the ear, as if a hand had been run through it
         (owner, 26 Dec 2026), then down the back as gravity lays it."""
@@ -1201,7 +1212,8 @@ def hair(f, body, L, arm):
         # into the sides; the tendril in front of the ear kept): one shell over the head falling straight at the
         # sides, close outside the ears, to the jaw, and the sheet down the back from there; the half-up style the
         # same with its upper half drawn back to a knot behind the crown
-        curt = long_sheet(1.62, cc[2] + rr[2] * 0.15, -0.6, -0.4, th_top=0.012, th_mid=0.022)
+        curt = long_sheet(1.62, cc[2] + rr[2] * 0.15, -0.6, -0.4, th_top=0.012, th_mid=0.022,
+                         firm=style in ("straight", "half_up"))
         ear_x = float(np.abs(_hb[(_hb[:, 2] > cc[2] + rr[2] * (ear_d["bottom"] - 0.05)) & (_hb[:, 2] < cc[2] + rr[2] * (ear_d["top"] + 0.05))
                                  & (np.abs(_hb[:, 1] - cc[1]) < rr[1] * 0.6)][:, 0] - cc[0]).max()) if len(_hb) else rr[0] * 1.15
         sx = max(rr[0] + 0.016, ear_x + 0.01)
@@ -1215,7 +1227,9 @@ def hair(f, body, L, arm):
             outer = (k - 1.0) * min(sx, sy)
             sh = np.abs(outer + 0.007) - 0.007
             sh = np.where(q[..., 2] < 0, sh, np.minimum(sh, outer))
-            sh = S.smax(sh, z_side - p[..., 2], 0.01)
+            # (its lower edge sloping down towards the back, into the sheet, so no notch of skin is left between
+            # them at the jaw: owner's check, 30 Dec 2026)
+            sh = S.smax(sh, z_side - 0.5 * np.maximum(p[..., 1] - cc[1], 0.0) - p[..., 2], 0.01)
             Y = (p[..., 1] - cc[1]) / rr[1]
             Z = (p[..., 2] - cc[2]) / rr[2]
             face = np.maximum(Y + 0.35, Z - 0.48) * rr[1]                     # (the face open; bangs separate)
@@ -1242,9 +1256,11 @@ def hair(f, body, L, arm):
             # the bangs end above the brow on the far side, leaving the temples clear (owner, 26 Dec 2026)
             d = S.smin(d, fringe(p, 1.0, reach=0.55, low=0.5, r=(0.018, 0.009)), 0.01)
             d = S.smin(d, side_shell(p), 0.012)
-            d = S.smin(d, curt(p), 0.014)
+            # (the side and the sheet joined broadly, with no crease where the side ends at the jaw for the skin to
+            # show through: owner's check, 30 Dec 2026)
+            d = S.smin(d, curt(p), 0.036)
             for pts, r0, r1 in locks:             # (the tendrils joined into the sides: no skin between them)
-                d = S.smin(d, lock(p, pts, r0, r1), 0.02 if r0 < 0.01 else 0.012)
+                d = S.smin(d, lock(p, pts, r0, r1), (0.03 if style in ("straight", "half_up") else 0.02) if r0 < 0.01 else 0.012)
             if style == "half_up":                    # the gathered knot behind the crown
                 d = S.smin(d, S.ellipsoid(p, knot, np.array([0.03, 0.022, 0.026])), 0.01)
             return d
@@ -1281,6 +1297,9 @@ def hair(f, body, L, arm):
         for k in range(5):
             x = -0.7 + k * 0.35
             gather.append([on_skull(x, 0.45, 0.06), on_skull((x + 0.86) * 0.5, 0.05, 0.08), root])
+        # (and one down the back of the ear on its side, so no tip of the ear shows between the hair and the
+        # gathered locks from behind: 30 Dec 2026, Alice Well)
+        gather.append([P(0.9, ear_d["back"] + 0.1, ear_d["top"] + 0.05), P(0.92, ear_d["back"] + 0.16, ear_d["bottom"] + 0.1), root])
         behind = fall(root[0], root[1], root[2], cc[2] + rr[2] * (ear_d["bottom"] - 0.6), +1, 0.022)
         e = behind[-1]
         path = behind + fall(e[0], e[1], e[2], cc[2] - 0.44, -1, 0.022)[1:]
@@ -1432,7 +1451,14 @@ def hair(f, body, L, arm):
             d = S.smin(d, stalk, 0.008)
             d = S.smin(d, knot, 0.005)
             # (no loose locks down the face: they made a strip from mid-ear curling under the jaw, owner 26 Dec 2026)
-            return d
+            # (nor any in front of the ear below its middle: 30 Dec 2026, a scrap of it lay in front of Bess
+            # Friend's ear lobe, in the corner the zone's round cut round the ear leaves)
+            Xc = (p[..., 0] - cc[0]) / rr[0]
+            Yc = (p[..., 1] - cc[1]) / rr[1]
+            Zc = (p[..., 2] - cc[2]) / rr[2]
+            corner = np.maximum.reduce([(Yc - (ear_d["front"] + ear_d["back"]) / 2) * rr[1],
+                                        (Zc - (ear_d["top"] + ear_d["bottom"]) / 2) * rr[2], (0.6 - np.abs(Xc)) * rr[0]])
+            return S.smax(d, -corner, 0.004)
         parts.append(sdf_object("hair", fn, cc - rr - np.array([0.07, 0.07, 0.12]), hi + np.array([0, 0.1, 0.14]), 0.004, col))
     elif style == "bob":
         # a bob (owner, 28 Dec 2026, from two photos): straight from the crown to just above the shoulders, cut

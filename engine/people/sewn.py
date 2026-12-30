@@ -120,7 +120,10 @@ class Body:
         # a coat's sleeves pushed off the shirt's side folded into the arm)
         parts = {}
         for part in (0, 1):
-            tp = [t for t in tris if sum(arm[i] for i in t) * 2 > 3 * part and (part == 1 or sum(arm[i] for i in t) < 2)]
+            # (a face with two or three sleeve points is the sleeve's, else the body's: 30 Dec 2026, the body's had
+            # held only the faces touching a sleeve, so nothing was fitted over the rest of the body beneath)
+            na_ = [sum(arm[i] for i in t) for t in tris]
+            tp = [t for t, a_ in zip(tris, na_) if (a_ >= 2) == (part == 1)]
             idx_ = [i for i in range(len(P)) if arm[i] == part]
             kd = KDTree(max(len(idx_), 1))
             for i in idx_:
@@ -351,6 +354,19 @@ def raster_uv(polys_uv, res=1024):
 def finish(B, name, P, F, UV, WW, curl_set, extra, gap, slot="base", rib=None, hides="top", map_=True, under=None,
            edge=None):
     """Mirror, carry back to rest, hold its curls and lowest rows off the body at rest too, and save."""
+    # (a point of its open edge within 1.5 mm of the middle is on the middle: one a hair off it was mirrored as a
+    # second point beside it, and the two halves showed a slit of skin between them down from a V's point;
+    # 30 Dec 2026, Hugh Mane's kuspuk)
+    ecount = {}
+    for f_ in F:
+        for k_ in range(len(f_)):
+            e_ = tuple(sorted((f_[k_], f_[(k_ + 1) % len(f_)])))
+            ecount[e_] = ecount.get(e_, 0) + 1
+    for e_, c_ in ecount.items():
+        if c_ == 1:
+            for v_ in e_:
+                if 0.0 < abs(P[v_].x) < 0.0015:
+                    P[v_].x = 0.0
     N = len(P)
     mi = {}
     RIB = dict(rib or {})
@@ -415,7 +431,7 @@ def finish(B, name, P, F, UV, WW, curl_set, extra, gap, slot="base", rib=None, h
         data["map"] = "garment_" + name
         data["plain"] = 0.64
         data["hides"] = hides
-        data["hide_erode"] = 4.0
+        data["hide_erode"] = 10.0                      # (wide enough that no skin is cut away beyond a sewn edge: 30 Dec 2026)
     with open(os.path.join(OUT, "garment_%s_%s.json" % (name, B.key)), "w") as fh:
         json.dump(data, fh)
     print(name, B.key, "points", len(P), "triangles", len(tris))
@@ -485,14 +501,19 @@ def top(key, spec, B=None):
         waist = B.pelvis.z + 0.1
         bib_top = B.neck.z - 0.16
         cut(Vector((0, 0, ankle)), Vector((0, 0, -1)), lambda f: True)                  # the trouser hems
-        for co_, no_ in [((0, 0, waist), (0, 0, 1)), ((0, 0, bib_top), (0, 0, 1)), ((0.1, 0, 0), (1, 0, 0)),
-                         ((0.052, 0, 0), (1, 0, 0)), ((0.082, 0, 0), (1, 0, 0))]:
+        # (the straps over the middle of each shoulder, between the neck and the shoulder's tip, by the body: owner,
+        # 30 Dec 2026, they had stood up beside the neck on the broader men)
+        s0 = B.rn + 0.3 * (B.shoulder.x - B.rn)
+        s1 = s0 + 0.032
+        bib_x = s1 + 0.004
+        for co_, no_ in [((0, 0, waist), (0, 0, 1)), ((0, 0, bib_top), (0, 0, 1)), ((bib_x, 0, 0), (1, 0, 0)),
+                         ((s0, 0, 0), (1, 0, 0)), ((s1, 0, 0), (1, 0, 0))]:
             geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
             bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-5, plane_co=Vector(co_), plane_no=Vector(no_))
         front_y = B.axis.y
 
         def strap(c):
-            return 0.052 < c.x < 0.082
+            return s0 < c.x < s1
         gone = []
         for f_ in bm.faces:
             c = f_.calc_center_median()
@@ -500,7 +521,7 @@ def top(key, spec, B=None):
                 gone.append(f_)
             elif c.z <= waist:
                 continue                                    # (the trousers and the waistband, all round)
-            elif c.z <= bib_top and c.y < front_y and c.x < 0.1:
+            elif c.z <= bib_top and c.y < front_y and c.x < bib_x:
                 continue                                    # (the bib)
             elif strap(c):
                 continue                                    # (a strap, up the front, over the shoulder, down the back)
@@ -563,7 +584,7 @@ def top(key, spec, B=None):
     if neck != "none":
         # (its sides cut clean too, by an upright plane, not by a distance from the neck, which left ragged corners
         # at the shoulders: owner, 30 Dec 2026, the necklines looked torn)
-        xl = B.rn + wide
+        xl = B.rn + wide + (0.03 if neck == "crew" else 0.0)      # (a crew's whole neck: no ragged wings left)
         geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
         bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-5, plane_co=p0, plane_no=nrm)
         geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
@@ -579,6 +600,11 @@ def top(key, spec, B=None):
         if n_.x > 0:
             n_ = -n_
         cut(qa, n_, lambda f: f.calc_center_median().y < B.axis.y - 0.01 and f.calc_center_median().z > v_bot - 0.005)
+    # (the cut edges cleaned: where a cut passed close to a body point it left slivers a millimetre or two wide,
+    # which rolled into ragged, torn-looking edges and loose specks; their points merged along the edge)
+    bnd = [v for v in bm.verts if any(e.is_boundary for e in v.link_edges)]
+    bmesh.ops.remove_doubles(bm, verts=bnd, dist=0.004)
+    bmesh.ops.dissolve_degenerate(bm, dist=0.0015, edges=bm.edges[:])
     # (only the one piece: the cuts left specks of cloth cut loose from it, which showed as marks on the skin;
     # owner, 30 Dec 2026)
     bm.faces.ensure_lookup_table()
@@ -655,7 +681,7 @@ def top(key, spec, B=None):
             P[i] = B.clear_over(P[i], spec.get("over_gap", 0.004), under, arm=ai)
             # (and where the sleeve meets the body, over the other part too where it's right beneath: in the fold
             # at the front of the armpit the coat had sat inside the shirt's sleeve top)
-            P[i] = B.clear_over(P[i], spec.get("over_gap", 0.004), under, arm=1 - ai, reach=0.012)
+            P[i] = B.clear_over(P[i], spec.get("over_gap", 0.004), under, arm=1 - ai, reach=float(os.environ.get("REACH2", "0.02")))
         if abs(bm.verts[i].co.x) < 1e-4:
             P[i].x = 0.0
     own_w = {}
@@ -697,6 +723,8 @@ def top(key, spec, B=None):
             if L is None:
                 continue
             lo, _, _, dd = L["bvh"].find_nearest(P[v])
+            if lo is not None and dd < 0.015:
+                return 0.0006                   # (over another garment: barely rolled, so it never dips into it)
             if lo is not None and dd < 0.03:
                 dep = min(dep, max(0.0004, dd - 0.002))
         return dep
@@ -1187,9 +1215,11 @@ TOPS = {
     "waistcoat": dict(name="waistcoat", neck="v", v_depth=0.2, sleeve="none", hem=0.0, gap=0.011, under=["dressshirt"], over_gap=0.006,
                       front_only=0.12),
     "frockcoat": dict(name="frockcoat", neck="v", v_depth=0.6, v_top_x=0.085, sleeve="long", sleeve_longer=0.012, hem=-0.02, gap=0.017,
-                      under=["waistcoat", "dressshirt"], over_gap=0.01),
+                      under=["waistcoat", "dressshirt"], over_gap=0.011),
     # the overalls: legs, bib and straps as one garment over the shirt
-    "overalls": dict(name="overalls", region="overalls", gap=0.01, under=["shirt"], over_gap=0.006,
+    # (the shirt under overalls tucked well up inside them: its hem had shown through at the hips)
+    "tuckshirt": dict(name="tuckshirt", neck="crew", sleeve="long", hem=0.0, gap=0.006),
+    "overalls": dict(name="overalls", region="overalls", gap=0.014, under=["tuckshirt"], over_gap=0.015,
                      pockets=[(0.25, 0.0, 0.11, 0.09), (-0.08, 2.6, 0.11, 0.12)]),
 }
 SKIRTS = {
