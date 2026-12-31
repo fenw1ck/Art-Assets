@@ -931,6 +931,10 @@ def hair(f, body, L, arm):
             t = t / ln
             mid = (a + b) / 2
             nrm = np.array([mid[0] - cc[0], mid[1] - cc[1], 0.0])
+            if pool is not None:
+                # (a lock hanging in front, its face forward, so it spills wide where it meets the collarbone as
+                # seen from the front; owner, 31 Dec 2026, Tina's: the widening had shown only in profile)
+                nrm = np.array([0.0, -1.0, 0.0]) * 0.85 + nrm / max(np.linalg.norm(nrm), 1e-6) * 0.15
             nrm = nrm - t * nrm.dot(t)
             nrm = nrm / max(np.linalg.norm(nrm), 1e-6)
             q = p - a
@@ -943,10 +947,14 @@ def hair(f, body, L, arm):
                 # (pooling a little where it rests on the collarbone, wider there, then narrowing below it to a long
                 # oval end: owner, 30 Dec 2026 at 20:54, Tina's)
                 zz = a[2] + s_ * (b[2] - a[2])
-                w = w * (1.0 + 0.85 * np.exp(-((zz - pool) / 0.06) ** 2))
-                below = np.clip((pool - zz) / 0.22, 0.0, 1.0)
-                w = w * (1.0 - 0.5 * below ** 1.5)
-            ex, ey = dl - w, dn - th
+                bump = np.exp(-((zz - pool) / 0.06) ** 2)
+                w = w * (1.0 + 1.1 * bump)
+                below = np.clip((pool - zz) / 0.2, 0.0, 1.0)
+                w = w * (1.0 - 0.6 * below ** 1.3)              # (tapering below to a rounded point at the breast)
+                th_ = th * (1.0 + 0.7 * bump)                   # (and fuller there, as in profile)
+            else:
+                th_ = th
+            ex, ey = dl - w, dn - th_
             seg = np.sqrt(np.maximum(ex, 0) ** 2 + np.maximum(ey, 0) ** 2) + np.minimum(np.maximum(ex, ey), 0) - 0.002
             d = S.smin(d, seg, k)
         return d
