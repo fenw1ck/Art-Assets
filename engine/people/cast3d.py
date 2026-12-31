@@ -912,6 +912,37 @@ def hair(f, body, L, arm):
         for i in range(len(pts) - 1):
             d = S.smin(d, S.cone(p, pts[i], pts[i + 1], radii[i], radii[i + 1]), k)
         return d
+    def ribbon(p, pts, w0, w1, th, k=0.004):
+        """A flat lock (owner, 30 Dec 2026: loose hair in front, not ropes): a band w across (half-width, from w0 at
+        its root to w1 at its end) and th thick (half), lying flat with its face out from the body's axis, along
+        the path resampled smooth every 1.5 cm."""
+        P_ = np.array(pts, float)
+        L_ = np.concatenate([[0], np.cumsum(np.linalg.norm(np.diff(P_, axis=0), axis=1))])
+        n_ = max(2, int(L_[-1] / 0.015) + 1)
+        sp = np.linspace(0, L_[-1], n_)
+        Q = np.stack([np.interp(sp, L_, P_[:, j]) for j in range(3)], -1)
+        for _ in range(2):                                            # (eased: no kinks)
+            Q[1:-1] = (Q[:-2] + 2 * Q[1:-1] + Q[2:]) / 4
+        d = np.full(p.shape[:-1], 1.0)
+        for i in range(len(Q) - 1):
+            a, b = Q[i], Q[i + 1]
+            t = b - a
+            ln = max(np.linalg.norm(t), 1e-6)
+            t = t / ln
+            mid = (a + b) / 2
+            nrm = np.array([mid[0] - cc[0], mid[1] - cc[1], 0.0])
+            nrm = nrm - t * nrm.dot(t)
+            nrm = nrm / max(np.linalg.norm(nrm), 1e-6)
+            q = p - a
+            s_ = np.clip((q @ t) / ln, 0.0, 1.0)
+            r = p - (a + s_[..., None] * (b - a))
+            dn = np.abs(r @ nrm)
+            dl = np.linalg.norm(r - (r @ nrm)[..., None] * nrm, axis=-1)
+            w = w0 + (w1 - w0) * (i + s_) / (len(Q) - 1)
+            ex, ey = dl - w, dn - th
+            seg = np.sqrt(np.maximum(ex, 0) ** 2 + np.maximum(ey, 0) ** 2) + np.minimum(np.maximum(ex, ey), 0) - 0.002
+            d = S.smin(d, seg, k)
+        return d
     def on_skull(x, z, out=0.2):
         """A point in head units lying just outside the back of the skull at (x, z)."""
         return P(x, math.sqrt(max(0.05, 1.0 - z * z - x * x)) + out, z)
@@ -1212,8 +1243,10 @@ def hair(f, body, L, arm):
         # into the sides; the tendril in front of the ear kept): one shell over the head falling straight at the
         # sides, close outside the ears, to the jaw, and the sheet down the back from there; the half-up style the
         # same with its upper half drawn back to a knot behind the crown
-        curt = long_sheet(1.62, cc[2] + rr[2] * 0.15, -0.6, -0.4, th_top=0.012, th_mid=0.022,
-                         firm=style in ("straight", "half_up"))
+        # (straight: the sheet down the back alone, the hair at the sides brought forward over the shoulders as
+        # loose locks in front, so the back's V isn't broken by a step round the shoulder: owner, 30 Dec 2026)
+        curt = long_sheet(1.2 if style == "straight" else 1.62, cc[2] + rr[2] * 0.15, -0.6, -0.4, th_top=0.012,
+                         th_mid=0.022, firm=style in ("straight", "half_up"))
         ear_x = float(np.abs(_hb[(_hb[:, 2] > cc[2] + rr[2] * (ear_d["bottom"] - 0.05)) & (_hb[:, 2] < cc[2] + rr[2] * (ear_d["top"] + 0.05))
                                  & (np.abs(_hb[:, 1] - cc[1]) < rr[1] * 0.6)][:, 0] - cc[0]).max()) if len(_hb) else rr[0] * 1.15
         sx = max(rr[0] + 0.016, ear_x + 0.01)
@@ -1235,6 +1268,10 @@ def hair(f, body, L, arm):
             face = np.maximum(Y + 0.35, Z - 0.48) * rr[1]                     # (the face open; bangs separate)
             return S.smax(sh, -face, 0.008)
         locks = [(tendril(sd), 0.0055, 0.0025) for sd in (1, -1)]
+        # (from below the ear, where it comes out of the side, forward over the shoulder: begun behind the ear it
+        # left a pocket of skin under the side at the jaw; 30 Dec 2026)
+        flat_locks = [[q for q in front_lock(sd, 0.03, 0.026) if q[2] < cc[2] + rr[2] * (ear_d["bottom"] - 0.25)]
+                      for sd in (1, -1)] if style == "straight" and not os.environ.get("NOFLAT") else []
         if style == "half_up":
             knot = P(0.0, 0.96, 0.42)
             locks += [([P(sd * 0.86, -0.45, 0.62), P(sd * 0.98, 0.1, 0.62), P(sd * 0.7, 0.78, 0.5), knot], 0.016, 0.012)
@@ -1259,6 +1296,8 @@ def hair(f, body, L, arm):
             # (the side and the sheet joined broadly, with no crease where the side ends at the jaw for the skin to
             # show through: owner's check, 30 Dec 2026)
             d = S.smin(d, curt(p), 0.036)
+            for pts in flat_locks:                # (the loose hair in front, from behind the ear over the shoulder)
+                d = S.smin(d, ribbon(p, pts, 0.026, 0.017, 0.006), 0.016)
             for pts, r0, r1 in locks:             # (the tendrils joined into the sides: no skin between them)
                 d = S.smin(d, lock(p, pts, r0, r1), (0.03 if style in ("straight", "half_up") else 0.02) if r0 < 0.01 else 0.012)
             if style == "half_up":                    # the gathered knot behind the crown

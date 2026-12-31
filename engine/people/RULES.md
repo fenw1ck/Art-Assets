@@ -264,3 +264,13 @@ The code is in `engine/people/cast3d.py` (hair, beards, face), `kit.py` (the gam
 123. The side of long straight or half-up hair joins the sheet down the back in one broad blend at the jaw, with no crease for skin to show through. The thicker, earlier-receding sheet is for straight and half-up hair only.
 124. A sewn piece's open edge within 1.5 mm of the centre line is on the centre line, so the two mirrored halves always meet.
 125. Skin under a sewn piece is drawn 10 texels in from the edge of what the piece hides, so no gap is cut beyond a slanting edge.
+126. A frock coat's front is continuous and its skirt goes all round; it buttons to the chest, and above that a broad collar and lapels turn back in a double triangle, never touching the neck.
+127. An apron is its own garment, wearable over anyone's clothes and fitted over whatever they wear: a square bib like the overalls', a halter strap round the neck, and pockets drawn flat on it. The forge's apron is leather, the same shape 4 mm thicker, its soot drawn flat on it.
+128. Overalls have a back as high as the front: a back bib rising to a point between the shoulder blades, where the straps cross and run up over each shoulder.
+129. Long straight hair brings some loose locks forward over the shoulders as flat bands, so the back's V isn't broken by hair crossing the shoulder.
+130. A wrap's top rises in a curve to its knot at the hip. The knot is a squared ball with tied grooves, and two ends of cloth hang from it, lying on the wrap.
+131. A shirt's inside, wherever it shows, is white with a light hint of the shirt's own colour, so it's always distinct from the skin. (Owner's rule, 30 Dec 2026; it applies to tops, not to skirts or aprons.)
+132. A band round the waist (an obi) moves with the waist alone, so its edges stay clean, and its bow sits on it.
+133. A skirt sewn to a top's hem follows that hem round and lies over it, never tucked under, so no slit opens at the seam.
+134. Embroidery has colours of its own and is drawn on the piece's own map. Its placement is the owner's: Joyce's flowers run down the skirt's sides.
+135. A sword hangs against the hip and down the outside of the leg, inside the hand. An eye patch follows the brow, the bridge of the nose and the cheekbone, and its string runs over the temples and above the ears. A tricorn's three flaps are pinned to a rounded crown.
