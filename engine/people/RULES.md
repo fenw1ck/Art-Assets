@@ -269,8 +269,15 @@ The code is in `engine/people/cast3d.py` (hair, beards, face), `kit.py` (the gam
 128. Overalls have a back as high as the front: a back bib rising to a point between the shoulder blades, where the straps cross and run up over each shoulder.
 129. Long straight hair brings some loose locks forward over the shoulders as flat bands, so the back's V isn't broken by hair crossing the shoulder.
 130. A wrap's top rises in a curve to its knot at the hip. The knot is a squared ball with tied grooves, and two ends of cloth hang from it, lying on the wrap.
-131. A shirt's inside, wherever it shows, is white with a light hint of the shirt's own colour, so it's always distinct from the skin. (Owner's rule, 30 Dec 2026; it applies to tops, not to skirts or aprons.)
+131. A garment's inside, wherever it shows, is a little darker than the cloth (about 0.72 of it), not a white version of it. This applies to every garment except hair. (Owner's rule, 30 Dec 2026 at 19:43. It replaces the earlier white-inside rule.)
 132. A band round the waist (an obi) moves with the waist alone, so its edges stay clean, and its bow sits on it.
 133. A skirt sewn to a top's hem follows that hem round and lies over it, never tucked under, so no slit opens at the seam.
 134. Embroidery has colours of its own and is drawn on the piece's own map. Its placement is the owner's: Joyce's flowers run down the skirt's sides.
 135. A sword hangs against the hip and down the outside of the leg, inside the hand. An eye patch follows the brow, the bridge of the nose and the cheekbone, and its string runs over the temples and above the ears. A tricorn's three flaps are pinned to a rounded crown.
+136. An apron's halter goes round the neck itself, above the slope of the shoulders, with no wave and with both edges lying on what's under them. Its pockets sit low on the skirt; the bib has none.
+137. Where the back of a pair of overalls meets the straps, it is as wide as one strap at its narrowest. The back pockets sit high on the seat.
+138. A sleeve can end in a band of a second colour (a cuff band), as on Ember's navy warm top with a yellow band.
+139. Embroidery can run along a garment's edges, such as the neckline and cuffs, as well as down a skirt's sides.
+140. A wrap opens in a slit up one leg below its knot. The knot's two ends hang from it as rectangles of cloth, a shade darker than the wrap.
+141. Straight hair has flat front locks from below the ear instead of tendrils.
+142. A headlamp is a strap round the head over the hair, with a brass lamp and a lit lens at the front. It replaces Woody's glowing thread.

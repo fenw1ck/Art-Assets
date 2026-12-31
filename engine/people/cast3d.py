@@ -1252,7 +1252,7 @@ def hair(f, body, L, arm):
         sx = max(rr[0] + 0.016, ear_x + 0.01)
         sy = rr[1] + 0.02
         sz = rr[2] + 0.016
-        z_side = cc[2] - rr[2] * 1.35
+        z_side = cc[2] - rr[2] * (1.5 if style == "straight" else 1.35)   # (straight: down past the lobe, its locks in front)
         def side_shell(p):
             q = p - (cc + np.array([0, 0.008, 0.01]))
             zq = np.maximum(q[..., 2], 0.0)
@@ -1267,7 +1267,9 @@ def hair(f, body, L, arm):
             Z = (p[..., 2] - cc[2]) / rr[2]
             face = np.maximum(Y + 0.35, Z - 0.48) * rr[1]                     # (the face open; bangs separate)
             return S.smax(sh, -face, 0.008)
-        locks = [(tendril(sd), 0.0055, 0.0025) for sd in (1, -1)]
+        # (straight: its loose locks in front take the tendrils' place; beside them a tendril left slivers of skin at the
+        # cheek, 30 Dec 2026)
+        locks = [] if style == "straight" else [(tendril(sd), 0.0055, 0.0025) for sd in (1, -1)]
         # (from below the ear, where it comes out of the side, forward over the shoulder: begun behind the ear it
         # left a pocket of skin under the side at the jaw; 30 Dec 2026)
         flat_locks = [[q for q in front_lock(sd, 0.03, 0.026) if q[2] < cc[2] + rr[2] * (ear_d["bottom"] - 0.25)]

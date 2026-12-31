@@ -352,7 +352,7 @@ def raster_uv(polys_uv, res=1024):
 
 
 def finish(B, name, P, F, UV, WW, curl_set, extra, gap, slot="base", rib=None, hides="top", map_=True, under=None,
-           edge=None, mirror=True, embroidery=None, lining=False):
+           edge=None, mirror=True, embroidery=None, lining=False, slit=None):
     """Mirror (unless it's on one side only), carry back to rest, hold its curls and lowest rows off the body at rest too, and save."""
     # (a point of its open edge within 1.5 mm of the middle is on the middle: one a hair off it was mirrored as a
     # second point beside it, and the two halves showed a slit of skin between them down from a V's point;
@@ -365,7 +365,7 @@ def finish(B, name, P, F, UV, WW, curl_set, extra, gap, slot="base", rib=None, h
     for e_, c_ in ecount.items():
         if c_ == 1:
             for v_ in e_:
-                if 0.0 < abs(P[v_].x) < 0.0015:
+                if 0.0 < abs(P[v_].x) < 0.004:
                     P[v_].x = 0.0
     N = len(P)
     mi = {}
@@ -382,6 +382,44 @@ def finish(B, name, P, F, UV, WW, curl_set, extra, gap, slot="base", rib=None, h
                 RIB[len(P) - 1] = RIB[i]
     if mirror:
         F = F + [[mi[i] for i in reversed(f)] for f in F]
+    if slit:                                              # (an opening up one side only: a wrap's slit up one leg)
+        sa_, sw_, sz_ = slit
+        keep = []
+        for f_ in F:
+            c_ = sum((P[v] for v in f_), Vector((0, 0, 0))) / len(f_)
+            a_ = math.atan2(c_.x, -(c_.y - B.axis.y))
+            open_w = sw_ * max(0.0, min(1.0, (sz_ - c_.z) / 0.12))     # (narrowing to its top)
+            if c_.z < sz_ and abs(a_ - sa_) < open_w:
+                continue
+            keep.append(f_)
+        dropped_v = {v for f_ in F for v in f_} - {v for f_ in keep for v in f_}
+        F = keep
+        # (its edges straight, not stepped face by face: each point along the opening turned round the body onto the
+        # slit's own edge line, as wide as it is at that height)
+        kept_v = {v for f_ in F for v in f_}
+        near_cut = set()
+        for f_ in F:
+            for v in f_:
+                c_ = P[v]
+                a_ = math.atan2(c_.x, -(c_.y - B.axis.y))
+                ow = sw_ * max(0.0, min(1.0, (sz_ - c_.z) / 0.12))
+                if c_.z < sz_ + 0.01 and abs(a_ - sa_) < ow + 0.12:
+                    near_cut.add(v)
+        ecount_ = {}
+        for f_ in F:
+            for k_ in range(len(f_)):
+                e_ = tuple(sorted((f_[k_], f_[(k_ + 1) % len(f_)])))
+                ecount_[e_] = ecount_.get(e_, 0) + 1
+        bverts = {v for e_, c2 in ecount_.items() if c2 == 1 for v in e_} & near_cut
+        for v in bverts:
+            c_ = P[v]
+            a_ = math.atan2(c_.x, -(c_.y - B.axis.y))
+            ow = sw_ * max(0.0, min(1.0, (sz_ - c_.z) / 0.12))
+            if ow <= 0.0:
+                continue
+            tgt = sa_ + (ow if a_ > sa_ else -ow)
+            r_ = math.hypot(c_.x, c_.y - B.axis.y)
+            P[v] = Vector((math.sin(tgt) * r_, B.axis.y - math.cos(tgt) * r_, c_.z))
     tris = [[f[0], f[k], f[k + 1]] for f in F for k in range(1, len(f) - 1) if len({f[0], f[k], f[k + 1]}) == 3]
     nrms = [Vector((0, 0, 0)) for _ in P]
     for t in tris:
@@ -522,13 +560,14 @@ def top(key, spec, B=None):
         pa, pb = Vector((0.0, 0.0, zbt + 0.02)), Vector((sm, 0.0, z_sh))
         dv = (pb - pa).normalized()
         nv = Vector((dv.z, 0.0, -dv.x))                    # (across the strap, in the back's plane)
-        ve = (Vector((0.0, 0, zbt)) - Vector((bib_x, 0, waist))).normalized()
+        # (at its narrowest, where it meets the straps, as wide as one strap: owner, 30 Dec 2026)
+        ve = (Vector((hw_s, 0, zbt)) - Vector((bib_x, 0, waist))).normalized()
         vn = Vector((ve.z, 0.0, -ve.x))
         if vn.z < 0:
             vn = -vn
         planes = [((0, 0, waist), (0, 0, 1)), ((0, 0, bib_top), (0, 0, 1)), ((bib_x, 0, 0), (1, 0, 0)),
                   ((s0, 0, 0), (1, 0, 0)), ((s1, 0, 0), (1, 0, 0)), ((0, 0, z_sh), (0, 0, 1)),
-                  (tuple(Vector((bib_x, 0, waist))), tuple(vn)),
+                  (tuple(Vector((bib_x, 0, waist))), tuple(vn)), ((0, 0, zbt), (0, 0, 1)),
                   (tuple(pa + nv * hw_s), tuple(nv)), (tuple(pa - nv * hw_s), tuple(nv))]
         for co_, no_ in planes:
             geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
@@ -828,7 +867,7 @@ def top(key, spec, B=None):
                 RIB[i] = (abs(math.atan2(P[src].x, -(P[src].y - B.axis.y))) * 0.15, 10.0 + dz)
     curl_set = set(copy_of) | edge_pts | {i for i in range(len(P)) if P[i].z < hem + 0.04}
     P2, tris = finish(B, name, P, F, UV, WW, curl_set, None, gap, rib=RIB, hides="top", under=under, edge=set(copy_of),
-                      lining=True)
+                      lining=True, embroidery=("garment_%s_emb" % name) if spec.get("edge_flowers") else None)
     # the map: R and B where it covers the body (both halves: the other half's faces mirrored in 3D, found by
     # their own texture places), G its plain cloth
     if True:
@@ -838,6 +877,8 @@ def top(key, spec, B=None):
         if spec.get("pockets"):
             img = draw_pockets(B, img, spec["pockets"])
         Image.fromarray((img * 255).astype(np.uint8), "RGBA").save(os.path.join(OUT, "garment_%s_%s.png" % (name, key)))
+        if spec.get("edge_flowers"):                      # (embroidered round its neckline and cuffs)
+            draw_edge_flowers(B, P, F, os.path.join(OUT, "garment_%s_emb_%s.png" % (name, key)))
     bm.free()
     return B
 
@@ -920,6 +961,10 @@ def add_hood(B, P, F, UV, state, top_gap, own_w):
                     q = q + Vector((0, 0.5 * sag * math.sin(math.pi * t), 0))
             if r == NR or (j == len(neck_l) - 1):
                 q.x = 0.0
+            # (its two front edges closed on the centre line until the opening is wide enough to be one: just
+            # below the V they had stood apart, a slit of skin down Hugh Mane's chest; 30 Dec 2026)
+            if j == 0 and v < v_e:
+                q.x *= _smooth((o - 0.45) / 0.35)
             row.append(len(P))
             P.append(q)
             UV.append(UV[sv])
@@ -1169,6 +1214,88 @@ def draw_embroidery(path, R_m, H_m, band=(0.33, 0.67), res=1024, seed=3):
     Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8), "RGBA").save(path)
 
 
+def draw_edge_flowers(B, P, F, path, res=1024, seed=5):
+    """Embroidery round a top's neckline and cuffs (owner, 30 Dec 2026, Joyce: "some embroidery around her sleeves
+    and neckline"), in the same flowers as her skirt's: a vine just in from each edge, small daisies along it.
+    Drawn by where each texel lies on the body (the top's map is the body's)."""
+    from PIL import Image
+    from mathutils.kdtree import KDTree
+    pos = raster_pos(B, res)
+    rng = np.random.default_rng(seed)
+    loops = boundary_loops(P, F, skip=lambda e: abs(P[e[0]].x) < 2e-4 and abs(P[e[1]].x) < 2e-4)
+    img = np.zeros((res, res, 4))
+    ok = ~np.isnan(pos[..., 0])
+    Q = pos[ok]
+    cols = [np.array(c) for c in ([0.88, 0.25, 0.2], [0.94, 0.56, 0.68], [0.36, 0.52, 0.85], [0.95, 0.6, 0.18],
+                                  [0.95, 0.79, 0.3])]
+    green = np.array([0.3, 0.45, 0.22])
+    hem_z = min(p.z for p in P) + 0.02
+    k = 0
+    for lp in loops:
+        pts = [P[v] for v in lp]
+        if min(p.z for p in pts) < hem_z:                 # (not the hem: the neckline and the cuffs)
+            continue
+        arm = max(abs(p.x) for p in pts) > B.shoulder.x - 0.02
+        cen = sum(pts, Vector((0, 0, 0))) / len(pts)
+        # inward: down from the neckline, up the arm from the cuff
+        for side in (1, -1):
+            for i in range(0, len(pts), 1):
+                a, b = pts[i], pts[(i + 1) % len(pts)]
+                a = Vector((a.x * side, a.y, a.z))
+                b = Vector((b.x * side, b.y, b.z))
+                L = (b - a).length
+                for t in np.arange(0, L, 0.004):
+                    c = a + (b - a) * (t / max(L, 1e-6))
+                    inn = Vector((0, 0, -1)) if not arm else (Vector((cen.x * side, cen.y, cen.z)) - c)
+                    if arm:
+                        inn = Vector((-np.sign(c.x) * 0.7, 0, 0.7))
+                    v = c + inn.normalized() * 0.009
+                    d = np.linalg.norm(Q - np.array(tuple(v)), axis=1)
+                    m = d < 0.0016
+                    sub = img[ok]
+                    sub[m, :3] = green
+                    sub[m, 3] = 1.0
+                    img[ok] = sub
+            # the flowers along it, every 2.5 cm
+            acc = 0.0
+            for i in range(len(pts)):
+                a, b = pts[i], pts[(i + 1) % len(pts)]
+                a = Vector((a.x * side, a.y, a.z))
+                b = Vector((b.x * side, b.y, b.z))
+                acc += (b - a).length
+                if acc < 0.025:
+                    continue
+                acc = 0.0
+                tg = (b - a).normalized()
+                inn = Vector((0, 0, -1)) if not arm else Vector((-np.sign(a.x) * 0.7, 0, 0.7))
+                c = a + inn.normalized() * 0.011
+                dv = Q - np.array(tuple(c))
+                d = np.linalg.norm(dv, axis=1)
+                m = d < 0.012
+                if not m.any():
+                    continue
+                bt = tg.cross(inn.normalized())
+                u_ = dv[m] @ np.array(tuple(tg))
+                w_ = dv[m] @ np.array(tuple(bt.normalized() if bt.length > 1e-6 else Vector((0, 0, 1))))
+                r = np.hypot(u_, w_)
+                th = np.arctan2(w_, u_)
+                rr = 0.0085 if k % 2 else 0.0075
+                petal = r < rr * (0.55 + 0.45 * np.abs(np.cos(th * 4)) ** 0.6)
+                col = cols[k % len(cols)]
+                idx = np.nonzero(ok)
+                sel = np.zeros(len(Q), bool)
+                sel[np.nonzero(m)[0][petal]] = True
+                ctr = np.zeros(len(Q), bool)
+                ctr[np.nonzero(m)[0][r < rr * 0.3]] = True
+                sub = img[ok]
+                sub[sel, :3] = col
+                sub[sel, 3] = 1.0
+                sub[ctr, :3] = [0.95, 0.75, 0.2]
+                img[ok] = sub
+                k += 1
+    Image.fromarray((np.clip(img, 0, 1) * 255).astype(np.uint8), "RGBA").save(path)
+
+
 def skirt(key, spec, B=None):
     """A sheet hanging from a line round the body (a skirt, apron, wrap, sash, ruffle or a coat's tails). spec:
     name; top and bottom (metres from the hip joint); span: the angle round from the front (0) it covers each way
@@ -1226,7 +1353,7 @@ def skirt(key, spec, B=None):
         for c, a in enumerate(angs):
             selc = (np.abs(((sa - a) + math.pi) % (2 * math.pi) - math.pi) < 0.12) & (np.array(sewn["arm"]) == 0)
             if selc.any():
-                z0c[c] = max(z0, float(sp2[selc][:, 2].min()) + 0.025)
+                z0c[c] = max(z0, float(sp2[selc][:, 2].min()) + 0.035)
 
     def zcol(r, c):
         """Its height at row r of column c: the top edge rising in a curve toward the sides by rise (a wrap's
@@ -1349,7 +1476,8 @@ def skirt(key, spec, B=None):
         draw_embroidery(os.path.join(OUT, "garment_%s_emb_%s.png" % (name, key)), R_m, H_m)
     finish(B, name, P, F, UV, WW, curl_set, None, gap, slot="outer", map_=bool(pk), hides="none",
            under=list(spec.get("under", [])) + ([spec["sewn_to"]] if spec.get("sewn_to") else []), edge=set(copy_of),
-           embroidery=("garment_%s_emb" % name) if emb else None)
+           embroidery=("garment_%s_emb" % name) if emb else None,
+           slit=(spec["slit"][0], spec["slit"][1], B.pelvis.z + spec["slit"][2]) if spec.get("slit") else None)
     if pk:
         front_map(B, name, key, pk, spec.get("soot", 0))
     return B
@@ -1599,16 +1727,31 @@ def apron_bib(key, spec, B=None):
     def ring_pt(th, z, out):
         # out from the neck's axis at angle th (0 the front, pi the back) and height z: on whatever is there
         d = Vector((math.sin(th), -math.cos(th), 0.0))
-        o = Vector((0.0, B.axis.y, z))
+        o = Vector((0.0, B.neck.y, z))                     # (from the neck's own middle)
+        # (out from inside the neck: the first surface each way is the neck and what's on it, not the shoulder's
+        # top beyond it, where it had gone out in a point; 30 Dec 2026)
         best = None
-        for t in trees:
-            hit = t.ray_cast(o + d * 0.4, -d, 0.5)
+        rb_ = None
+        for ti, t in enumerate(trees):
+            hit = t.ray_cast(o, d, 0.25)
             if hit[0] is not None:
-                r = (Vector((hit[0].x, hit[0].y - B.axis.y, 0))).length
+                r = (Vector((hit[0].x, hit[0].y - B.neck.y, 0))).length
+                if ti == 0:
+                    rb_ = r
+                elif rb_ is not None and r > rb_ + 0.03:
+                    continue                              # (a garment open at the neck: its shoulder beyond, not on it)
                 best = r if best is None else max(best, r)
         r = max(best or rr0, rr0) + out
         return o + d * r
-    th0 = math.atan2(c0.x - sw / 2, -(c0.y - B.axis.y))
+    th0 = math.atan2(c0.x - sw / 2, -(c0.y - B.neck.y))
+    # (round the neck itself, above the slope of the shoulders: as high as it must be for that; on a broad man's
+    # shoulders it had gone out over their tops in points; 30 Dec 2026)
+    z_neck = B.neck.z - 0.035
+    while z_neck < B.neck.z + 0.06:
+        side_r = Vector((ring_pt(math.pi / 2, z_neck, 0.0).x, ring_pt(math.pi / 2, z_neck, 0.0).y - B.neck.y, 0)).length
+        if side_r < B.rn + 0.03:
+            break
+        z_neck += 0.005
     path = []
     NS = 16
     for k in range(NS + 1):
@@ -1616,20 +1759,46 @@ def apron_bib(key, spec, B=None):
         if t < 0.45:                                     # up the chest to beside the neck
             u = t / 0.45
             th = th0 + (1.15 - th0) * _smooth(u)
-            z = c0.z + (B.neck.z - 0.035 - c0.z) * u
+            z = c0.z + (z_neck - c0.z) * u
         else:                                            # round behind the neck
             u = (t - 0.45) / 0.55
             th = 1.15 + (math.pi - 1.15) * _smooth(u)
-            z = B.neck.z - 0.035 + 0.01 * math.sin(math.pi * u)
+            z = z_neck + 0.01 * math.sin(math.pi * u)
         path.append(ring_pt(th, z, gap + thick + 0.003))
     path[0] = Vector((c0.x - sw / 2, c0.y, c0.z))
+    # (smooth, without a wave where it rises over the shoulder: 30 Dec 2026; eased, and never in toward the neck)
+    for _ in range(6):
+        sm_ = [path[0]] + [(path[k - 1] + path[k] * 2 + path[k + 1]) / 4 for k in range(1, NS)] + [path[NS]]
+        for k in range(1, NS):
+            r_old = Vector((path[k].x, path[k].y - B.neck.y, 0)).length
+            r_new = Vector((sm_[k].x, sm_[k].y - B.neck.y, 0)).length
+            if r_new < r_old:                             # (eased outward only: never pulled in onto the body)
+                d_ = Vector((sm_[k].x, sm_[k].y - B.neck.y, 0)).normalized()
+                sm_[k] = Vector((d_.x * r_old, B.neck.y + d_.y * r_old, sm_[k].z))
+        path = sm_
     srow0 = len(P)
+    wd_prev = None
     for k, q in enumerate(path):
         tg = (path[min(k + 1, NS)] - path[max(k - 1, 0)]).normalized()
         out_ = Vector((q.x, q.y - B.axis.y, 0)).normalized()
         wd = tg.cross(out_).normalized()
+        # (its width turning smoothly along it, lying flat on the body: flipped it had flared out in points at the
+        # shoulders; 30 Dec 2026)
+        if wd_prev is not None and wd.dot(wd_prev) < 0:
+            wd = -wd
+        wd_prev = wd
         a = q - wd * (sw / 2)
         b = q + wd * (sw / 2)
+        # (both its edges down on what's under them, not one held up off it: behind the neck its lower edge had
+        # stood off the shirt with a sliver of light under it; 30 Dec 2026)
+        if 0 < k:
+            for e_ in (a, b):
+                th_e = math.atan2(e_.x, -(e_.y - B.neck.y))
+                p_e = ring_pt(th_e, e_.z, gap + thick + 0.003)
+                r_e = Vector((e_.x, e_.y - B.neck.y, 0)).length
+                r_p = Vector((p_e.x, p_e.y - B.neck.y, 0)).length
+                if r_p < r_e:
+                    e_.x, e_.y = p_e.x, p_e.y
         if k == NS:
             a.x = b.x = 0.0
         P.extend([a, b])
@@ -1652,8 +1821,11 @@ def apron_bib(key, spec, B=None):
             w_ = B.follow_w(p, w_, under)
         WW.append(w_)
     loops = boundary_loops(P, F, skip=lambda e: abs(P[e[0]].x) < 2e-4 and abs(P[e[1]].x) < 2e-4)
-    def nrm_o(v):
-        return Vector((0, -1, 0)) if v < srow0 else Vector((P[v].x, P[v].y - B.axis.y, 0)).normalized()
+    def nrm_o(v):                                         # (out from the body under it: over the shoulder, up)
+        if v < srow0:
+            return Vector((0, -1, 0))
+        l_, n_, _, _ = B.bvh.find_nearest(P[v])
+        return n_ if n_.dot(P[v] - l_) >= 0 else -n_
     copy_of = curl_edges(P, F, UV, loops, nrm_o, lambda v: 0.003 + thick)
     for i, v in copy_of.items():
         WW.append(WW[v])
@@ -1665,8 +1837,8 @@ def apron_bib(key, spec, B=None):
 BIBS = {
     # (owner, 30 Dec 2026: an apron is its own garment, anyone's; a square bib like the overalls', a halter neck,
     # pockets; the brown one leather for the forge, 4 mm thicker)
-    "apronbib": dict(name="apronbib", gap=0.011, under=["bellskirt", "warmtop"], pockets=[(0.0, 0.25, 0.12, 0.08)]),
-    "leatherbib": dict(name="leatherbib", gap=0.01, thick=0.004, under=["workshirt", "trousers"], pockets=[(0.0, 0.25, 0.12, 0.08)], soot=3),
+    "apronbib": dict(name="apronbib", gap=0.011, under=["bellskirt", "warmtop"], pockets=[]),
+    "leatherbib": dict(name="leatherbib", gap=0.01, thick=0.004, under=["workshirt", "trousers"], pockets=[], soot=3),
 }
 
 
@@ -1695,7 +1867,7 @@ def knot(key, spec, B=None):
     P, F = [], []
     ball = spec.get("ball", True)
     # the ball: an ellipsoid a little squared, three tied grooves across it
-    rx, ry, rz = (0.03, 0.016, 0.024) if ball else (0.0, 0.0, 0.0)
+    rx, ry, rz = (0.042, 0.02, 0.032) if ball else (0.0, 0.0, 0.0)
     cen = loc + no * (ry + 0.004)
     NU, NV = (16, 10) if ball else (0, -1)
     base = len(P)
@@ -1715,7 +1887,7 @@ def knot(key, spec, B=None):
             b_ = base + j * NU + (i + 1) % NU
             F.append([a_, b_, b_ + NU, a_ + NU])
     # two tails of cloth hanging from under it, lying on the wrap
-    for (dx, ln, wd) in spec.get("tails", [(-0.016, 0.19, 0.06), (0.018, 0.15, 0.052)]):
+    for (dx, ln, wd) in spec.get("tails", [(-0.02, 0.24, 0.07), (0.022, 0.19, 0.06)]):
         rows = []
         for k in range(9):
             t = k / 8
@@ -1733,7 +1905,7 @@ def knot(key, spec, B=None):
                 b2, _, _, _ = B.bvh.find_nearest(l2)
                 if n2.dot(l2 - b2) < 0:
                     n2 = -n2
-                q = l2 + n2 * (0.004 + (0.003 if dx > 0 else 0.0) + 0.004 * math.sin(math.pi * t))
+                q = l2 + n2 * (0.006 + (0.004 if dx > 0 else 0.0) + 0.006 * math.sin(math.pi * t))
                 row.append(len(P))
                 P.append(q)
             rows.append(row)
@@ -1766,15 +1938,72 @@ def knot(key, spec, B=None):
 
 
 KNOTS = {
-    "wrapknot": dict(name="wrapknot", sewn_to="wrap", over=["swimsuit"], angle=0.85),
+    "wrapknot": dict(name="wrapknot", sewn_to="wrap", over=["swimsuit"], angle=0.6),
     # (a rectangle of the sash's cloth hanging at the hip on the sword's side: owner, 30 Dec 2026)
     "sashtail": dict(name="sashtail", sewn_to="sash", over=["trousers", "vshirt"], angle=-1.05, ball=False,
                      tails=[(0.0, 0.26, 0.08)]),
 }
 
 
+def cuffband(key, spec, B=None):
+    """A band round the end of each sleeve (owner, 30 Dec 2026: Ember's shirt with a yellow band at the end of each
+    sleeve): from the cuff up the sleeve by its width, lying on the sleeve; it moves with it."""
+    B = B or Body(key)
+    T = B.layer(spec["sewn_to"])
+    if T is None:
+        return
+    TP, tris = T["P"], [list(t) for t in T["tris"]]
+    loops = boundary_loops(TP, tris)
+    cuffs = [lp for lp in loops if all(T["arm"][v] for v in lp) and min(TP[v].x for v in lp) > 0.0]
+    if not cuffs:
+        return
+    lp = max(cuffs, key=len)
+    ring = [TP[v].copy() for v in lp]
+    cen = sum(ring, Vector((0, 0, 0))) / len(ring)
+    # up the sleeve: toward the sleeve's points away from the cuff (its axis, from the nearby sleeve points)
+    arm_pts = [TP[i] for i in range(len(TP)) if T["arm"][i] and 0.04 < (TP[i] - cen).length < 0.09]
+    up = (sum(arm_pts, Vector((0, 0, 0))) / max(len(arm_pts), 1) - cen).normalized() if arm_pts else Vector((0, 0, 1))
+    bv = T["bvh"]
+    w = spec.get("width", 0.035)
+    P, F = [], []
+    rows = 4
+    grid = []
+    for q0 in ring:
+        col_ = []
+        for r in range(rows + 1):
+            q = q0 + up * (w * r / rows)
+            l2, n2, _, _ = bv.find_nearest(q)
+            b2, _, _, _ = B.bvh.find_nearest(l2)
+            if n2.dot(l2 - b2) < 0:
+                n2 = -n2
+            col_.append(len(P))
+            P.append(l2 + n2 * 0.0025 + (n2 * 0.0015 if r == 0 else Vector((0, 0, 0))))
+        grid.append(col_)
+    for c0, c1 in zip(grid, grid[1:] + grid[:1]):
+        for r in range(rows):
+            q = [c0[r], c1[r], c1[r + 1], c0[r + 1]]
+            nn = (P[q[1]] - P[q[0]]).cross(P[q[3]] - P[q[0]])
+            mid = (P[q[0]] + P[q[2]]) / 2
+            if nn.dot(mid - (cen + up * (w / 2))) < 0:
+                q.reverse()
+            F.append(q)
+    UV = [(0.0, 0.0)] * len(P)
+    WW = []
+    for p in P:
+        _, kk, _ = T["kd"].find(p)
+        WW.append(dict(T["W"][kk]))
+    finish(B, spec["name"], P, F, UV, WW, set(range(len(P))), None, spec.get("gap", 0.009), slot="outer", map_=False,
+           under=[spec["sewn_to"]])
+
+
+BANDS = {
+    "cuffband": dict(name="cuffband", sewn_to="warmtop", width=0.035),
+}
+
+
 COLLARS = {
-    "frockcollar": dict(name="frockcollar", sewn_to="frockcoat", lapel=0.075, collar=0.05, gap=0.02),
+    # (broad, on the front of the coat: owner, 30 Dec 2026)
+    "frockcollar": dict(name="frockcollar", sewn_to="frockcoat", lapel=0.1, collar=0.06, gap=0.02),
 }
 
 
@@ -1791,7 +2020,7 @@ TOPS = {
     "knittop_hooddown": dict(name="knittop_hooddown", neck="crew", sleeve="long", hem=-0.06, gap=0.0075, rib=True, hood="down"),
     # (no pockets drawn on it: owner, 30 Dec 2026, those at the breasts and the crotch read as dark patches, and
     # at the sides the body's texture drew them in pieces)
-    "tunic": dict(name="tunic", neck="crew", sleeve="long", hem=-0.09, gap=0.007, loose=0.006),
+    "tunic": dict(name="tunic", neck="crew", sleeve="long", hem=-0.09, gap=0.007, loose=0.006, edge_flowers=True),
     "kuspuk": dict(name="kuspuk", neck="crew", sleeve="long", hem=-0.08, gap=0.007, loose=0.008),
     "kuspuk_hoodup": dict(name="kuspuk_hoodup", neck="crew", sleeve="long", hem=-0.08, gap=0.007, loose=0.008, hood="up"),
     "kuspuk_hooddown": dict(name="kuspuk_hooddown", neck="crew", sleeve="long", hem=-0.08, gap=0.007, loose=0.008, hood="down"),
@@ -1808,25 +2037,27 @@ TOPS = {
     # (the shirt under overalls tucked well up inside them: its hem had shown through at the hips)
     "tuckshirt": dict(name="tuckshirt", neck="crew", sleeve="long", hem=0.0, gap=0.006),
     "overalls": dict(name="overalls", region="overalls", gap=0.014, under=["tuckshirt"], over_gap=0.015,
-                     pockets=[(0.25, 0.0, 0.11, 0.09), (-0.08, 2.6, 0.11, 0.12)]),
+                     pockets=[(0.25, 0.0, 0.11, 0.09), (-0.02, 2.6, 0.11, 0.12)]),
 }
 SKIRTS = {
     "bellskirt": dict(name="bellskirt", top=0.06, bottom=-0.82, flare=0.16, gap=0.012, under=["warmtop"]),
     "ribbon": dict(name="ribbon", top=-0.68, bottom=-0.73, flare=0.0, gap=0.003, over_gap=0.004, under=["bellskirt"],
                    sides_sewn=True),
     "apron": dict(name="apron", top=0.06, bottom=-0.45, flare=0.0, span=1.2, gap=0.008, under=["apronbib", "bellskirt", "warmtop"],
-                  bib="apronbib", pockets=[(0.1, -0.12, 0.13, 0.14)]),
+                  bib="apronbib", pockets=[(0.1, -0.17, 0.17, 0.18)], over_gap=0.01),
     "flamenco": dict(name="flamenco", top=0.04, bottom=-0.86, flare=0.12, gap=0.012, under=["bodice"]),
     "ruffle1": dict(name="ruffle1", top=-0.62, bottom=-0.78, flare=0.06, gap=0.006, under=["flamenco"], sides_sewn=True),
     "ruffle2": dict(name="ruffle2", top=-0.42, bottom=-0.6, flare=0.06, gap=0.006, under=["flamenco"], sides_sewn=True),
     # (the frock coat's skirt all round, its front continuous: owner, 30 Dec 2026)
     "tails": dict(name="tails", bottom=-0.5, flare=0.035, span=(0.0, math.pi), gap=0.016, sewn_to="frockcoat",
-                  under=["trousers", "dressshirt", "waistcoat"]),
+                  under=["trousers", "dressshirt", "waistcoat"], over_gap=0.008),
     # (higher, its top rising in a curve to the knot at the hip: owner, 30 Dec 2026)
-    "wrap": dict(name="wrap", top=0.04, bottom=-0.28, flare=0.04, gap=0.006, under=["swimsuit"], rise=0.08),
+    # (open in a slit up one leg, below the knot: owner, 30 Dec 2026)
+    "wrap": dict(name="wrap", top=0.04, bottom=-0.28, flare=0.04, gap=0.006, under=["swimsuit"], rise=0.08,
+                 slit=(0.55, 0.22, -0.1)),
     "sash": dict(name="sash", top=0.08, bottom=-0.02, flare=0.0, gap=0.006, under=["vshirt", "trousers"]),
     "leatherapron": dict(name="leatherapron", top=0.06, bottom=-0.45, flare=0.03, span=1.4, gap=0.016, thick=0.004,
-                         under=["leatherbib", "workshirt", "trousers"], bib="leatherbib", pockets=[(0.1, -0.12, 0.13, 0.14)], soot=2),
+                         under=["leatherbib", "workshirt", "trousers"], bib="leatherbib", pockets=[(0.1, -0.17, 0.17, 0.18)], soot=2),
     "kuspukskirt": dict(name="kuspukskirt", bottom=-0.3, flare=0.05, gap=0.012, sewn_to="kuspuk", under=["trousers"]),
     "kuspuktrim": dict(name="kuspuktrim", top=-0.25, bottom=-0.3, flare=0.0, gap=0.003, over_gap=0.004,
                        under=["kuspukskirt"], sides_sewn=True),
@@ -1855,6 +2086,9 @@ def main():
                     apron_bib(key, BIBS[bib], B)
                     B._layers.pop(bib, None)
                 skirt(key, sp, B)
+        for nm, sp in BANDS.items():
+            if which == "all" or nm in which.split(","):
+                cuffband(key, sp, B)
         for nm, sp in KNOTS.items():
             if which == "all" or nm in which.split(","):
                 knot(key, sp, B)
