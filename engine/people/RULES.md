@@ -281,3 +281,18 @@ The code is in `engine/people/cast3d.py` (hair, beards, face), `kit.py` (the gam
 140. A wrap opens in a slit up one leg below its knot. The knot's two ends hang from it as rectangles of cloth, a shade darker than the wrap.
 141. Straight hair has flat front locks from below the ear instead of tendrils.
 142. A headlamp is a strap round the head over the hair, with a brass lamp and a lit lens at the front. It replaces Woody's glowing thread.
+143. A bow is sewn on as one piece. It has a small wound knot, two loops and two ends that hang down. Each loop is ribbon folded back on itself: narrow at the knot, broad and round at its end, and about half as deep as it is broad. The loops droop, and they are darker toward the knot and on their back layer. The ends are cut on a slant. Every part of the bow stays clear of the cloth beneath it. Ash's obi, the aprons' waist ties and Joy's wrap all use this bow.
+144. An apron has a tie at the waist: a ribbon from the edge of each side round to the back, tied there in a bow.
+145. An apron's bib is a trapezoid. It is wider at the waist, where its sides run out toward the apron's own edges, and it hangs taut as a sheet, bridging hollows such as the dip under the bust. It lies on what is worn on the body, not on a skirt beneath it.
+146. A halter strap climbs and turns round the neck in one smooth curve. Round the neck it lies on the collar, never further out than at the neck's side and back, and never pulled in under what it crosses.
+147. Forge soot is broad, soft smudges, dark across most of their width. They sit at the apron's corners and up the middle above the waist, overlapping and of different strengths.
+148. An eye patch lies against the side of the nose from the bridge down, then crosses to just above the lowest point of the cheekbone. Its rim rests on the skin all round, and its middle stands off over the eye. The test checks every part of the eye, the inner corner included, from the front, both sides, above and below.
+149. A hood that is up covers the ears. Its face opening stays in front of them, and it has room over them.
+150. A frock coat:
+    - has gold scroll and buttons down its front edge;
+    - parts toward the knees, with a strip down the front where the top side lies over the other and casts a shadow on it;
+    - has a thick turned collar that stands at the back and rolls smoothly round, with the lapels short of the armpit;
+    - has sleeves to the wrist, with the shirt's white cuff showing at their edge.
+151. Embroidery on a top can run down the front in a V from the neckline and round each wrist. On a skirt it runs up the full length of each side.
+152. Long loose locks in front pool a little where they rest on the collarbone, wider there, then narrow to a long oval.
+153. Garment checks treat a broad patch seen through a piece made with an opening (a slit, or a bow's gaps) as that opening. A sliver seen there is still a fault.

@@ -912,7 +912,7 @@ def hair(f, body, L, arm):
         for i in range(len(pts) - 1):
             d = S.smin(d, S.cone(p, pts[i], pts[i + 1], radii[i], radii[i + 1]), k)
         return d
-    def ribbon(p, pts, w0, w1, th, k=0.004):
+    def ribbon(p, pts, w0, w1, th, k=0.004, pool=None):
         """A flat lock (owner, 30 Dec 2026: loose hair in front, not ropes): a band w across (half-width, from w0 at
         its root to w1 at its end) and th thick (half), lying flat with its face out from the body's axis, along
         the path resampled smooth every 1.5 cm."""
@@ -939,6 +939,13 @@ def hair(f, body, L, arm):
             dn = np.abs(r @ nrm)
             dl = np.linalg.norm(r - (r @ nrm)[..., None] * nrm, axis=-1)
             w = w0 + (w1 - w0) * (i + s_) / (len(Q) - 1)
+            if pool is not None:
+                # (pooling a little where it rests on the collarbone, wider there, then narrowing below it to a long
+                # oval end: owner, 30 Dec 2026 at 20:54, Tina's)
+                zz = a[2] + s_ * (b[2] - a[2])
+                w = w * (1.0 + 0.85 * np.exp(-((zz - pool) / 0.06) ** 2))
+                below = np.clip((pool - zz) / 0.22, 0.0, 1.0)
+                w = w * (1.0 - 0.5 * below ** 1.5)
             ex, ey = dl - w, dn - th
             seg = np.sqrt(np.maximum(ex, 0) ** 2 + np.maximum(ey, 0) ** 2) + np.minimum(np.maximum(ex, ey), 0) - 0.002
             d = S.smin(d, seg, k)
@@ -1299,7 +1306,7 @@ def hair(f, body, L, arm):
             # show through: owner's check, 30 Dec 2026)
             d = S.smin(d, curt(p), 0.036)
             for pts in flat_locks:                # (the loose hair in front, from behind the ear over the shoulder)
-                d = S.smin(d, ribbon(p, pts, 0.026, 0.017, 0.006), 0.016)
+                d = S.smin(d, ribbon(p, pts, 0.026, 0.02, 0.006, pool=cc[2] - 0.215), 0.016)
             for pts, r0, r1 in locks:             # (the tendrils joined into the sides: no skin between them)
                 d = S.smin(d, lock(p, pts, r0, r1), (0.03 if style in ("straight", "half_up") else 0.02) if r0 < 0.01 else 0.012)
             if style == "half_up":                    # the gathered knot behind the crown
