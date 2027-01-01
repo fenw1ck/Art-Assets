@@ -352,7 +352,8 @@ def raster_uv(polys_uv, res=1024):
 
 
 def finish(B, name, P, F, UV, WW, curl_set, extra, gap, slot="base", rib=None, hides="top", map_=True, under=None,
-           edge=None, mirror=True, embroidery=None, lining=False, slit=None, shade=None, opening=False, bare=None):
+           edge=None, mirror=True, embroidery=None, lining=False, slit=None, shade=None, opening=False, bare=None,
+           face_uv=None):
     """Mirror (unless it's on one side only), carry back to rest, hold its curls and lowest rows off the body at rest too, and save."""
     # (a point of its open edge within 1.5 mm of the middle is on the middle: one a hair off it was mirrored as a
     # second point beside it, and the two halves showed a slit of skin between them down from a V's point;
@@ -448,6 +449,43 @@ def finish(B, name, P, F, UV, WW, curl_set, extra, gap, slot="base", rib=None, h
         need = max(need, 0.0075)
         if h < need:
             P[i] = P[i] + B.rest_n[j] * (need - h)
+    # (split where the body's texture has a seam: a piece cut from the body kept one texture place a point, so the
+    # faces over a seam in the body's map stretched right across the map and, where it's embroidered, drew its
+    # flowers' colours in a line along the seam (the waist at Joyce's back); each corner there now has its own point,
+    # in the same place, with the same normal and weights, only its texture place its face's own; 1 Jan 2027)
+    if face_uv and not slit:
+        n0 = len(F) // 2 if mirror else len(F)
+        twin = {}
+        shade_l = list(shade) if shade is not None and len(shade) == len(P) else None
+        for fi in range(min(len(face_uv), n0)):
+            cu = face_uv[fi]
+            for fj, rev in ((fi, False), (fi + n0, True)) if mirror else ((fi, False),):
+                f_ = F[fj]
+                if len(f_) != len(cu):
+                    continue
+                for j in range(len(f_)):
+                    uvc = cu[len(cu) - 1 - j] if rev else cu[j]
+                    v = f_[j]
+                    if abs(UV[v][0] - uvc[0]) + abs(UV[v][1] - uvc[1]) < 0.004:
+                        continue
+                    key_ = (v, round(uvc[0], 4), round(uvc[1], 4))
+                    if key_ not in twin:
+                        twin[key_] = len(P)
+                        P.append(P[v].copy())
+                        nrms.append(nrms[v].copy())
+                        WW.append(dict(WW[v]))
+                        UV.append(tuple(uvc))
+                        if v in RIB:
+                            RIB[len(P) - 1] = RIB[v]
+                        if v in edge_all:
+                            edge_all.add(len(P) - 1)
+                        if shade_l is not None:
+                            shade_l.append(shade_l[v])
+                    f_[j] = twin[key_]
+        if shade_l is not None:
+            shade = shade_l
+        tris = [[f[0], f[k], f[k + 1]] for f in F for k in range(1, len(f) - 1) if len({f[0], f[k], f[k + 1]}) == 3]
+        print(name, B.key, "split at the body's texture seams:", len(twin), "points")
     data = {
         "name": name, "body": B.key, "slot": slot, "gap": gap,
         "vertex": [[p.x, p.z, -p.y] for p in P],
@@ -776,6 +814,7 @@ def top(key, spec, B=None):
     P = [v.co.copy() for v in bm.verts]
     UV = [UVB.get(v.index, (0.0, 0.0)) for v in bm.verts]
     F = [[v.index for v in f.verts] for f in bm.faces]
+    LUV = [[(lp[uvl].uv[0], 1.0 - lp[uvl].uv[1]) for lp in f.loops] for f in bm.faces]     # (each corner's own)
     armw = {v.index: sum(w for gi, w in v[dl].items() if names[gi] in ("upperarm_l", "lowerarm_l", "hand_l")) for v in bm.verts}
     for i in range(len(P)):
         # (a backstop 2 mm past the gap kept, for the places the idle moves the body against it: the seat, the
@@ -877,7 +916,8 @@ def top(key, spec, B=None):
     P_posed = [p.copy() for p in P]
     F_posed = [list(f_) for f_ in F]
     P2, tris = finish(B, name, P, F, UV, WW, curl_set, None, gap, rib=RIB, hides="top", under=under, edge=set(copy_of),
-                      lining=True, embroidery=("garment_%s_emb" % name) if (spec.get("edge_flowers") or spec.get("front_buttons")) else None)
+                      lining=True, embroidery=("garment_%s_emb" % name) if (spec.get("edge_flowers") or spec.get("front_buttons")) else None,
+                      face_uv=LUV if spec.get("edge_flowers") else None)
     # the map: R and B where it covers the body (both halves: the other half's faces mirrored in 3D, found by
     # their own texture places), G its plain cloth
     if True:
@@ -981,8 +1021,12 @@ def add_hood(B, P, F, UV, state, top_gap, own_w):
                     # (little of it in front, where it had stood out in a dark shelf over the collarbones: the front
                     # drawn taut from the brow down to the seam by the cloth's and the hoodie's weight; owner, 31 Dec
                     # 2026 at 17:52)
-                    q = q + d.normalized() * (0.028 * math.sin(math.pi * t) * _smooth((th - 0.9) / 0.9) *
-                                              (1.0 - 0.85 * _smooth((th - 1.7) / 0.9)))
+                    # (and drawn in under the ears toward the neck, a streamlined line from the head down to the
+                    # seam, not falling straight from the ears' width: owner, 1 Jan 2027, Hugh's, "the fabric in the
+                    # front of the hood seems to bulge around [his] upper neck. I want a more streamlined shape";
+                    # kept off the jaw below by its own clearance)
+                    q = q - d.normalized() * (float(os.environ.get("HOOD_TAPER", "0.03")) *
+                                              math.sin(math.pi * t) ** 1.2 * math.sin(th) ** 2)
                 # (at the back it hangs down past the seam onto the upper back, towards the bra line, and comes
                 # up again to the head: owner, 30 Dec 2026, it had tucked in at the nape)
                 # (and back in toward the top of the back as it comes down to the seam, as a pattern's hood piece
@@ -1081,17 +1125,45 @@ def add_hood(B, P, F, UV, state, top_gap, own_w):
             if i in front_pts:
                 s_ = max(s_, _smooth((v - 0.14) / 0.12))
             if s_ < 0.95:
-                # (moving partly with the neck: kept 3 cm off the jaw and face, which turn and nod with the head)
+                # (moving partly with the neck: kept off the jaw and face, which turn and nod with the head; at 3 cm
+                # it had bulged out round the upper neck: owner, 1 Jan 2027, Hugh's, "I want a more streamlined
+                # shape")
+                JAW = float(os.environ.get("HOOD_JAW", "0.018"))
                 _, kh, dh = head_kd.find(q)
-                if dh is not None and dh < 0.03:
+                if dh is not None and dh < JAW:
                     hp_ = Vector(head_co[kh])
                     dv_ = q - hp_
                     if dv_.length > 1e-6:
-                        q = hp_ + dv_.normalized() * 0.03
+                        q = hp_ + dv_.normalized() * JAW
                         P[i] = q
             w_ = G.blend([{"neck_01": 1.0}, {B.head_bone: 1.0}], [1.0 - s_, s_])
             lo_ = _smooth((B.neck.z - 0.01 - q.z) / 0.06)        # (where it hangs on the back: the back's)
             W[i] = G.blend([w_, {"spine_03": 1.0}], [1.0 - lo_, lo_]) if lo_ > 0 else w_
+        # (its lower part smoothed, along and up, then held off again: held off point by point, where drawn in
+        # toward the neck, it had stood out in steps at the sides; 1 Jan 2027)
+        r_e = int(v_e * NR) + 1
+        nj = len(neck_l)
+        for _ in range(4):
+            upd = {}
+            for r in range(1, r_e):
+                for j in range(nj):
+                    i = rows[r][j]
+                    nb = [rows[r - 1][j], rows[r + 1][j]] + ([rows[r][j - 1]] if j > 0 else []) + ([rows[r][j + 1]] if j < nj - 1 else [])
+                    upd[i] = P[i] * 0.5 + sum((P[k] for k in nb), Vector((0, 0, 0))) * (0.5 / len(nb))
+            for i, q in upd.items():
+                if abs(P[i].x) < 2e-4:
+                    q.x = 0.0
+                P[i] = q
+        for r in range(1, r_e):
+            for j in range(nj):
+                i = rows[r][j]
+                th_i = ths[j]
+                v = vv[i]
+                q = B.clear(P[i], top_gap + 0.018 + 0.03 * _smooth((th_i - 1.9) / 0.8) + 0.008 * (1.0 - _smooth(v / 0.15))
+                            + 0.004 * _smooth((th_i - 0.4) / 0.4) * (1.0 - _smooth((th_i - 1.7) / 0.4)) * _smooth(v / 0.12))
+                if abs(P[i].x) < 2e-4:
+                    q.x = 0.0
+                P[i] = q
     # each face facing out, away from the body, as it finally lies (turned back over the shoulders, the hood's
     # faces had turned inside out and showed through)
     for k in range(f_start, len(F)):
@@ -1465,63 +1537,93 @@ def draw_edge_flowers(B, P, F, path, res=1024, seed=5, vee=0.0, sides=False):
                 k = flower(c, tg, inn, k)
     # (and up each side, over the hips and ribs, carrying on the skirt's flowers down its sides: owner, 31 Dec 2026)
     if sides and neck_lp is not None and not os.environ.get("NOSIDES"):
-        # (from a little above where the skirt is sewn on: lower, a row of the tunic's faces that cross between the
-        # body's texture pieces smeared its lowest flower across the front in specks; 31 Dec 2026)
-        z_lo = min(P[v].z for v in range(len(P))) + 0.12
+        # (laid out as the skirt's own, carrying it on up the side: its vine centred on the side and waving as the
+        # skirt's does, in step with it, its flowers 3 to 4.2 cm apart up it, side to side of the vine as far round
+        # as on the skirt (its band 0.17 of the way round on each side of the side); they had been bunched, petal to petal, a third as far out; owner, 1 Jan 2027, Joyce's:
+        # "the upper side flowers are spaced differently than the skirt side flowers")
+        hem_top = min(P[v].z for v in range(len(P))) + 0.012        # (its hem, as seen: the rolled edge's top)
         z_hi = B.shoulder.z - 0.09
+        zt_sk = hem_top + 0.06                                      # (the skirt's top, up under the hem)
+        hipr = []                                                   # (the hips' girth, by rays out from the middle:
+        for a_h in np.linspace(0.0, math.pi, 13):                   # the hands hang level with them)
+            h_ = B.bvh.ray_cast(Vector((0.0, B.axis.y, B.pelvis.z)), Vector((math.sin(a_h), -math.cos(a_h), 0.0)), 0.4)
+            if h_[0] is not None:
+                hipr.append(math.hypot(h_[0].x, h_[0].y - B.axis.y))
+        R_sk = (float(np.mean(hipr)) if hipr else 0.15) + 0.011
+        hw_a = 0.17 * math.pi                                       # (the band's half-width, round the body)
+        hw_m = hw_a * R_sk
+        leafc = np.array([0.42, 0.56, 0.3])
+
+        def vine_a(z):
+            return math.pi / 2 + 0.25 * hw_a * math.sin((zt_sk - z) / 0.09)
+
+        mid_c = {}
+
+        def mid_y(z):                                               # (the torso's own middle at that height, between
+            zk = round(z, 3)                                        # its front and back: the body's axis lies well
+            if zk not in mid_c:                                     # back at the ribs, and rays from it came out on
+                fh = B.bvh.ray_cast(Vector((0.0, B.axis.y - 0.5, z)), Vector((0, 1, 0)), 1.0)   # the back)
+                bh = B.bvh.ray_cast(Vector((0.0, B.axis.y + 0.5, z)), Vector((0, -1, 0)), 1.0)
+                mid_c[zk] = (fh[0].y + bh[0].y) / 2 if fh[0] is not None and bh[0] is not None else B.axis.y
+            return mid_c[zk]
+
+        def on_side(side, a_, z):
+            return B.bvh.ray_cast(Vector((0.0, mid_y(z), z)), Vector((side * math.sin(a_), -math.cos(a_), 0.0)), 0.4)
+
+        def dab(p3, rad, col):
+            d_ = np.linalg.norm(Q - p3, axis=1)
+            m_ = d_ < rad
+            sub = img[ok]
+            sub[m_, :3] = col
+            sub[m_, 3] = 1.0
+            img[ok] = sub
         for side in (1, -1):
-            prev = None
-            for t in np.linspace(0.0, 1.0, 60):        # the stem, a gentle wave up the side
-                z = z_lo + (z_hi - z_lo) * t
-                a_ = 1.12 + 0.06 * math.sin(t * 9.0)    # (a little forward of the side, as on the skirt, before the arm)
-                dirv = Vector((side * math.sin(a_), -math.cos(a_), 0.0))
-                hit = B.bvh.ray_cast(Vector((0.0, B.axis.y, z)), dirv, 0.4)   # (out from inside: the torso, not the arm)
-                if hit[0] is None:
+            for z in np.arange(hem_top + 0.004, z_hi, 0.0025):       # the vine
+                hit = on_side(side, vine_a(z), z)
+                if hit[0] is not None:
+                    dab(np.array(tuple(hit[0])), 0.0022, green)
+            rng_s = np.random.default_rng(seed + (3 if side > 0 else 7))
+            kk = 0
+            z = hem_top + 0.04
+            while True:
+                r = float(rng_s.uniform(0.02, 0.032))
+                z = max(z, hem_top + r + 0.006)                     # (clear of the hem by its own size: none cut)
+                if z + r > z_hi:
+                    break
+                sd = 1 if kk % 2 else -1
+                av = vine_a(z)
+                vh = on_side(side, av, z)
+                if vh[0] is None:
+                    z += float(rng_s.uniform(0.03, 0.042))
+                    kk += 1
                     continue
-                d = np.linalg.norm(Q - np.array(tuple(hit[0])), axis=1)
-                m = d < 0.0022
-                sub = img[ok]
-                sub[m, :3] = green
-                sub[m, 3] = 1.0
-                img[ok] = sub
-            if os.environ.get("EMBDBG"):
-                print("EMB side", side, "z", round(z_lo, 3), round(z_hi, 3))
-            # flowers along it, side to side: the skirt's own, its design and sizes (owner, 31 Dec 2026 at 17:52: "the
-            # same lower flower design and size"), with its stems and leaves
-            leafc = np.array([0.42, 0.56, 0.3])
-            for i_, t in enumerate(np.linspace(0.05, 0.95, 9)):
-                z = z_lo + (z_hi - z_lo) * t
-                a0 = 1.12 + 0.06 * math.sin(t * 9.0)
-                a_ = a0 + (0.16 if i_ % 2 else -0.16)
-                dirv = Vector((side * math.sin(a_), -math.cos(a_), 0.0))
-                hit = B.bvh.ray_cast(Vector((0.0, B.axis.y, z)), dirv, 0.4)
-                stem0 = B.bvh.ray_cast(Vector((0.0, B.axis.y, z)), Vector((side * math.sin(a0), -math.cos(a0), 0.0)), 0.4)
+                # (as far round from the vine as on the skirt: by metres, round the narrower ribs, they had reached
+                # half across the back)
+                a_ = av + sd * float(rng_s.uniform(0.35, 0.75)) * hw_a
+                hit = on_side(side, a_, z)
                 if hit[0] is None:
+                    z += float(rng_s.uniform(0.03, 0.042))
+                    kk += 1
                     continue
                 c3 = np.array(tuple(hit[0]))
                 inn_ = np.array(tuple(hit[1]))
                 tg_ = np.array([0.0, 0.0, 1.0])
                 bt_ = np.cross(tg_, inn_)
                 bt_ /= max(np.linalg.norm(bt_), 1e-9)
-                if stem0[0] is not None:                  # its short stem from the vine, and a leaf on it
-                    s3 = np.array(tuple(stem0[0]))
-                    for tt in np.linspace(0, 1, 24):
-                        p3 = s3 + (c3 - s3) * tt
-                        d_ = np.linalg.norm(Q - p3, axis=1)
-                        m_ = d_ < 0.0018
-                        sub = img[ok]
-                        sub[m_, :3] = green
-                        sub[m_, 3] = 1.0
-                        img[ok] = sub
-                    l3 = (s3 + c3) / 2 + tg_ * 0.012
-                    dv_ = Q - l3
-                    ex_, ey_ = dv_ @ bt_, dv_ @ tg_
-                    m_ = ((ex_ / 0.011) ** 2 + (ey_ / 0.005) ** 2 < 1) & (np.abs(dv_ @ inn_) < 0.01)
-                    sub = img[ok]
-                    sub[m_, :3] = leafc
-                    sub[m_, 3] = 1.0
-                    img[ok] = sub
-                r = float(rng.uniform(0.02, 0.032))
+                s3 = np.array(tuple(vh[0]))
+                for tt in np.linspace(0, 1, 30):                   # its short stem, bowed a little, and a leaf
+                    a_t = av + (a_ - av) * tt
+                    ht = on_side(side, a_t, z - 0.01 * math.sin(math.pi * tt))
+                    if ht[0] is not None:
+                        dab(np.array(tuple(ht[0])), 0.0018, green)
+                l3 = (s3 + c3) / 2 - tg_ * 0.012
+                dv_ = Q - l3
+                ex_, ey_ = dv_ @ bt_, dv_ @ tg_
+                m_ = ((ex_ / 0.011) ** 2 + (ey_ / 0.005) ** 2 < 1) & (np.abs(dv_ @ inn_) < 0.01)
+                sub = img[ok]
+                sub[m_, :3] = leafc
+                sub[m_, 3] = 1.0
+                img[ok] = sub
                 dv_ = Q - c3
                 near_ = (np.abs(dv_ @ inn_) < 0.012) & (np.linalg.norm(dv_, axis=1) < r * 1.05)
                 ex_, ey_ = dv_ @ bt_, dv_ @ tg_
@@ -1542,6 +1644,10 @@ def draw_edge_flowers(B, P, F, path, res=1024, seed=5, vee=0.0, sides=False):
                 sub[cc_ & (d > r * 0.22), :3] = ctr * 0.8
                 img[ok] = sub
                 k += 1
+                kk += 1
+                z += float(rng_s.uniform(0.03, 0.042))
+            if os.environ.get("EMBDBG"):
+                print("EMB side", side, "hem", round(hem_top, 3), "top", round(z_hi, 3), "flowers", kk, "R_sk", round(R_sk, 3))
     # a V of them down the front from the neckline, as on the owner's blouse (30 Dec 2026 at 20:54), on a stem
     if neck_lp is not None and vee:
         zf = min(P[v].z for v in neck_lp if abs(P[v].x) < 0.03 and P[v].y < B.axis.y)
@@ -2726,22 +2832,42 @@ def _sandal_foot(B, FB, sgn, spec, P, F, WW):
             path.append(p2)
             nr.append(n2)
         strap(path, [d] * len(path), w=0.022, nrms=nr, seat=True, off=0.011)
-    # a band along the top of the outside, from the front band back to the heel strap
+    # the heel strap's place: round the back of the heel, a little above the sole (its outer end, where the band
+    # along the top of the foot comes down to meet it)
+    zc = sole_top + spec.get("heel_h", 0.04)
+    hc = at(0.2, 0.5 * sum(width_at(0.2)))
+    hit_o = B.bvh.ray_cast(Vector((hc.x, hc.y, zc)) + e * 0.12, -e, 0.2)
+    q_out = hit_o[0] if hit_o[0] is not None else Vector((hc.x, hc.y, zc)) + e * 0.035
+    # a band along the top of the outside, from the front band back and down into the heel strap's outer end, one
+    # with it (it had run on up the instep toward the ankle and stopped short of the heel strap: owner, 1 Jan 2027,
+    # "the lengthwise piece curl[s] up towards [the] ankle rather than connect to the heel segment")
     path, nr, wd = [], [], []
-    for k in range(16):
-        s_ = 0.74 - (0.74 - 0.25) * k / 15                # (back to the heel strap, before the heel widens)
-        lo, hi = width_at(s_)
+    for k in range(18):
+        t_ = k / 17
+        s_ = 0.74 - (0.74 - 0.2) * t_
+        lo, hi = width_at(min(max(s_, 0.03), 0.97))
         p2, n2 = top_of(at(s_, lo + (hi - lo) * 0.78), sole_top)
         if n2.z < 0:
             n2 = -n2
         n2 = (n2 + e * 0.6).normalized()                  # (off the foot's side too, out as well as up)
+        wb = _smooth((t_ - 0.45) / 0.55)                  # (easing down onto the heel strap's end, on the foot)
+        if wb > 0:
+            p2 = pa_.lerp(q_out, wb)
+            n2 = na_.lerp(e, wb).normalized()
+        else:
+            pa_, na_, k_a = p2, n2, k
         path.append(p2)
         nr.append(n2)
-        wd.append(n2.cross(d).normalized())
-    strap(path, wd, w=0.018, nrms=nr, seat=True, off=0.0095)
-    # the heel strap: round the back of the heel, a little above the sole, its ends down to the sole's sides
-    zc = sole_top + spec.get("heel_h", 0.04)
-    hc = at(0.2, 0.5 * sum(width_at(0.2)))
+    # (in one smooth line, set on the foot's surface only where it would be in it: projected point by point over
+    # the ankle's bumps it had zigzagged into the heel strap)
+    for _ in range(3):
+        path = [path[0]] + [(path[i - 1] + path[i] * 2 + path[i + 1]) / 4 for i in range(1, len(path) - 1)] + [path[-1]]
+    for i in range(len(path)):
+        hb_ = B.bvh.ray_cast(path[i] + nr[i] * 0.06, -nr[i], 0.12)
+        if hb_[0] is not None and (hb_[0] - path[i]).dot(nr[i]) > 0:
+            path[i] = hb_[0]
+    wd = [n_.cross(d).normalized() for n_ in nr]
+    strap(path, wd, w=0.018, nrms=nr, seat=True, off=0.0105)
     path, nr = [], []
     for k in range(21):
         a_ = -math.pi / 2 - math.pi * k / 20                # (from the inner side round the back to the outer)

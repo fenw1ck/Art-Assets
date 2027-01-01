@@ -310,3 +310,8 @@ The code is in `engine/people/cast3d.py` (hair, beards, face), `kit.py` (the gam
 165. A straw sun hat is woven all over. Its crown is rounded, with a downward crease along the parting line, and stands clear of the head and hair so none shows. A ribbon in the outfit's colour goes round the seam between crown and brim, on the top side. (Owner, 31 Dec 2026, Joy)
 166. Long hair falling beside a collar stays within 3 mm of it in front view. It lands on the shoulder and spreads there, never tucking into the air above it. The V it makes in profile is rounded onto the shoulder. (Owner, 31 Dec 2026, Tina)
 167. A raised hood's upper edge runs across the brow at the forehead hairline. Its front holds little cloth: it runs taut from the hairline down to the neck seam, pulled by the fabric's own weight and the hoodie's, never standing out in a shelf. (Owner, 31 Dec 2026, Hugh)
+168. Embroidery carried up from a skirt onto the top keeps the skirt's own layout: the same vine line, spacing and distance off the vine, and the same flower design and size. No flower crosses a seam. (Owner, 1 Jan 2027, Joyce)
+169. A piece cut from the body is split wherever the body's texture map has a seam, so nothing drawn on it smears along that seam. (1 Jan 2027)
+170. Sandal straps join: the band along the foot runs into the heel strap in one smooth line. No strap ends in the air. (Owner, 1 Jan 2027, Joy)
+171. A hat's crown follows the head's own oval at the hatline, so its foot sits close all round and never hovers. (Owner, 1 Jan 2027, Joy)
+172. A raised hood is streamlined: from the ears it draws in toward the neck in one smooth line, with no bulge round the upper neck or jaw. (Owner, 1 Jan 2027, Hugh)
