@@ -1095,7 +1095,7 @@ def hair(f, body, L, arm):
             d = np.maximum(d, np.abs(X) - xh)
             return np.maximum(d, Z - (z_start + 0.03))
         return fn
-    def long_sheet(th_max, z_start, tip_mid, tip_side, th_top=0.012, th_mid=0.022, firm=False):
+    def long_sheet(th_max, z_start, tip_mid, tip_side, th_top=0.012, th_mid=0.022, firm=False, hug=False):
         """Long hair as one sheet round the back and sides of the head (owner, 30 Dec 2026: it read as a bob from the
         front and side, with ropes beneath): every line round it, from behind one ear round the back to behind the
         other, hangs straight down from the head, resting on the shoulders and lying on the back as it falls, so
@@ -1110,17 +1110,27 @@ def hair(f, body, L, arm):
         h_th = np.arctan2(dx, dy)                                     # 0 straight back, + to the left
         h_r = np.hypot(dx, dy)
         R = np.zeros((len(ths), len(zs)))
+        RB = np.zeros((len(ths), len(zs)))
+        z_jaw = cc[2] - rr[2] * 0.75
         for i, th in enumerate(ths):
             near = np.abs(((h_th - th) + np.pi) % (2 * np.pi) - np.pi) < 0.06
             r = None
             for k, z in enumerate(zs):
                 sel = near & (np.abs(hb[:, 2] - z) < 0.006)
                 rb = float(h_r[sel].max()) if sel.any() else 0.0
+                RB[i, k] = rb + 0.004
+                # (hanging, leaning in only a little; the straight style below the jaw in close to the neck, so that
+                # laid over a collar it lies on it, not out in the air beside it, and lands on the shoulder: owner,
+                # 31 Dec 2026 at 17:52, Tina's, "will not bow out beyond 3 mm from the collar's surface")
+                lean = 2.2 if (hug and z < z_jaw) else 0.55
                 if r is None:
                     r = max(rb, 0.05) + 0.004
                 else:
-                    r = max(rb + 0.004, r - 0.55 * 0.004)              # (hanging, leaning in only a little)
+                    r = max(rb + 0.004, r - lean * 0.004)
                 R[i, k] = r
+        if hug:                                           # (and eased up and down, so it rounds onto the shoulder:
+            for _ in range(4):                            # the V it made in profile softened)
+                R[:, 1:-1] = np.maximum(RB[:, 1:-1], (R[:, :-2] + 2 * R[:, 1:-1] + R[:, 2:]) / 4)
         # smoothed round the head (no notches where a shoulder begins)
         for _ in range(3):
             R[1:-1] = np.maximum(R[1:-1], (R[:-2] + 2 * R[1:-1] + R[2:]) / 4)
@@ -1220,7 +1230,7 @@ def hair(f, body, L, arm):
     lo = cc - rr - 0.07
     hi = cc + rr + 0.07
     parts = []
-    def front_lock(sd, r0=0.02, r1=0.011):
+    def front_lock(sd, r0=0.02, r1=0.011, hug_locks=False):
         """One lock each side tucked behind the ear and lying in front of the shoulder (owner, 26 Dec 2026): from
         the hairline back over the top of the ear, close to the head, behind it, then straight down past the
         lobe until it meets the shoulder, over it and down the chest, lying on it (fall)."""
@@ -1233,9 +1243,18 @@ def hair(f, body, L, arm):
         # forward beside the neck before it drops, so it lands on the collarbone in front of the shoulder, not on
         # the shoulder's crest (owner, 27 Dec 2026), and lies on the chest from there
         z_n = cc[2] - 0.16
-        col = _hb[(np.abs(_hb[:, 0] - e[0]) < 0.012) & (np.abs(_hb[:, 2] - z_n) < 0.012)]
+        x0 = e[0]
+        if hug_locks:
+            # (close beside the neck as it falls, not out at the head's width in the air: laid over a collar it then
+            # lies on it, 3 mm off, lands on the collarbone and spreads there; owner, 31 Dec 2026 at 17:52, Tina's)
+            nk = _hb[(np.abs(_hb[:, 2] - (z_n + 0.03)) < 0.008) & (np.abs(_hb[:, 1] - cc[1]) < 0.07)
+                     & (np.abs(_hb[:, 0] - cc[0]) < 0.1)]
+            if len(nk):
+                nx = float(np.abs(nk[:, 0] - cc[0]).max())
+                x0 = cc[0] + sd * (nx + 0.012 + r * 0.5)
+        col = _hb[(np.abs(_hb[:, 0] - x0) < 0.012) & (np.abs(_hb[:, 2] - z_n) < 0.012)]
         y_f = (col[:, 1].min() - r - 0.004) if len(col) else e[1] - 0.05
-        down = fall(e[0], y_f, z_n + 0.02, cc[2] - 0.36, -1, r)
+        down = fall(x0, y_f, z_n + 0.02, cc[2] - 0.36, -1, r)
         return head_path + behind[1:] + down
     def tendril(sd):
         """A small, light strand in front of the ear (behind any tucked bangs), down to the jawline (owner,
@@ -1261,7 +1280,7 @@ def hair(f, body, L, arm):
         # (straight: the sheet down the back alone, the hair at the sides brought forward over the shoulders as
         # loose locks in front, so the back's V isn't broken by a step round the shoulder: owner, 30 Dec 2026)
         curt = long_sheet(1.2 if style == "straight" else 1.62, cc[2] + rr[2] * 0.15, -0.6, -0.4, th_top=0.012,
-                         th_mid=0.022, firm=style in ("straight", "half_up"))
+                         th_mid=0.022, firm=style in ("straight", "half_up"), hug=(style == "straight"))
         ear_x = float(np.abs(_hb[(_hb[:, 2] > cc[2] + rr[2] * (ear_d["bottom"] - 0.05)) & (_hb[:, 2] < cc[2] + rr[2] * (ear_d["top"] + 0.05))
                                  & (np.abs(_hb[:, 1] - cc[1]) < rr[1] * 0.6)][:, 0] - cc[0]).max()) if len(_hb) else rr[0] * 1.15
         sx = max(rr[0] + 0.016, ear_x + 0.01)
@@ -1287,7 +1306,7 @@ def hair(f, body, L, arm):
         locks = [] if style == "straight" else [(tendril(sd), 0.0055, 0.0025) for sd in (1, -1)]
         # (from below the ear, where it comes out of the side, forward over the shoulder: begun behind the ear it
         # left a pocket of skin under the side at the jaw; 30 Dec 2026)
-        flat_locks = [[q for q in front_lock(sd, 0.03, 0.026) if q[2] < cc[2] + rr[2] * (ear_d["bottom"] - 0.25)]
+        flat_locks = [[q for q in front_lock(sd, 0.03, 0.026, hug_locks=True) if q[2] < cc[2] + rr[2] * (ear_d["bottom"] - 0.25)]
                       for sd in (1, -1)] if style == "straight" and not os.environ.get("NOFLAT") else []
         if style == "half_up":
             knot = P(0.0, 0.96, 0.42)

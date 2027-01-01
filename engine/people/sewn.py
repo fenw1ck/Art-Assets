@@ -940,10 +940,17 @@ def add_hood(B, P, F, UV, state, top_gap, own_w):
     # edge had run behind them; owner, 30 Dec 2026 at 20:54)
     OPEN = float(os.environ.get("HOOD_OPEN", "1.3"))
 
+    # (its upper edge across the brow at the forehead's hairline, the opening closing there in a rounded curve, not
+    # left open to the crown: owner, 31 Dec 2026 at 17:52, Hugh's, "the upper edge of the hood aligns with the
+    # forehead hairline"; the hairline about 0.55 of the head's half-height above its middle)
+    ph_h = math.asin(max(-0.9, min(0.95, (0.55 * hr.z - 0.005) / rz)))
+    v_h = v_e + (1 - v_e) * (ph_h - phi_e) / (math.pi / 2 - phi_e)
+
     def opening(v):                                                 # the face's opening, as an angle from the front
         if v < v_e:
             return OPEN * _smooth(v / v_e) ** 0.8
-        return OPEN - 0.35 * ((v - v_e) / (1 - v_e)) ** 2
+        s_ = min(1.0, (v - v_e) / max(v_h - v_e, 1e-6))
+        return OPEN * max(0.0, 1.0 - s_ * s_) ** 0.55
 
     def ell(th, ph):
         # (roomier behind, low down, where the head tips back against it: owner's check, 30 Dec 2026)
@@ -971,7 +978,10 @@ def add_hood(B, P, F, UV, state, top_gap, own_w):
                 # (falling out towards the shoulders between the seam and the ears: a cowl, not a tube)
                 d = Vector((q.x, q.y - ax_y, 0.0))
                 if d.length > 1e-6:                    # (to the sides, not behind: there it comes back in to the seam)
-                    q = q + d.normalized() * (0.028 * math.sin(math.pi * t) * min(1.0, th / 0.9) *
+                    # (little of it in front, where it had stood out in a dark shelf over the collarbones: the front
+                    # drawn taut from the brow down to the seam by the cloth's and the hoodie's weight; owner, 31 Dec
+                    # 2026 at 17:52)
+                    q = q + d.normalized() * (0.028 * math.sin(math.pi * t) * _smooth((th - 0.9) / 0.9) *
                                               (1.0 - 0.85 * _smooth((th - 1.7) / 0.9)))
                 # (at the back it hangs down past the seam onto the upper back, towards the bra line, and comes
                 # up again to the head: owner, 30 Dec 2026, it had tucked in at the nape)
@@ -1057,7 +1067,7 @@ def add_hood(B, P, F, UV, state, top_gap, own_w):
             th_i = ths[col_i[i]]
             q = B.clear(P[i], 0.022 if v > v_e else top_gap + 0.018 + 0.03 * _smooth((th_i - 1.9) / 0.8)
                         + 0.008 * (1.0 - _smooth(v / 0.15))
-                        + 0.014 * _smooth((th_i - 0.4) / 0.4) * (1.0 - _smooth((th_i - 1.7) / 0.4)) * _smooth(v / 0.12))
+                        + 0.004 * _smooth((th_i - 0.4) / 0.4) * (1.0 - _smooth((th_i - 1.7) / 0.4)) * _smooth(v / 0.12))
             if hair:
                 q = B.clear_over(q, 0.008, hair, reach=0.06)
             if abs(P[i].x) < 2e-4:
@@ -1476,14 +1486,62 @@ def draw_edge_flowers(B, P, F, path, res=1024, seed=5, vee=0.0, sides=False):
                 img[ok] = sub
             if os.environ.get("EMBDBG"):
                 print("EMB side", side, "z", round(z_lo, 3), round(z_hi, 3))
-            for i_, t in enumerate(np.linspace(0.05, 0.95, 8)):   # flowers along it, side to side, the skirt's size
+            # flowers along it, side to side: the skirt's own, its design and sizes (owner, 31 Dec 2026 at 17:52: "the
+            # same lower flower design and size"), with its stems and leaves
+            leafc = np.array([0.42, 0.56, 0.3])
+            for i_, t in enumerate(np.linspace(0.05, 0.95, 9)):
                 z = z_lo + (z_hi - z_lo) * t
-                a_ = 1.12 + 0.06 * math.sin(t * 9.0) + (0.1 if i_ % 2 else -0.1)
+                a0 = 1.12 + 0.06 * math.sin(t * 9.0)
+                a_ = a0 + (0.16 if i_ % 2 else -0.16)
                 dirv = Vector((side * math.sin(a_), -math.cos(a_), 0.0))
-                hit = B.bvh.ray_cast(Vector((0.0, B.axis.y, z)), dirv, 0.4)   # (out from inside: the torso, not the arm)
+                hit = B.bvh.ray_cast(Vector((0.0, B.axis.y, z)), dirv, 0.4)
+                stem0 = B.bvh.ray_cast(Vector((0.0, B.axis.y, z)), Vector((side * math.sin(a0), -math.cos(a0), 0.0)), 0.4)
                 if hit[0] is None:
                     continue
-                k = flower(hit[0], Vector((0, 0, 1)), Vector((-side, 0, 0)), k, size=1.6)
+                c3 = np.array(tuple(hit[0]))
+                inn_ = np.array(tuple(hit[1]))
+                tg_ = np.array([0.0, 0.0, 1.0])
+                bt_ = np.cross(tg_, inn_)
+                bt_ /= max(np.linalg.norm(bt_), 1e-9)
+                if stem0[0] is not None:                  # its short stem from the vine, and a leaf on it
+                    s3 = np.array(tuple(stem0[0]))
+                    for tt in np.linspace(0, 1, 24):
+                        p3 = s3 + (c3 - s3) * tt
+                        d_ = np.linalg.norm(Q - p3, axis=1)
+                        m_ = d_ < 0.0018
+                        sub = img[ok]
+                        sub[m_, :3] = green
+                        sub[m_, 3] = 1.0
+                        img[ok] = sub
+                    l3 = (s3 + c3) / 2 + tg_ * 0.012
+                    dv_ = Q - l3
+                    ex_, ey_ = dv_ @ bt_, dv_ @ tg_
+                    m_ = ((ex_ / 0.011) ** 2 + (ey_ / 0.005) ** 2 < 1) & (np.abs(dv_ @ inn_) < 0.01)
+                    sub = img[ok]
+                    sub[m_, :3] = leafc
+                    sub[m_, 3] = 1.0
+                    img[ok] = sub
+                r = float(rng.uniform(0.02, 0.032))
+                dv_ = Q - c3
+                near_ = (np.abs(dv_ @ inn_) < 0.012) & (np.linalg.norm(dv_, axis=1) < r * 1.05)
+                ex_, ey_ = dv_ @ bt_, dv_ @ tg_
+                d = np.hypot(ex_, ey_)
+                th = np.arctan2(ey_, ex_)
+                npet = 12 if k % 3 else 6
+                petal = near_ & (d < r * (0.55 + 0.45 * np.abs(np.cos(th * npet / 2)) ** 0.6))
+                col = cols[k % len(cols)]
+                ctr = np.array([0.95, 0.75, 0.2] if k % 4 else [0.85, 0.3, 0.2])
+                sub = img[ok]
+                sub[petal, :3] = col
+                sub[petal, 3] = 1.0
+                st_ = petal & (d > r * 0.85) & (np.abs(np.sin(th * npet / 2)) < 0.25)
+                sub[st_, :3] = col * 0.75
+                cc_ = near_ & (d < r * 0.3)
+                sub[cc_, :3] = ctr
+                sub[cc_, 3] = 1.0
+                sub[cc_ & (d > r * 0.22), :3] = ctr * 0.8
+                img[ok] = sub
+                k += 1
     # a V of them down the front from the neckline, as on the owner's blouse (30 Dec 2026 at 20:54), on a stem
     if neck_lp is not None and vee:
         zf = min(P[v].z for v in neck_lp if abs(P[v].x) < 0.03 and P[v].y < B.axis.y)
