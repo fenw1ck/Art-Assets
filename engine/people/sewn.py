@@ -578,11 +578,18 @@ def top(key, spec, B=None):
             aw += sum(w for gi, w in v[dl].items() if names[gi] in ("upperarm_l", "lowerarm_l", "hand_l"))
         return aw / max(len(f.verts), 1) > 0.5
 
-    def cut(co_, no_, drop):
+    def cut(co_, no_, drop, close=0):
         geom = bm.verts[:] + bm.edges[:] + bm.faces[:]
         bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-5, plane_co=co_, plane_no=no_)
-        gone = [f for f in bm.faces if (f.calc_center_median() - co_).dot(no_) > 0 and drop(f)]
-        bmesh.ops.delete(bm, geom=gone, context="FACES")
+        gone = {f for f in bm.faces if (f.calc_center_median() - co_).dot(no_) > 0 and drop(f)}
+        # (a cut face with kept faces on two sides or more kept: a lone face cut out inside had left a slot, a thin
+        # diagonal line of skin at the front of Joy Walking's armpit; owner, 2 Jan 2027)
+        for _ in range(close):
+            back = {f for f in gone if sum(1 for e in f.edges for g in e.link_faces if g is not f and g not in gone) >= 2}
+            if not back:
+                break
+            gone -= back
+        bmesh.ops.delete(bm, geom=list(gone), context="FACES")
     if spec.get("region") == "overalls":
         ankle = float(B.co[:, 2].min()) + 0.11
         waist = B.pelvis.z + 0.1
@@ -679,7 +686,7 @@ def top(key, spec, B=None):
         # (below the armpit only what is mostly the arm's: 30 Dec 2026, the side of a full bust, partly the arm's,
         # was cut out of Joy Walking's bathing suit in holes)
         cut(ap, an, lambda f: f.calc_center_median().z > arm_pit or arm_any(f) > 0.5
-            or (arm_any(f) > 0.12 and f.calc_center_median().z > arm_pit - 0.03))
+            or (arm_any(f) > 0.12 and f.calc_center_median().z > arm_pit - 0.03), close=3)
         cuff_pt, cuff_dir = ap, an
     else:
         if sleeve == "long":
@@ -1106,12 +1113,19 @@ def add_hood(B, P, F, UV, state, top_gap, own_w):
                 hi_ = _smooth((q.z - (B.neck.z - 0.02)) / 0.04)
                 W[i] = G.blend([W_, {"neck_01": 1.0}], [1.0 - hi_, hi_]) if hi_ > 0 else W_
     else:
+        def low_gap(v, th_i):
+            # (how far off the body below the ears; in front it comes down into the seam, curving in to the shirt
+            # as the hood's cloth slouches just above it, not standing out in a step from it at the seam: owner,
+            # 2 Jan 2027, Hugh's, "make the seam in the front where hoodie and torso meet [a] smoother gradient")
+            fr = 1.0 - _smooth((th_i - 1.3) / 0.5)              # (in front and at the sides; not behind)
+            ramp = 1.0 - fr * (1.0 - (0.35 + 0.65 * _smooth(v / 0.25)))
+            return (top_gap + (0.018 + 0.004 * _smooth((th_i - 0.4) / 0.4) * (1.0 - _smooth((th_i - 1.7) / 0.4))
+                               * _smooth(v / 0.12)) * ramp
+                    + 0.03 * _smooth((th_i - 1.9) / 0.8) + 0.008 * (1.0 - _smooth(v / 0.15)) * (1.0 - fr))
         for i in new:
             v = vv[i]
             th_i = ths[col_i[i]]
-            q = B.clear(P[i], 0.022 if v > v_e else top_gap + 0.018 + 0.03 * _smooth((th_i - 1.9) / 0.8)
-                        + 0.008 * (1.0 - _smooth(v / 0.15))
-                        + 0.004 * _smooth((th_i - 0.4) / 0.4) * (1.0 - _smooth((th_i - 1.7) / 0.4)) * _smooth(v / 0.12))
+            q = B.clear(P[i], 0.022 if v > v_e else low_gap(v, th_i))
             if hair:
                 q = B.clear_over(q, 0.008, hair, reach=0.06)
             if abs(P[i].x) < 2e-4:
@@ -1159,11 +1173,52 @@ def add_hood(B, P, F, UV, state, top_gap, own_w):
                 i = rows[r][j]
                 th_i = ths[j]
                 v = vv[i]
-                q = B.clear(P[i], top_gap + 0.018 + 0.03 * _smooth((th_i - 1.9) / 0.8) + 0.008 * (1.0 - _smooth(v / 0.15))
-                            + 0.004 * _smooth((th_i - 0.4) / 0.4) * (1.0 - _smooth((th_i - 1.7) / 0.4)) * _smooth(v / 0.12))
+                q = B.clear(P[i], low_gap(v, th_i))
+                # (and in front, eased down onto the shirt as it nears the seam, so it leaves the chest gradually,
+                # curving in to the seam as cloth slouching into it: it had stood 2.6 cm off 3 cm above the seam, a
+                # crease where the two met; owner, 2 Jan 2027, Hugh's)
+                fr = 1.0 - _smooth((th_i - 0.7) / 0.5)          # (the front only: by the shoulders, where the
+                if fr > 0:                                       # nearest of the body leaps, it had crumpled)
+                    bl, _, _, _ = B.bvh.find_nearest(q)
+                    if bl is not None:
+                        dv_ = q - bl
+                        d_ = dv_.length
+                        k_ = 1.0 - fr * (1.0 - (0.4 + 0.6 * _smooth(v / 0.35)))
+                        if d_ > 1e-6:
+                            q = bl + dv_ * (max(k_ * d_, top_gap + 0.006) / d_)
                 if abs(P[i].x) < 2e-4:
                     q.x = 0.0
                 P[i] = q
+        # (smoothed again, so the front eased down onto the shirt runs on into the sides with no fold between:
+        # dark slivers had stood where they met; then only held off where it's come too close)
+        for _ in range(2):
+            upd = {}
+            for r in range(1, r_e):
+                for j in range(nj):
+                    i = rows[r][j]
+                    nb = [rows[r - 1][j], rows[r + 1][j]] + ([rows[r][j - 1]] if j > 0 else []) + ([rows[r][j + 1]] if j < nj - 1 else [])
+                    upd[i] = P[i] * 0.5 + sum((P[k] for k in nb), Vector((0, 0, 0))) * (0.5 / len(nb))
+            for i, q in upd.items():
+                if abs(P[i].x) < 2e-4:
+                    q.x = 0.0
+                P[i] = q
+        for r in range(1, r_e):
+            for j in range(nj):
+                i = rows[r][j]
+                q = B.clear(P[i], top_gap + 0.006)
+                if hair:
+                    q = B.clear_over(q, 0.008, hair, reach=0.06)
+                if abs(P[i].x) < 2e-4:
+                    q.x = 0.0
+                P[i] = q
+    if os.environ.get("HOODDBG"):
+        for jj in range(0, len(neck_l), max(1, len(neck_l) // 6)):
+            out_ = []
+            for r in range(0, NR // 2):
+                i = rows[r][jj]
+                bl, bn, _, _ = B.bvh.find_nearest(P[i])
+                out_.append("%.3f/%.3f" % ((P[i] - bl).length, P[i].z))
+            print("HOOD th", round(ths[jj], 2), " ".join(out_))
     # each face facing out, away from the body, as it finally lies (turned back over the shoulders, the hood's
     # faces had turned inside out and showed through)
     for k in range(f_start, len(F)):
@@ -1388,6 +1443,8 @@ def draw_embroidery(path, R_m, H_m, band=(0.33, 0.67), res=1024, seed=3):
         put(((X - lx) / 0.011) ** 2 + ((Y - ly) / 0.005) ** 2 < 1, leaf)
         yv += rng.uniform(0.03, 0.042)
         k += 1
+    if os.environ.get("EMBDBG"):
+        print("EMB skirt H_m", round(H_m, 3), "R_m", round(R_m, 3), "flowers", [round(f_[1], 3) for f_ in flowers])
     for (xv, yv, r, c, k) in flowers:
         dx, dy = X - xv, Y - yv
         d = np.hypot(dx, dy)
@@ -1549,7 +1606,9 @@ def draw_edge_flowers(B, P, F, path, res=1024, seed=5, vee=0.0, sides=False):
             h_ = B.bvh.ray_cast(Vector((0.0, B.axis.y, B.pelvis.z)), Vector((math.sin(a_h), -math.cos(a_h), 0.0)), 0.4)
             if h_[0] is not None:
                 hipr.append(math.hypot(h_[0].x, h_[0].y - B.axis.y))
-        R_sk = (float(np.mean(hipr)) if hipr else 0.15) + 0.011
+        # (the skirt's own radius where its flowers are drawn: its band's half-width is a fraction of that; it
+        # stands about 4.5 cm off the hips, f_thin's 0.182 against hips of 0.137; 2 Jan 2027)
+        R_sk = (float(np.mean(hipr)) if hipr else 0.15) + 0.045
         hw_a = 0.17 * math.pi                                       # (the band's half-width, round the body)
         hw_m = hw_a * R_sk
         leafc = np.array([0.42, 0.56, 0.3])
@@ -1597,9 +1656,14 @@ def draw_edge_flowers(B, P, F, path, res=1024, seed=5, vee=0.0, sides=False):
                     z += float(rng_s.uniform(0.03, 0.042))
                     kk += 1
                     continue
-                # (as far round from the vine as on the skirt: by metres, round the narrower ribs, they had reached
-                # half across the back)
+                # (as far round the side as on the skirt, and as thinly: the band the same share of the way round,
+                # and, being narrower round the ribs than the skirt is round, its flowers further apart up it by as
+                # much, so there are as many to a hand's breadth of cloth; with the skirt's spacing up a narrower
+                # body they had been half again as thick as on the skirt; owner, 2 Jan 2027, Joyce's, "more densely
+                # populated from hip to armpit than from hip to bottom of skirt")
+                rl = max(math.hypot(vh[0].x, vh[0].y - mid_y(z)), 0.05)
                 a_ = av + sd * float(rng_s.uniform(0.35, 0.75)) * hw_a
+                stretch = max(1.0, R_sk / rl)
                 hit = on_side(side, a_, z)
                 if hit[0] is None:
                     z += float(rng_s.uniform(0.03, 0.042))
@@ -1645,7 +1709,9 @@ def draw_edge_flowers(B, P, F, path, res=1024, seed=5, vee=0.0, sides=False):
                 img[ok] = sub
                 k += 1
                 kk += 1
-                z += float(rng_s.uniform(0.03, 0.042))
+                if os.environ.get("EMBDBG"):
+                    print("EMB top", side, round(z, 3), round(stretch, 2))
+                z += float(rng_s.uniform(0.03, 0.042)) * stretch
             if os.environ.get("EMBDBG"):
                 print("EMB side", side, "hem", round(hem_top, 3), "top", round(z_hi, 3), "flowers", kk, "R_sk", round(R_sk, 3))
     # a V of them down the front from the neckline, as on the owner's blouse (30 Dec 2026 at 20:54), on a stem

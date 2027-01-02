@@ -315,3 +315,7 @@ The code is in `engine/people/cast3d.py` (hair, beards, face), `kit.py` (the gam
 170. Sandal straps join: the band along the foot runs into the heel strap in one smooth line. No strap ends in the air. (Owner, 1 Jan 2027, Joy)
 171. A hat's crown follows the head's own oval at the hatline, so its foot sits close all round and never hovers. (Owner, 1 Jan 2027, Joy)
 172. A raised hood is streamlined: from the ears it draws in toward the neck in one smooth line, with no bulge round the upper neck or jaw. (Owner, 1 Jan 2027, Hugh)
+173. Embroidery carried from a skirt onto a narrower top keeps the skirt's density: the same number of flowers per patch of cloth, as well as the same share of the way round. (Owner, 2 Jan 2027, Joyce)
+174. A ribbon's ends lie on whatever is beneath them, such as a hat's brim, and never go through it. (Owner, 2 Jan 2027, Joy)
+175. A cut edge has no slots: a cut never leaves a lone gap inside the piece. (Owner, 2 Jan 2027, Joy)
+176. A raised hood meets its top in a smooth gradient in front: it eases down onto the top and curves into the seam, like cloth slouching into it, never standing out in a step. (Owner, 2 Jan 2027, Hugh)
