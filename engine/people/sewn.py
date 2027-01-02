@@ -858,10 +858,19 @@ def top(key, spec, B=None):
     # the loose edges rounded: hem, cuffs or armholes, neckline (or the hood's opening)
     tree = BVHTree.FromPolygons(P, F)
 
+    hc_ = head_shape(B)[0] if hood_pts else None
+
     def nrm_of(v):
         loc, no, _, _ = tree.find_nearest(P[v])
-        bl, _, _, _ = B.bvh.find_nearest(P[v])
         no = no if no is not None else Vector((0, 0, 1))
+        if hc_ is not None and v in hood_pts and P[v].z > B.neck.z:
+            # (a hood's, out from the head's middle: out from the body's nearest, which by the ear leaps from one
+            # side of it to the other, its rim had rolled in and out there, crumpled; owner, 2 Jan 2027, Hugh's,
+            # "extra wrinkling at the ears")
+            if no.dot(P[v] - hc_) < 0:
+                no = -no
+            return no
+        bl, _, _, _ = B.bvh.find_nearest(P[v])
         if bl is not None and no.dot(P[v] - bl) < 0:
             no = -no
         return no
@@ -872,7 +881,7 @@ def top(key, spec, B=None):
         if fo and (abs(P[v].x - fo) < 0.004 or P[v].y > B.axis.y - 0.014 or P[v].z > B.neck.z - 0.059):
             return 0.0004                       # (its cut edges hidden under the coat: barely rolled, so not seen)
         if v in hood_pts:                       # (a hood's opening rolled about 9 mm across: owner, 30 Dec 2026),
-            return -0.009                       # (rolled outwards, as a turned-back edge: inwards it met the jaw)
+            return float(os.environ.get("HOOD_RIM", "-0.009"))   # (rolled outwards, as a turned-back edge: inwards it met the jaw)
         bl, _, _, d = B.bvh.find_nearest(P[v])
         h = (P[v] - bl).length if bl is not None else 0.01
         dep = max(0.0015, min(0.0035, h - max(0.0045, gap * 0.5 + 0.0025)))   # (never under the half gap kept)
@@ -1003,7 +1012,9 @@ def add_hood(B, P, F, UV, state, top_gap, own_w):
         # (roomier behind, low down, where the head tips back against it: owner's check, 30 Dec 2026)
         back = 0.022 * max(0.0, math.sin(th - math.pi / 2)) * max(0.0, math.cos(ph)) ** 2 * (1.0 - max(0.0, math.sin(ph)))
         # (roomier over the ears, which stand out from the head: closed over them, they had pushed through)
-        ear = 0.018 * math.sin(th) ** 4 * math.exp(-((ph - phi_e) / 0.45) ** 2)
+        # (broad and gentle, rising over them, not a bump at the face's edge: there its rim had creased over them;
+        # owner, 2 Jan 2027, Hugh's, "extra wrinkling at the ears")
+        ear = 0.04 * math.sin(th) ** 4 * math.exp(-((ph - phi_e) / 0.85) ** 2)
         return Vector(((rx + ear) * math.cos(ph) * math.sin(th), hcy - ry * math.cos(ph) * math.cos(th) + back,
                        hc.z + 0.005 + rz * math.sin(ph)))
     ths = [max(0.0, min(math.pi, math.atan2(P[v].x, -(P[v].y - ax_y)))) for v in neck_l]
@@ -1211,6 +1222,73 @@ def add_hood(B, P, F, UV, state, top_gap, own_w):
                 if abs(P[i].x) < 2e-4:
                     q.x = 0.0
                 P[i] = q
+        # (above the ears too, smoothed round and up, the face's edge left where it is, then held off the head and
+        # hair again: held off point by point it had creased over the ears; owner, 2 Jan 2027, Hugh's, "extra
+        # wrinkling at the ears")
+        # (smoothed and held off in turn, four times, so it settles smooth and clear of them: pushed off the spiky
+        # hair and the ears point by point, neighbours had gone different ways and folded)
+        # (held off by an amount that changes smoothly about the ears' height, not a step: held 1 cm off below and
+        # 2.2 cm above, it had folded there, the wrinkling at the ears)
+        def g_off(v):
+            return top_gap + 0.006 + (0.022 - top_gap - 0.006) * _smooth((v - (v_e - 0.16)) / 0.3)
+        for _ in range(int(os.environ.get("HOOD_CYC", "5"))):
+            upd = {}
+            for r in range(1, NR):
+                for j in range(0, nj):
+                    i = rows[r][j]
+                    # (the face's edge along itself only, so it stays the edge)
+                    nb = [rows[r - 1][j], rows[r + 1][j]] + (([rows[r][j - 1]] + ([rows[r][j + 1]] if j < nj - 1 else []))
+                                                             if j > 0 else [])
+                    upd[i] = P[i] * 0.4 + sum((P[k] for k in nb), Vector((0, 0, 0))) * (0.6 / len(nb))
+            for i, q in upd.items():
+                if abs(P[i].x) < 2e-4:
+                    q.x = 0.0
+                P[i] = q
+            # (each point's push off the head and hair, smoothed over its neighbours before it's made: made point
+            # by point, beside the ear, where the nearest of the head may be the ear's back, neighbours were pushed
+            # different ways)
+            push = {}
+            for r in range(1, NR + 1):
+                for j in range(nj):
+                    i = rows[r][j]
+                    q = B.clear(P[i], g_off(vv[i]))
+                    if hair:
+                        q = B.clear_over(q, 0.008, hair, reach=0.06)
+                    push[i] = q - P[i]
+            for _ in range(2):
+                sp = {}
+                for r in range(1, NR + 1):
+                    for j in range(nj):
+                        i = rows[r][j]
+                        nb = [rows[r - 1][j]] + ([rows[r + 1][j]] if r < NR else []) + ([rows[r][j - 1]] if j > 0 else []) \
+                            + ([rows[r][j + 1]] if j < nj - 1 else [])
+                        nb = [k for k in nb if k in push]
+                        avg = sum((push[k] for k in nb), Vector((0, 0, 0))) / max(len(nb), 1)
+                        sp[i] = push[i] * 0.4 + avg * 0.6
+                        if sp[i].length < push[i].length * 0.5:        # (never less than half its own)
+                            sp[i] = sp[i] + push[i] * 0.5 - sp[i].project(push[i]) if push[i].length > 1e-9 else sp[i]
+                push = sp
+            for i, d_ in push.items():
+                q = P[i] + d_
+                if abs(P[i].x) < 2e-4:
+                    q.x = 0.0
+                P[i] = q
+        for r in range(1, NR + 1):                          # (and never left inside: a last, small holding off)
+            for j in range(nj):
+                i = rows[r][j]
+                q = B.clear(P[i], top_gap + 0.004)
+                if abs(P[i].x) < 2e-4:
+                    q.x = 0.0
+                P[i] = q
+    if os.environ.get("HOODDBG") and state == "up":
+        lap = []
+        for r in range(1, NR):
+            for j in range(1, len(neck_l) - 1):
+                i = rows[r][j]
+                avg = (P[rows[r - 1][j]] + P[rows[r + 1][j]] + P[rows[r][j - 1]] + P[rows[r][j + 1]]) / 4
+                lap.append(((P[i] - avg).length, r, j, round(ths[j], 2)))
+        lap.sort(reverse=True)
+        print("HOOD rough", [(round(a, 4), r, j, t) for a, r, j, t in lap[:14]])
     if os.environ.get("HOODDBG"):
         for jj in range(0, len(neck_l), max(1, len(neck_l) // 6)):
             out_ = []

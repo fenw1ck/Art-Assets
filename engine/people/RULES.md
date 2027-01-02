@@ -319,3 +319,4 @@ The code is in `engine/people/cast3d.py` (hair, beards, face), `kit.py` (the gam
 174. A ribbon's ends lie on whatever is beneath them, such as a hat's brim, and never go through it. (Owner, 2 Jan 2027, Joy)
 175. A cut edge has no slots: a cut never leaves a lone gap inside the piece. (Owner, 2 Jan 2027, Joy)
 176. A raised hood meets its top in a smooth gradient in front: it eases down onto the top and curves into the seam, like cloth slouching into it, never standing out in a step. (Owner, 2 Jan 2027, Hugh)
+177. A hood over the ears rises broadly over them by its own shape. How far it stands off the head changes smoothly, with no step at any height, and pushes off the head and hair are smoothed across neighbouring points, so nothing wrinkles beside the ears. (Owner, 2 Jan 2027, Hugh)
